@@ -1,0 +1,83 @@
+// src/components/ContactList.tsx
+
+import React, { useState } from 'react';
+import type { Conversation } from '../types';
+import { MessageSquare, Search, MoreVertical } from 'react-feather';
+
+import { ProfilePicture } from './ProfilePicture';
+
+interface ContactListProps {
+  contacts: Conversation[];
+  selectedContactId: string | null;
+  onContactSelect: (id: string) => void;
+}
+
+export const ContactList: React.FC<ContactListProps> = ({ contacts, selectedContactId, onContactSelect }) => {
+  const [activeFilter, setActiveFilter] = useState('Todos');
+  const filters = ['Todos', 'Abertos', 'Resolvidos', 'Prioridade'];
+
+  return (
+    <div className="w-96 border-r border-gray-200 bg-white flex flex-col">
+      {/* Header da Sidebar */}
+      <div className="p-4 border-b border-gray-200 flex items-center justify-between bg-white">
+        <div className="flex items-center space-x-3">
+          <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
+            <MessageSquare className="text-white" />
+          </div>
+          <h1 className="text-xl font-bold text-gray-800">Support Nexus</h1>
+        </div>
+        <div className="flex space-x-2 text-gray-500">
+          <button className="p-2 hover:bg-gray-100 rounded-full hover:text-primary"><Search size={20} /></button>
+          <button className="p-2 hover:bg-gray-100 rounded-full hover:text-primary"><MoreVertical size={20} /></button>
+        </div>
+      </div>
+
+      {/* Filtros */}
+      <div className="p-3 border-b border-gray-200 flex space-x-2 bg-gray-50">
+        {filters.map(filter => (
+          <button
+            key={filter}
+            onClick={() => setActiveFilter(filter)}
+            className={`px-3 py-1 rounded-full text-sm transition-colors ${
+              activeFilter === filter
+                ? 'bg-primary text-white'
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+            }`}
+          >
+            {filter}
+          </button>
+        ))}
+      </div>
+
+      {/* Lista de Contatos */}
+      <div className="flex-1 overflow-y-auto">
+        {contacts.map((contact) => (
+          <div
+            key={contact.id}
+            className={`contact-item p-3 border-b border-gray-200 flex items-center cursor-pointer transition-colors ${selectedContactId === contact.id ? 'active-contact' : ''}`}
+            onClick={() => onContactSelect(contact.id)}
+          >
+            <div className="relative">
+             <ProfilePicture userId={contact.id} className="w-12 h-12 rounded-full object-cover" />
+              <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></span>
+            </div>
+            <div className="ml-3 flex-1">
+              <div className="flex justify-between items-center">
+                <h3 className="font-semibold text-gray-800">{contact.name}</h3>
+                <span className="text-xs text-gray-500">
+                  {contact.lastContact?.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || ''}
+                </span>
+              </div>
+              <div className="flex justify-between items-center mt-1">
+                <p className="text-sm text-gray-600 truncate">{contact.lastMessage}</p>
+                {contact.unread > 0 && (
+                  <span className="w-5 h-5 bg-primary rounded-full text-white text-xs flex items-center justify-center">{contact.unread}</span>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
