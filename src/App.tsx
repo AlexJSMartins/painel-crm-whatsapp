@@ -1,42 +1,50 @@
-// src/App.tsx (VERSÃO FINAL)
+// src/App.tsx (VERSÃO CORRIGIDA E FINAL)
+
 import { useState, useEffect } from 'react';
 import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
-import { db } from './firebase';
+import { db } from './firebase'; // Verifique o nome do seu arquivo de config
 import { ContactList } from './components/ContactList';
 import { ChatArea } from './components/ChatArea';
-import { ContactInfoPanel } from './components/ContactInfoPanel'; 
+import { ContactInfoPanel } from './components/ContactInfoPanel';
 import type { Conversation } from './types';
 
 function App() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isInfoPanelOpen, setIsInfoPanelOpen] = useState(false); 
+  const [isInfoPanelOpen, setIsInfoPanelOpen] = useState(false);
 
   useEffect(() => {
     const q = query(collection(db, "conversations"), orderBy("lastContact", "desc"));
+    
+    // onSnapshot cria um listener em tempo real que se atualiza sozinho
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const convsData: Conversation[] = querySnapshot.docs.map(doc => ({
         id: doc.id,
         name: doc.data().userName || doc.id,
         lastMessage: doc.data().history?.slice(-1)[0]?.parts[0]?.text || "Nenhuma mensagem",
-        unread: 0,
+        unread: 0, // Lógica de não lidas a ser implementada
         lastContact: doc.data().lastContact,
         history: doc.data().history || [],
+        botStatus: doc.data().botStatus || 'ACTIVE', // Garante um valor padrão
       }));
+      
       setConversations(convsData);
-      if (!selectedConvId && convsData.length > 0) {
+      
+      // Seleciona a primeira conversa na carga inicial
+      if (loading && convsData.length > 0) {
         setSelectedConvId(convsData[0].id);
       }
       setLoading(false);
     });
-    return () => unsubscribe();
-  }, [selectedConvId]);
+    
+    return () => unsubscribe(); // Limpa o listener ao desmontar o componente
+  }, [loading]); // ✅ CORREÇÃO: O array de dependências foi ajustado.
 
   const selectedConversation = conversations.find(c => c.id === selectedConvId);
 
   if (loading) {
-    return <div className="flex h-screen w-screen justify-center items-center">Carregando conversas...</div>;
+    return <div className="flex h-screen w-screen justify-center items-center">Carregando...</div>;
   }
 
   return (
@@ -46,7 +54,7 @@ function App() {
         selectedContactId={selectedConvId}
         onContactSelect={(id) => {
           setSelectedConvId(id);
-          setIsInfoPanelOpen(false); // Fecha o painel ao trocar de conversa
+          setIsInfoPanelOpen(false);
         }}
       />
       
@@ -54,11 +62,10 @@ function App() {
         <ChatArea
           contact={selectedConversation}
           messages={selectedConversation?.history.flatMap(h => h.parts.map(p => ({ ...p, role: h.role, timestamp: h.timestamp }))) || []}
-          onInfoClick={() => setIsInfoPanelOpen(true)} // 👈 Ligar o botão de info
+          onInfoClick={() => setIsInfoPanelOpen(true)}
         />
       )}
 
-      {/* Renderiza o painel de info se estiver aberto E houver uma conversa selecionada */}
       {isInfoPanelOpen && selectedConversation && (
         <ContactInfoPanel 
           contact={selectedConversation} 

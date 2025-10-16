@@ -23,7 +23,9 @@ export interface MessagesData {
 
 // Descreve um item dentro do array 'history'
 export interface HistoryPart {
+  type: 'text' | 'image' | 'document' | 'audio';
   text: string;
+  mediaUrl?: string;
 }
 
 export interface HistoryItem {
@@ -40,4 +42,5 @@ export interface Conversation {
   unread: number;
   lastContact: Timestamp;
   history: HistoryItem[];
+  botStatus?: 'ACTIVE' | 'PAUSED';
 }
