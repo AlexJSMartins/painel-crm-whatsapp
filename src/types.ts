@@ -23,7 +23,7 @@ export interface MessagesData {
 
 // Descreve um item dentro do array 'history'
 export interface HistoryPart {
-  type: 'text' | 'image' | 'document' | 'audio';
+  type: 'text' | 'image' | 'document' | 'audio' | 'video';
   text: string;
   mediaUrl?: string;
 }

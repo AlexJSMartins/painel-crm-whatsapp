@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { Conversation, HistoryPart } from '../types';
 import {
   Phone, Video, Info, MoreVertical, Plus, Paperclip, Send, FileText,
-  PauseCircle, PlayCircle // Ícones para o botão de pause/play
+  PauseCircle, PlayCircle, Loader
 } from 'react-feather';
 import { ProfilePicture } from './ProfilePicture';
 
@@ -45,6 +45,19 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
           </a>
         );
 
+      case 'video':
+        return (
+          <video controls className="max-w-xs w-full rounded-lg" src={message.mediaUrl}>
+            Seu navegador não suporta vídeos. <a href={message.mediaUrl}>Baixe aqui</a>.
+          </video>
+        );
+      case 'audio':
+        return (
+          <audio controls className="w-full" src={message.mediaUrl}>
+            Seu navegador não suporta áudio. <a href={message.mediaUrl}>Baixe aqui</a>.
+          </audio>
+        );
+
       default:
         return <p className="text-sm break-words p-2">{message.text}</p>;
     }
@@ -78,6 +91,8 @@ interface ChatAreaProps {
 export const ChatArea: React.FC<ChatAreaProps> = ({ contact, messages, onInfoClick }) => {
   const [newMessage, setNewMessage] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -122,6 +137,40 @@ export const ChatArea: React.FC<ChatAreaProps> = ({ contact, messages, onInfoCli
         });
       } catch (error) {
         console.error("Erro ao alternar status do bot:", error);
+      }
+    }
+  };
+
+  // ✅ NOVA FUNÇÃO: Lida com a seleção e envio do arquivo
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !contact) return;
+
+    setIsUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('to', contact.id);
+
+    try {
+      const apiUrl = import.meta.env.VITE_BACKEND_API_URL;
+      const response = await fetch(`${apiUrl}/media`, {
+        method: 'POST',
+        body: formData, // Envia como FormData, não precisa de headers de 'Content-Type'
+      });
+
+      if (!response.ok) {
+        throw new Error('Falha no upload do arquivo. O servidor respondeu com erro.');
+      }
+
+      console.log('Arquivo enviado com sucesso!');
+
+    } catch (error) {
+      console.error("Erro ao fazer upload do arquivo:", error);
+      alert('Ocorreu um erro ao enviar o anexo. Tente novamente.');
+    } finally {
+      setIsUploading(false); // Garante que o estado de loading seja desativado
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ""; // Limpa o input para permitir o upload do mesmo arquivo novamente
       }
     }
   };
@@ -176,7 +225,23 @@ export const ChatArea: React.FC<ChatAreaProps> = ({ contact, messages, onInfoCli
       <div className="p-3 border-t border-gray-200 bg-white">
         <div className="flex items-center space-x-2">
           <button className="p-2 text-gray-500 hover:text-primary rounded-full hover:bg-gray-100"><Plus /></button>
-          <button className="p-2 text-gray-500 hover:text-primary rounded-full hover:bg-gray-100"><Paperclip /></button>
+
+          {/* ✅ BOTÃO DE ANEXO AGORA FUNCIONAL */}
+          <button
+            className="p-2 text-gray-500 hover:text-primary rounded-full hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={() => fileInputRef.current?.click()} // Aciona o input escondido
+            disabled={!isBotPaused || isUploading}
+            title="Anexar arquivo"
+          >
+            {isUploading ? <Loader className="animate-spin" /> : <Paperclip />}
+          </button>
+          {/* Input de arquivo escondido */}
+          <input
+            type="file"
+            ref={fileInputRef}
+            className="hidden"
+            onChange={handleFileChange}
+          />
           <div className="flex-1">
             <input
               type="text"
@@ -190,12 +255,12 @@ export const ChatArea: React.FC<ChatAreaProps> = ({ contact, messages, onInfoCli
                   handleSendMessage();
                 }
               }}
-              disabled={!isBotPaused}
+              disabled={!isBotPaused || isUploading}
             />
           </div>
           <button
             onClick={handleSendMessage}
-            disabled={!isBotPaused}
+            disabled={!isBotPaused || isUploading}
             className="p-3 rounded-full transition-transform duration-150 active:scale-95 disabled:cursor-not-allowed"
           >
             <Send
