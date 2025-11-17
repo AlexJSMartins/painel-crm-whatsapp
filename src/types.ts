@@ -1,46 +1,33 @@
-// src/types.ts
+// 1. Remova 'Timestamp', não é mais usado.
 
-import type { Timestamp } from "firebase/firestore";
-
-export interface Contact {
-  id: number;
-  name: string;
-  time: string;
-  online: boolean;
-  lastMessage: string;
-  unread: number;
-}
-
+// 2. Esta é a nossa nova 'Mensagem' do Prisma
 export interface Message {
-  role: 'user' | 'model'; // 'model' representa o bot/suporte
-  text: string;
-  timestamp: Date;
-}
-
-export interface MessagesData {
-  [key: number]: Message[]; // Um objeto onde a chave é o ID do contato (número)
-}
-
-// Descreve um item dentro do array 'history'
-export interface HistoryPart {
-  type: 'text' | 'image' | 'document' | 'audio' | 'video';
-  text: string;
-  mediaUrl?: string;
-}
-
-export interface HistoryItem {
-  parts: HistoryPart[];
-  role: 'user' | 'model';
-  timestamp: Timestamp;
-}
-
-// Descreve o objeto de uma conversa inteira
-export interface Conversation {
   id: string;
-  name: string;
-  lastMessage: string;
-  unread: number;
-  lastContact: Timestamp;
-  history: HistoryItem[];
-  botStatus?: 'ACTIVE' | 'PAUSED';
+  body: string; // 'text' foi renomeado para 'body'
+  role: 'USER' | 'MODEL';
+  status: string | null;
+  type: string | null;
+  mediaUrl: string | null;
+  mimeType: string | null;
+  timestamp: string | Date; // O Prisma envia datas como strings ISO
 }
+
+// 3. Este é o nosso novo 'Contato' (ou 'Conversa')
+export interface AppContact {
+  id: string;
+  waId: string; // Adicionado para o painel de info
+  name: string;
+  lastUserMessage: string | null; // O backend envia este campo
+  unread: number;
+  lastMessageAt: Date; // Usaremos objetos Date
+  botStatus: 'ACTIVE' | 'PAUSED';
+  tags: string[];
+  profilePic?: string | null;
+  messages?: Message[]; // O histórico de mensagens (opcional)
+  lastMessage: string;
+}
+
+// 4. Renomeie 'Conversation' para ser um "apelido" do nosso novo tipo
+export type Conversation = AppContact;
+
+// 5. As interfaces antigas (HistoryItem, HistoryPart) não são mais necessárias

@@ -1,40 +1,27 @@
-// src/components/ProfilePicture.tsx
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 
 interface ProfilePictureProps {
-  userId: string;
+  // 1. Modificado para receber 'src' (URL da foto) e 'name' (para o fallback)
+  src: string | null | undefined;
+  name: string;
   className?: string;
 }
 
-export const ProfilePicture: React.FC<ProfilePictureProps> = ({ userId, className }) => {
-  const [profilePicUrl, setProfilePicUrl] = useState<string | null>(null);
-  const fallbackUrl = `https://ui-avatars.com/api/?name=${userId.slice(-2)}&background=random`;
-
-  useEffect(() => {
-    // Função para buscar a foto no nosso backend
-    const fetchProfilePic = async () => {
-      try {
-        // ATENÇÃO: Use a URL do seu backend (com ngrok para desenvolvimento)
-        const apiUrl = import.meta.env.VITE_BACKEND_API_URL;
-        const response = await fetch(`${apiUrl}/contact/${userId}`);
-        if (!response.ok) throw new Error('Falha ao buscar');
-        const data = await response.json();
-        if (data.profile_picture_url) {
-          setProfilePicUrl(data.profile_picture_url);
-        }
-      } catch (error) {
-        console.error("Não foi possível carregar a foto do perfil:", error);
-      }
-    };
-
-    fetchProfilePic();
-  }, [userId]); // Executa sempre que o userId mudar
+export const ProfilePicture: React.FC<ProfilePictureProps> = ({ src, name, className }) => {
+  
+  // 2. Removemos todo o 'useState' e 'useEffect' (não busca mais dados)
+  
+  // 3. Gera um fallback com as duas primeiras letras do nome
+  const fallbackUrl = `https://ui-avatars.com/api/?name=${name ? name.substring(0, 2) : '??'}&background=random`;
 
   return (
     <img
-      src={profilePicUrl || fallbackUrl}
+      // 4. Usa o 'src' (profilePic) se ele existir, senão usa o fallback
+      src={src || fallbackUrl}
       className={className || "w-12 h-12 rounded-full object-cover"}
       alt="Foto do perfil"
+      // Adiciona um 'onError' para o caso da URL da Meta expirar
+      onError={(e) => (e.currentTarget.src = fallbackUrl)}
     />
   );
 };

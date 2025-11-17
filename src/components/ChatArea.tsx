@@ -1,65 +1,68 @@
 import React, { useState, useEffect, useRef } from 'react';
-import type { Conversation, HistoryPart } from '../types';
+import type { Conversation, Message } from '../types';
 import {
   Phone, Video, Info, MoreVertical, Plus, Paperclip, Send, FileText,
   PauseCircle, PlayCircle, Loader
 } from 'react-feather';
-import { ProfilePicture } from './ProfilePicture';
+import { ProfilePicture } from './ProfilePicture.tsx';
+
+// API URL (do seu .env.development)
+const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
 // ===================================================================
-// SUB-COMPONENTE: MessageBubble (sem alterações, está perfeito)
+// SUB-COMPONENTE: MessageBubble (Corrigido)
 // ===================================================================
 interface MessageBubbleProps {
-  message: HistoryPart & { role: 'user' | 'model'; timestamp: any };
+  message: Message; // 2. Tipo corrigido
 }
 
 const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
-  const isUser = message.role === 'user';
+  const isUser = message.role === 'USER';
 
   const renderContent = () => {
     switch (message.type) {
       case 'image':
         return (
-          <a href={message.mediaUrl} target="_blank" rel="noopener noreferrer" className="block cursor-pointer">
+          <a href={message.mediaUrl || undefined} target="_blank" rel="noopener noreferrer" className="block cursor-pointer">
             <img
-              src={message.mediaUrl}
+              src={message.mediaUrl || undefined} // 3. Corrigido para 'null'
               alt="Imagem enviada"
               className="max-w-xs w-full h-auto rounded-lg object-cover"
             />
-            {message.text && !message.text.startsWith('[Imagem') && (
-              <p className="text-sm mt-1 px-1">{message.text}</p>
+            {/* 4. Corrigido para 'body' */}
+            {message.body && !message.body.startsWith('[Imagem') && (
+              <p className="text-sm mt-1 px-1 whitespace-pre-wrap">{message.body}</p>
             )}
           </a>
         );
-
       case 'document':
         return (
           <a
-            href={message.mediaUrl}
+            href={message.mediaUrl || undefined} // 3. Corrigido para 'null'
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center p-3 bg-slate-500/10 hover:bg-slate-500/20 rounded-lg transition-colors"
           >
             <FileText className="text-slate-600 mr-3 flex-shrink-0" size={32} />
-            <span className="text-sm text-slate-800 font-medium break-all">{message.text.replace(/\[|\]/g, '')}</span>
+            {/* 4. Corrigido para 'body' */}
+            <span className="text-sm text-slate-800 font-medium break-all whitespace-pre-wrap">{message.body.replace(/\[|\]/g, '')}</span>
           </a>
         );
-
       case 'video':
         return (
-          <video controls className="max-w-xs w-full rounded-lg" src={message.mediaUrl}>
-            Seu navegador não suporta vídeos. <a href={message.mediaUrl}>Baixe aqui</a>.
+          <video controls className="max-w-xs w-full rounded-lg" src={message.mediaUrl || undefined}>
+            Seu navegador não suporta vídeos. <a href={message.mediaUrl || undefined}>Baixe aqui</a>.
           </video>
         );
       case 'audio':
         return (
-          <audio controls className="w-full" src={message.mediaUrl}>
-            Seu navegador não suporta áudio. <a href={message.mediaUrl}>Baixe aqui</a>.
+          <audio controls className="w-72 max-w-full" src={message.mediaUrl || undefined}>
+            Seu navegador não suporta áudio. <a href={message.mediaUrl || undefined}>Baixe aqui</a>.
           </audio>
         );
-
       default:
-        return <p className="text-sm break-words p-2">{message.text}</p>;
+        // 4. Corrigido para 'body'
+        return <p className="text-sm break-words p-2 whitespace-pre-wrap">{message.body}</p>;
     }
   };
 
@@ -71,7 +74,8 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
       >
         {renderContent()}
         <span className={`text-xs ${isUser ? 'text-white/80' : 'text-gray-500'} block mt-1 text-right px-2 pb-1`}>
-          {message.timestamp?.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || ''}
+          {/* 5. Corrigido para 'Date' (remove .toDate()) */}
+          {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || ''}
         </span>
       </div>
     </div>
@@ -84,7 +88,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
 // ===================================================================
 interface ChatAreaProps {
   contact?: Conversation;
-  messages: Array<HistoryPart & { role: 'user' | 'model'; timestamp: any }>;
+  messages: Message[]; // 6. Tipo corrigido
   onInfoClick: () => void;
 }
 
@@ -93,24 +97,30 @@ export const ChatArea: React.FC<ChatAreaProps> = ({ contact, messages, onInfoCli
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const prevMessagesCount = useRef<number>(messages.length);
+  const textAreaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // (A lógica de notificação foi movida para o App.tsx)
+    prevMessagesCount.current = messages.length;
   }, [messages]);
 
   const handleSendMessage = async () => {
-
     if (newMessage.trim() === '' || !contact) return;
     const textToSend = newMessage;
     setNewMessage('');
     try {
-      const apiUrl = import.meta.env.VITE_BACKEND_API_URL;
-      const response = await fetch(`${apiUrl}/message`, {
+      const response = await fetch(`${API_URL}/bot-actions/${contact.id}/message`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to: contact.id, text: textToSend }),
+        body: JSON.stringify({ text: textToSend }),
       });
       if (!response.ok) throw new Error('Falha ao enviar a mensagem do servidor');
+      
+      // 2. 🔽🔽🔽 'onMessageSent()' REMOVIDO 🔽🔽🔽
+      // O WebSocket no App.tsx cuidará disso.
+      
     } catch (error) {
       console.error('Erro ao enviar mensagem:', error);
       setNewMessage(textToSend);
@@ -119,29 +129,30 @@ export const ChatArea: React.FC<ChatAreaProps> = ({ contact, messages, onInfoCli
 
   const handleToggleBotStatus = async () => {
     if (!contact) return;
-
+    
     const isPausing = contact.botStatus !== 'PAUSED';
     const confirmationMessage = isPausing
       ? "Tem certeza que deseja pausar o bot para esta conversa e assumir o controle manual?"
       : "Tem certeza que deseja reativar o bot? Ele voltará a responder automaticamente.";
 
-    // Exibe o alerta de confirmação
     if (window.confirm(confirmationMessage)) {
       const newStatus = isPausing ? 'PAUSED' : 'ACTIVE';
       try {
-        const apiUrl = import.meta.env.VITE_BACKEND_API_URL;
-        await fetch(`${apiUrl}/conversation/${contact.id}/status`, {
+        await fetch(`${API_URL}/bot-actions/${contact.id}/status`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: newStatus }),
         });
+        
+        // 3. 🔽🔽🔽 'onMessageSent()' REMOVIDO 🔽🔽🔽
+        // O WebSocket no App.tsx cuidará disso.
+        
       } catch (error) {
         console.error("Erro ao alternar status do bot:", error);
       }
     }
   };
 
-  // ✅ NOVA FUNÇÃO: Lida com a seleção e envio do arquivo
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file || !contact) return;
@@ -149,28 +160,27 @@ export const ChatArea: React.FC<ChatAreaProps> = ({ contact, messages, onInfoCli
     setIsUploading(true);
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('to', contact.id);
 
     try {
-      const apiUrl = import.meta.env.VITE_BACKEND_API_URL;
-      const response = await fetch(`${apiUrl}/media`, {
+      const response = await fetch(`${API_URL}/bot-actions/${contact.id}/media`, {
         method: 'POST',
-        body: formData, // Envia como FormData, não precisa de headers de 'Content-Type'
+        body: formData,
       });
 
       if (!response.ok) {
-        throw new Error('Falha no upload do arquivo. O servidor respondeu com erro.');
+        throw new Error('Falha no upload do arquivo.');
       }
-
-      console.log('Arquivo enviado com sucesso!');
+      
+      // 4. 🔽🔽🔽 'onMessageSent()' REMOVIDO 🔽🔽🔽
+      // O WebSocket no App.tsx cuidará disso.
 
     } catch (error) {
       console.error("Erro ao fazer upload do arquivo:", error);
       alert('Ocorreu um erro ao enviar o anexo. Tente novamente.');
     } finally {
-      setIsUploading(false); // Garante que o estado de loading seja desativado
+      setIsUploading(false);
       if (fileInputRef.current) {
-        fileInputRef.current.value = ""; // Limpa o input para permitir o upload do mesmo arquivo novamente
+        fileInputRef.current.value = "";
       }
     }
   };
@@ -191,7 +201,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({ contact, messages, onInfoCli
       {/* Header do Chat */}
       <div className="p-4 border-b border-gray-200 flex items-center justify-between bg-white">
         <div className="flex items-center space-x-3 cursor-pointer" onClick={onInfoClick}>
-          <ProfilePicture userId={contact.id} className="w-10 h-10 rounded-full object-cover" />
+          <ProfilePicture src={contact.profilePic} name={contact.name} className="w-10 h-10 rounded-full object-cover" />
           <div>
             <h2 className="font-semibold text-gray-800">{contact.name}</h2>
             <p className="text-xs text-green-500">Online agora</p>
@@ -243,17 +253,24 @@ export const ChatArea: React.FC<ChatAreaProps> = ({ contact, messages, onInfoCli
             onChange={handleFileChange}
           />
           <div className="flex-1">
-            <input
-              type="text"
-              placeholder={isBotPaused ? "Digite uma mensagem..." : "Bot ativo. Pause para enviar mensagens."}
-              className="w-full bg-gray-100 border-transparent rounded-full py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed"
+            <textarea
+              ref={textAreaRef}
+              rows={1}
+              placeholder={isBotPaused ? "Digite uma mensagem... (Ctrl+Enter para enviar)" : "Bot ativo. Pause para enviar mensagens."}
+              className="w-full bg-gray-100 border-transparent rounded-xl py-2 px-4 focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed resize-none max-h-32"
               value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
+              onChange={(e) => {
+                setNewMessage(e.target.value);
+                e.target.style.height = 'auto';
+                e.target.style.height = `${e.target.scrollHeight}px`;
+              }}
               onKeyDown={(e) => {
-                // ✅ Garante que o 'Enter' só envie se o bot estiver pausado
-                if (e.key === 'Enter' && isBotPaused) {
+                //Verifica por Ctrl+Enter (ou Cmd+Enter no Mac)
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && isBotPaused) {
+                  e.preventDefault();// Previne a quebra de linha
                   handleSendMessage();
                 }
+                // Se for SÓ 'Enter' (sem Ctrl/Cmd), ele vai pular a linha
               }}
               disabled={!isBotPaused || isUploading}
             />

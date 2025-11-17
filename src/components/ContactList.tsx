@@ -59,7 +59,7 @@ export const ContactList: React.FC<ContactListProps> = ({ contacts, selectedCont
           >
             {/* Foto e Status */}
             <div className="relative flex-shrink-0">
-              <ProfilePicture userId={contact.id} className="w-12 h-12 rounded-full object-cover" />
+              <ProfilePicture src={contact.profilePic} name={contact.name} className="w-12 h-12 rounded-full object-cover" />
               <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></span>
             </div>
 
@@ -69,7 +69,7 @@ export const ContactList: React.FC<ContactListProps> = ({ contacts, selectedCont
               <div className="flex justify-between items-center">
                 <h3 className="font-semibold text-gray-800 truncate">{contact.name}</h3>
                 <span className="text-xs text-gray-500 flex-shrink-0 ml-2">
-                  {contact.lastContact?.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || ''}
+                  {contact.lastMessageAt?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || ''}
                 </span>
               </div>
               <div className="flex justify-between items-center mt-1">
