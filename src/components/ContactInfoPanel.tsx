@@ -48,80 +48,91 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onC
     handleUpdateTag(tag, 'remove');
   };
 
-  return (
-    <div className="w-96 border-l border-gray-200 bg-white flex flex-col transition-all duration-300">
+ return (
+    // 🔽🔽🔽 ESTILOS RESPONSIVOS FUNDAMENTAIS 🔽🔽🔽
+    <div className={`
+      /* Mobile: Fixo, cobre tela inteira, z-index alto */
+      fixed inset-0 z-50 w-full h-full
+      
+      /* Desktop (md): Estático (ocupa espaço no flex), largura fixa, borda à esquerda */
+      md:static md:w-80 lg:w-96 md:h-full md:border-l md:border-gray-200 md:dark:border-white/10
+      
+      bg-white dark:bg-background-dark flex flex-col transition-all duration-300 shadow-2xl md:shadow-none
+    `}>
+      
       {/* Header */}
-      <div className="p-4 border-b border-gray-200 flex items-center space-x-4">
-        <button onClick={onClose} className="text-gray-500 hover:text-primary">
-          <X size={20} />
+      <div className="p-4 border-b border-gray-200 dark:border-white/10 flex items-center justify-between flex-shrink-0">
+        <h2 className="font-semibold text-lg text-gray-800 dark:text-white">Dados do contato</h2>
+        <button onClick={onClose} className="text-gray-500 dark:text-slate-400 hover:text-primary p-1 rounded-full hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">
+          <X size={24} />
         </button>
-        <h2 className="font-semibold text-lg text-gray-800">Dados do contato</h2>
       </div>
 
-      {/* Profile Info */}
-      <div className="p-6 flex flex-col items-center border-b border-gray-200">
-        {/* 2. 🔽🔽🔽 PROPS CORRIGIDAS 🔽🔽🔽 */}
-        <ProfilePicture src={contact.profilePic} name={contact.name} className="w-24 h-24 rounded-full object-cover mb-4" />
-        <h3 className="font-semibold text-xl text-gray-900">{contact.name}</h3>
-        <p className="text-sm text-gray-500 mt-1">Visto por último hoje às 10:55</p>
-      </div>
-
-      {/* Details */}
-      <div className="p-6 space-y-6 flex-1 overflow-y-auto">
-        <div>
-          <h4 className="text-xs text-gray-400 font-bold uppercase mb-2">Informações</h4>
-          <div className="space-y-3">
-            <div className="flex items-center">
-              <Phone size={16} className="text-gray-400 mr-3" />
-              {/* 3. 🔽🔽🔽 CAMPO CORRIGIDO (usa 'waId') 🔽🔽🔽 */}
-              <span className="text-sm text-gray-700">{contact.waId}</span>
-            </div>
-            <div className="flex items-center">
-              <Mail size={16} className="text-gray-400 mr-3" />
-              <span className="text-sm text-gray-400 italic">Nenhum e-mail adicionado</span>
-            </div>
-          </div>
+      {/* Conteúdo com Scroll */}
+      <div className="flex-1 overflow-y-auto">
+        {/* Profile Info */}
+        <div className="p-6 flex flex-col items-center border-b border-gray-200 dark:border-white/10">
+          <ProfilePicture src={contact.profilePic} name={contact.name} className="w-24 h-24 rounded-full object-cover mb-4 border-4 border-gray-50 dark:border-white/5 shadow-sm" />
+          <h3 className="font-semibold text-xl text-gray-900 dark:text-white text-center break-all px-4">{contact.name}</h3>
+          <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">Visto recentemente</p>
         </div>
-        
-        {/* 4. 🔽🔽🔽 SEÇÃO DE TAGS (Lógica adicionada) 🔽🔽🔽 */}
-        <div>
-          <h4 className="text-xs text-gray-400 font-bold uppercase mb-3">Tags</h4>
-          <div className="flex flex-wrap gap-2 mb-3">
-            {contact.tags?.map((tag) => (
-              <span key={tag} className="flex items-center bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-1 rounded-full">
-                {tag}
-                <button 
-                  onClick={() => handleRemoveTag(tag)} 
-                  className="ml-1.5 text-blue-600 hover:text-blue-900"
-                  disabled={isLoading}
-                  title="Remover tag"
-                >
-                  <X size={14} />
-                </button>
-              </span>
-            ))}
-            {(!contact.tags || contact.tags.length === 0) && (
-              <span className="text-sm text-gray-400 italic">Nenhuma tag adicionada.</span>
-            )}
+
+        {/* Details */}
+        <div className="p-6 space-y-8">
+          {/* Info Section */}
+          <div>
+            <h4 className="text-xs text-gray-400 dark:text-slate-500 font-bold uppercase mb-3 tracking-wider">Informações</h4>
+            <div className="space-y-4">
+              <div className="flex items-center group">
+                <div className="w-10 flex justify-center"><Phone size={18} className="text-gray-400 dark:text-slate-500 group-hover:text-primary transition-colors" /></div>
+                <span className="text-sm text-gray-700 dark:text-slate-300 font-medium select-all">{contact.waId}</span>
+              </div>
+              <div className="flex items-center group">
+                <div className="w-10 flex justify-center"><Mail size={18} className="text-gray-400 dark:text-slate-500 group-hover:text-primary transition-colors" /></div>
+                <span className="text-sm text-gray-400 dark:text-slate-500 italic">Nenhum e-mail</span>
+              </div>
+            </div>
           </div>
-          <div className="flex space-x-2">
-            <input 
-              type="text" 
-              value={newTag}
-              onChange={(e) => setNewTag(e.target.value)}
-              placeholder="Adicionar tag..."
-              className="flex-1 w-full border border-gray-300 rounded-md py-1 px-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
-              disabled={isLoading}
-              onKeyDown={(e) => e.key === 'Enter' && handleAddTag()}
-            />
-            <button 
-              onClick={handleAddTag}
-              className="p-2 text-white bg-primary rounded-md hover:bg-opacity-90 disabled:bg-gray-300"
-              disabled={isLoading}
-              title="Adicionar tag"
-            >
-              <PlusCircle size={16} />
-            </button>
+          
+          {/* Tags Section */}
+          <div>
+            <h4 className="text-xs text-gray-400 dark:text-slate-500 font-bold uppercase mb-3 tracking-wider">Tags</h4>
+            <div className="flex flex-wrap gap-2 mb-4">
+              {contact.tags?.map((tag) => (
+                <span key={tag} className="flex items-center bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-300 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-blue-100 dark:border-blue-800/30">
+                  {tag}
+                  <button 
+                    onClick={() => handleRemoveTag(tag)} 
+                    className="ml-2 text-blue-400 hover:text-blue-600 dark:hover:text-blue-200 focus:outline-none"
+                    disabled={isLoading}
+                  >
+                    <X size={14} />
+                  </button>
+                </span>
+              ))}
+              {(!contact.tags || contact.tags.length === 0) && (
+                <span className="text-sm text-gray-400 dark:text-slate-500 italic pl-1">Sem tags</span>
+              )}
+            </div>
+            
+            <div className="flex gap-2">
+              <input 
+                type="text" 
+                value={newTag}
+                onChange={(e) => setNewTag(e.target.value)}
+                placeholder="Nova tag..."
+                className="flex-1 min-w-0 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-md py-2 px-3 text-sm text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-shadow"
+                disabled={isLoading}
+                onKeyDown={(e) => e.key === 'Enter' && handleAddTag()}
+              />
+              <button 
+                onClick={handleAddTag}
+                className="p-2 bg-primary hover:bg-primary/90 text-white rounded-md disabled:opacity-50 transition-colors shadow-sm active:scale-95"
+                disabled={isLoading || !newTag.trim()}
+              >
+                <PlusCircle size={20} />
+              </button>
+            </div>
           </div>
         </div>
       </div>

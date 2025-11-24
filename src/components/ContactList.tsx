@@ -1,9 +1,6 @@
-// src/components/ContactList.tsx (VERSÃO CORRIGIDA E FINAL)
-
 import React, { useState } from 'react';
 import type { Conversation } from '../types';
 import { MessageSquare, Search, MoreVertical } from 'react-feather';
-
 import { ProfilePicture } from './ProfilePicture';
 
 interface ContactListProps {
@@ -17,30 +14,33 @@ export const ContactList: React.FC<ContactListProps> = ({ contacts, selectedCont
   const filters = ['Todos', 'Abertos', 'Resolvidos', 'Prioridade'];
 
   return (
-    // Contêiner principal da Sidebar (sem alterações)
-    <div className="w-96 border-r border-gray-200 bg-white flex flex-col flex-shrink-0">
-      {/* Header e Filtros (sem alterações) */}
-      <div className="p-4 border-b border-gray-200 flex items-center justify-between bg-white">
+    // 'h-full' garante que o container ocupe toda a altura disponível
+    <div className="flex flex-col h-full bg-white dark:bg-background-dark">
+      
+      {/* Header */}
+      <div className="p-4 border-b border-gray-200 dark:border-white/10 flex items-center justify-between flex-shrink-0">
         <div className="flex items-center space-x-3">
           <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
             <MessageSquare className="text-white" />
           </div>
-          <h1 className="text-xl font-bold text-gray-800">Support Nexus</h1>
+          <h1 className="text-xl font-bold text-gray-800 dark:text-white">Support Nexus</h1>
         </div>
-        <div className="flex space-x-2 text-gray-500">
-          <button className="p-2 hover:bg-gray-100 rounded-full hover:text-primary"><Search size={20} /></button>
-          <button className="p-2 hover:bg-gray-100 rounded-full hover:text-primary"><MoreVertical size={20} /></button>
+        <div className="flex space-x-2 text-gray-500 dark:text-slate-400">
+          <button className="p-2 hover:bg-gray-100 dark:hover:bg-white/5 rounded-full hover:text-primary"><Search size={20} /></button>
+          <button className="p-2 hover:bg-gray-100 dark:hover:bg-white/5 rounded-full hover:text-primary"><MoreVertical size={20} /></button>
         </div>
       </div>
-      <div className="p-3 border-b border-gray-200 flex space-x-2 bg-sky-700">
+      
+      {/* Filtros */}
+      <div className="p-3 border-b border-gray-200 dark:border-white/10 flex space-x-2 bg-slate-100 dark:bg-white/5 overflow-x-auto flex-shrink-0 scrollbar-hide">
         {filters.map(filter => (
           <button
             key={filter}
             onClick={() => setActiveFilter(filter)}
-            className={`px-3 py-1 rounded-full text-sm transition-colors ${
+            className={`px-3 py-1 rounded-full text-sm transition-colors whitespace-nowrap ${
               activeFilter === filter
                 ? 'bg-primary text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                : 'bg-white dark:bg-white/10 text-gray-700 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-white/20'
             }`}
           >
             {filter}
@@ -48,34 +48,37 @@ export const ContactList: React.FC<ContactListProps> = ({ contacts, selectedCont
         ))}
       </div>
 
-      {/* Lista de Contatos */}
+      {/* Lista de Contatos (Área de Scroll) */}
       <div className="flex-1 overflow-y-auto">
         {contacts.map((contact) => (
-          // Contêiner de cada item de contato
           <div
             key={contact.id}
-            className={`flex items-center p-3 border-b border-gray-200 cursor-pointer transition-colors ${selectedContactId === contact.id ? 'active-contact' : 'hover:bg-gray-50'}`}
+            className={`flex items-center p-3 border-b border-gray-200 dark:border-white/10 cursor-pointer transition-colors ${
+              selectedContactId === contact.id 
+              ? 'bg-primary/10 border-l-4 border-l-primary' 
+              : 'hover:bg-gray-50 dark:hover:bg-white/5 border-l-4 border-l-transparent'
+            }`}
             onClick={() => onContactSelect(contact.id)}
           >
-            {/* Foto e Status */}
             <div className="relative flex-shrink-0">
               <ProfilePicture src={contact.profilePic} name={contact.name} className="w-12 h-12 rounded-full object-cover" />
-              <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-white"></span>
+              {/* Indicador de Status (opcional) */}
+              {/* <span className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-white dark:border-background-dark"></span> */}
             </div>
-
-            {/* ✅ AQUI ESTÁ A MUDANÇA PRINCIPAL! */}
-            {/* Adicionamos 'min-w-0' para permitir que este contêiner encolha e o texto seja truncado */}
+            
             <div className="ml-3 flex-1 min-w-0">
               <div className="flex justify-between items-center">
-                <h3 className="font-semibold text-gray-800 truncate">{contact.name}</h3>
-                <span className="text-xs text-gray-500 flex-shrink-0 ml-2">
+                <h3 className="font-semibold text-gray-800 dark:text-white truncate">{contact.name}</h3>
+                <span className="text-xs text-gray-500 dark:text-slate-400 flex-shrink-0 ml-2">
                   {contact.lastMessageAt?.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || ''}
                 </span>
               </div>
               <div className="flex justify-between items-center mt-1">
-                <p className="text-sm text-gray-600 truncate">{contact.lastMessage}</p>
+                <p className="text-sm text-gray-600 dark:text-slate-400 truncate">{contact.lastMessage}</p>
                 {contact.unread > 0 && (
-                  <span className="w-5 h-5 bg-primary rounded-full text-white text-xs flex items-center justify-center flex-shrink-0 ml-2">{contact.unread}</span>
+                  <span className="min-w-[1.25rem] h-5 bg-primary rounded-full text-white text-xs flex items-center justify-center px-1 flex-shrink-0 ml-2">
+                    {contact.unread}
+                  </span>
                 )}
               </div>
             </div>
