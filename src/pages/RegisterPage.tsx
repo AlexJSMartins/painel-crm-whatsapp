@@ -3,7 +3,7 @@ import { Mail, Lock, User, Eye, EyeOff, ArrowRight, Loader, CheckCircle, Buildin
 import { useNavigate, Link } from 'react-router-dom';
 
 // URL da API
-const API_URL = import.meta.env.VITE_BACKEND_API_URL;
+const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();

@@ -4,7 +4,7 @@ import {
   ArrowUp, ArrowDown, AlertCircle, Loader, Zap, ChevronLeft, Settings
 } from 'lucide-react';
 
-const API_URL = import.meta.env.VITE_BACKEND_API_URL;
+const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
 // === TIPAGENS ===
 type StepType = 'text' | 'image' | 'audio' | 'video' | 'document';

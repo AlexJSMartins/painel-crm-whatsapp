@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Edit, Trash, Plus, X, Save, Settings, Key, MessageSquare, Shield } from 'react-feather';
 
-const API_URL = import.meta.env.VITE_BACKEND_API_URL;
+const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
 // Interface baseada no seu Schema do Prisma (Tenant)
 interface Tenant {

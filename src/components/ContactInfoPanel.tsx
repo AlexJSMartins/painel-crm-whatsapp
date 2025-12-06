@@ -19,8 +19,8 @@ interface ContactInfoPanelProps {
   onClose: () => void;
 }
 
-// URL da API (Mesma estratégia de fallback para evitar erros no preview)
-const API_URL = import.meta.env.VITE_BACKEND_API_URL;
+
+const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
 export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onClose }) => {
   const [newTag, setNewTag] = useState('');

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Edit, Trash, Plus, X, Save, ShoppingBag, Check, Link as LinkIcon } from 'react-feather';
 
-const API_URL = import.meta.env.VITE_BACKEND_API_URL;
+const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
 // Interface para o Produto (Focada nos dados de produto, não no funil)
 interface Product {

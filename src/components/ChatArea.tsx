@@ -35,8 +35,8 @@ const ProfilePicture: React.FC<{ src?: string; name?: string; className?: string
 
 // CORREÇÃO: Removido import.meta.env para compatibilidade com o ambiente ES2015 do preview.
 // No seu projeto local (Vite), você pode usar: import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000'
-const API_URL = import.meta.env.VITE_BACKEND_API_URL;
-const MEDIA_BASE_URL = import.meta.env.VITE_BACKEND_API_URL;
+const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
+const MEDIA_BASE_URL = import.meta.env.VITE_MEDIA_BASE_URL;
 
 // ===================================================================
 // FUNÇÃO DE TRATAMENTO DE URL

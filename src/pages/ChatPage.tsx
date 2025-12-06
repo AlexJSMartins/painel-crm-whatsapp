@@ -6,7 +6,7 @@ import type { AppContact, Message } from '../types';
 import { socket } from '../socket';
 
 // Ajuste para produção se necessário
-const API_URL = import.meta.env.VITE_BACKEND_API_URL;
+const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
 function formatLastMessagePreview(contact: any): string {
   if (!contact.lastUserMessage) {

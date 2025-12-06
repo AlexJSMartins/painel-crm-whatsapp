@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { MessageSquare, Users, Clock, AlertCircle, Calendar, Filter } from 'lucide-react'; // Adicionei Calendar
 import { ProfilePicture } from '../components/ProfilePicture';
 
-const API_URL = import.meta.env.VITE_BACKEND_API_URL;
+const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
 // Tipos
 interface DashboardContact {

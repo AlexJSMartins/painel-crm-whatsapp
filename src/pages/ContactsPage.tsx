@@ -7,7 +7,7 @@ import { ProfilePicture } from '../components/ProfilePicture';
 import { useNavigate } from 'react-router-dom';
 
 // Use a URL do seu ambiente
-const API_URL = import.meta.env.VITE_BACKEND_API_URL;
+const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
 interface Contact {
   id: string;
