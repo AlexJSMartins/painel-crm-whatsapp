@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Phone, Video, Info, MoreVertical, Plus, Paperclip, Send, FileText,
-  PauseCircle, PlayCircle, Loader, ArrowLeft, Mic, StopCircle, Trash2, Image as ImageIcon, AlertTriangle
+  PauseCircle, PlayCircle, Loader, Mic, StopCircle, Trash2, Image as  AlertTriangle
 } from 'lucide-react';
 
 // --- Definição de Tipos ---
@@ -85,7 +85,7 @@ const MessageBubble: React.FC<MessageBubbleProps> = ({ message }) => {
                     src={mediaUrl} 
                     alt="Mídia"
                     className="max-w-xs w-full h-auto rounded-lg object-cover min-h-[100px] bg-slate-200"
-                    onError={(e) => {
+                    onError={(_e) => {
                         console.error("Erro carregando imagem:", mediaUrl);
                         setImgError(true);
                     }}
@@ -175,7 +175,7 @@ interface ChatAreaProps {
   onBack: () => void;
 }
 
-export const ChatArea: React.FC<ChatAreaProps> = ({ contact, messages, onInfoClick, isInfoOpen, onBack }) => {
+export const ChatArea: React.FC<ChatAreaProps> = ({ contact, messages, onInfoClick, isInfoOpen }) => {
   const [newMessage, setNewMessage] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [isUploading, setIsUploading] = useState(false);

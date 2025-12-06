@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { X, Tag, Phone, Calendar, User, Plus, Trash2, Clock } from 'lucide-react';
-import { ProfilePicture } from './ProfilePicture'; // Assumindo que existe, senão crie local ou importe de ChatArea
+import { X, Tag, Phone, Calendar, Plus, Trash2, Clock } from 'lucide-react';
+
 
 // Definição de tipos (se não estiver importando de types.ts)
 interface Conversation {
