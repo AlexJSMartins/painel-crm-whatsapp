@@ -1,33 +1,35 @@
-// 1. Remova 'Timestamp', não é mais usado.
+// Definição de papéis compatível com o Backend (MODEL em vez de BOT)
+export type MessageRole = 'USER' | 'MODEL'; 
 
-// 2. Esta é a nossa nova 'Mensagem' do Prisma
 export interface Message {
-  id: string;
-  body: string; // 'text' foi renomeado para 'body'
-  role: 'USER' | 'MODEL';
-  status: string | null;
-  type: string | null;
-  mediaUrl: string | null;
-  mimeType: string | null;
-  timestamp: string | Date; // O Prisma envia datas como strings ISO
+  id?: string;
+  role: MessageRole;
+  type: 'text' | 'image' | 'audio' | 'video' | 'document';
+  body: string;
+  mediaUrl?: string | null;
+  timestamp: string | Date;
+  status?: string;
+  wamid?: string;
 }
 
-// 3. Este é o nosso novo 'Contato' (ou 'Conversa')
-export interface AppContact {
+export interface Conversation {
   id: string;
-  waId: string; // Adicionado para o painel de info
+  waId: string;
   name: string;
-  lastUserMessage: string | null; // O backend envia este campo
-  unread: number;
-  lastMessageAt: Date; // Usaremos objetos Date
-  botStatus: 'ACTIVE' | 'PAUSED';
-  tags: string[];
-  profilePic?: string | null;
-  messages?: Message[]; // O histórico de mensagens (opcional)
-  lastMessage: string;
+  // No React, opcionais são 'undefined'. O Backend manda 'null', então tratamos na conversão.
+  profilePic?: string; 
+  lastMessage?: string;
+  lastMessageAt?: string | Date;
+  unread?: number;
+  botStatus?: 'ACTIVE' | 'PAUSED';
+  tags?: string[];
+  messages?: Message[];
+  
+  // Campo auxiliar para contagem vinda do Prisma
+  _count?: {
+    messages: number;
+  };
 }
 
-// 4. Renomeie 'Conversation' para ser um "apelido" do nosso novo tipo
-export type Conversation = AppContact;
-
-// 5. As interfaces antigas (HistoryItem, HistoryPart) não são mais necessárias
+// Para facilitar, AppContact é o mesmo que Conversation
+export type AppContact = Conversation;

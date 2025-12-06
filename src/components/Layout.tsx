@@ -1,38 +1,55 @@
-import React, { useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext'; // 1. Importar Auth
+import { 
+  LayoutDashboard, 
+  MessageSquare, 
+  Users, 
+  Package, 
+  Filter, 
+  Settings, 
+  HelpCircle, 
+  Menu, 
+  X, 
+  Moon, 
+  Sun, 
+  Bell,
+  LogOut,
+  User,
+  ChevronDown
+} from 'lucide-react';
 
 /**
- * Componente NavLink atualizado
+ * Componente NavLink (Menu Lateral)
  */
 const NavLink = ({ 
   to, 
-  icon, 
+  icon: Icon, 
   label, 
   onClick 
 }: { 
   to: string; 
-  icon: string; 
+  icon: React.ElementType; 
   label: string; 
   onClick?: () => void;
 }) => {
   const location = useLocation();
-  const isActive = location.pathname === to;
+  // Verifica se a rota atual começa com o link (para manter ativo em sub-rotas)
+  const isActive = location.pathname === to || (to !== '/' && location.pathname.startsWith(to));
 
   return (
     <Link
       to={to}
       onClick={onClick}
-      className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
+      className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors group ${
         isActive
-          ? 'bg-primary/20 text-primary'
-          : 'text-slate-600 dark:text-slate-300 hover:bg-white/10 dark:hover:bg-white/5'
+          ? 'bg-primary/10 text-primary dark:bg-primary/20'
+          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5'
       }`}
     >
-      <span className="material-symbols-outlined text-2xl">
-        {icon}
-      </span>
+      <Icon size={20} className={isActive ? 'text-primary' : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200'} />
       <p className={`text-sm font-medium leading-normal ${
-        isActive ? 'text-primary' : ''
+        isActive ? 'text-primary font-semibold' : ''
       }`}>
         {label}
       </p>
@@ -41,13 +58,38 @@ const NavLink = ({
 };
 
 export const Layout: React.FC = () => {
+  const { user, logout } = useAuth(); // 2. Pegar usuário e função logout
+  const navigate = useNavigate();
+  
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false); // 3. Estado do Menu Perfil
+  
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
   const toggleDarkMode = () => {
     setIsDarkMode(!isDarkMode);
     document.documentElement.classList.toggle('dark', !isDarkMode);
   };
+
+  // Fecha o menu de perfil se clicar fora dele
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  // Pega a inicial do nome para o avatar se não tiver foto
+  const userInitial = user?.name ? user.name.charAt(0).toUpperCase() : 'U';
 
   return (
     <div className={`relative flex w-full h-screen overflow-hidden ${isDarkMode ? 'dark' : ''}`}>
@@ -55,16 +97,12 @@ export const Layout: React.FC = () => {
       {/* Overlay para mobile */}
       {isSidebarOpen && (
         <div 
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden backdrop-blur-sm"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
-      {/* SIDEBAR CORRIGIDA 
-        - h-full: Ocupa toda a altura do container pai (que é h-screen).
-        - bg-white dark:bg-[#102222]: Garante a cor de fundo em toda a extensão.
-        - z-50: Garante que fique acima de tudo no mobile.
-      */}
+      {/* SIDEBAR */}
       <aside
         className={`
           absolute lg:static top-0 left-0 z-50
@@ -78,105 +116,144 @@ export const Layout: React.FC = () => {
         `}
       >
         {/* Logo e Título */}
-        <div className="p-4">
-          <div className="flex items-center gap-3 px-3 py-2">
-            <div
-              className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-10"
-              style={{
-                backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuATUtn8gJV-7a_f742lBnO4stVLnUZDPhj9GIU94nLW-j2rhn3Cj1Vzo55cricHfAowKjvH41UpJBw665ROPgOm44U_XPuZqf22AcCOulPwD-0tRQ_6rG-6vVWfUhu_tbta9l8V3SbOJvwxqcl6ZCce7Y8zsuo41cKczX_0ZD-y9NrCTbF4Z0kss2qhRPJvhlGnI2c5vtKhnjB3xJpLInlY2Q066NHGAnky3m3OdFl2DD4ejw8yawJ2wy7QDZG4QLS6yeckaqVMbObR')",
-              }}
-            ></div>
+        <div className="p-4 border-b border-transparent dark:border-white/5">
+          <div className="flex items-center gap-3 px-2 py-2">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-blue-600 flex items-center justify-center text-white font-bold shadow-lg shadow-primary/20">
+              AB
+            </div>
             <div className="flex flex-col">
-              <h1 className="text-slate-800 dark:text-white text-base font-medium leading-normal">
-                ChatSaaS
+              <h1 className="text-slate-800 dark:text-white text-base font-bold leading-none tracking-tight">
+                ABDigital
               </h1>
-              <p className="text-slate-500 dark:text-primary/70 text-sm font-normal leading-normal">
-                Workspace
-              </p>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium mt-1">Workspace</span>
             </div>
             
             {/* Botão Fechar (Mobile) */}
             <button 
               onClick={() => setIsSidebarOpen(false)}
-              className="ml-auto lg:hidden text-slate-500 dark:text-white"
+              className="ml-auto lg:hidden text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
             >
-              <span className="material-symbols-outlined">close</span>
+              <X size={20} />
             </button>
           </div>
         </div>
         
-        {/* Menu de Navegação (com flex-1 para empurrar o rodapé) */}
-        <nav className="flex-1 flex flex-col gap-2 px-4 overflow-y-auto">
-          <NavLink to="/" icon="dashboard" label="Dashboard" onClick={() => setIsSidebarOpen(false)} />
-          <NavLink to="/conversas" icon="chat" label="Conversas" onClick={() => setIsSidebarOpen(false)} />
-          <NavLink to="/contatos" icon="contacts" label="Contatos" onClick={() => setIsSidebarOpen(false)} />
-          <NavLink to="/configuracoes" icon="settings" label="Configurações" onClick={() => setIsSidebarOpen(false)} />
+        {/* Menu de Navegação */}
+        <nav className="flex-1 flex flex-col gap-1 p-4 overflow-y-auto">
+          <p className="px-3 text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2 mt-2">Principal</p>
+          <NavLink to="/dashboard" icon={LayoutDashboard} label="Dashboard" onClick={() => setIsSidebarOpen(false)} />
+          <NavLink to="/chat" icon={MessageSquare} label="Conversas" onClick={() => setIsSidebarOpen(false)} />
+          <NavLink to="/contacts" icon={Users} label="Contatos" onClick={() => setIsSidebarOpen(false)} />
+          
+          <p className="px-3 text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2 mt-6">Gestão</p>
+          <NavLink to="/products" icon={Package} label="Produtos" onClick={() => setIsSidebarOpen(false)} />
+          <NavLink to="/funnels" icon={Filter} label="Funil de Vendas" onClick={() => setIsSidebarOpen(false)} />
+          
+          <p className="px-3 text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2 mt-6">Sistema</p>
+          <NavLink to="/settings" icon={Settings} label="Configurações" onClick={() => setIsSidebarOpen(false)} />
         </nav>
         
         {/* Menu de Suporte (Rodapé) */}
-        <div className="p-4 mt-auto">
-          <Link
-            className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/10 dark:hover:bg-white/5 transition-colors"
-            to="/suporte"
-            onClick={() => setIsSidebarOpen(false)}
-          >
-            <span className="material-symbols-outlined text-slate-500 dark:text-slate-300 text-2xl">
-              help_outline
-            </span>
-            <p className="text-slate-600 dark:text-slate-300 text-sm font-medium leading-normal">
-              Support
-            </p>
-          </Link>
+        <div className="p-4 border-t border-slate-100 dark:border-white/5">
+          <NavLink to="/suporte" icon={HelpCircle} label="Suporte e Ajuda" onClick={() => setIsSidebarOpen(false)} />
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col h-full overflow-hidden bg-background-light dark:bg-background-dark w-full">
+      <main className="flex-1 flex flex-col h-full overflow-hidden bg-slate-50 dark:bg-background-dark w-full transition-colors duration-300">
         {/* TopNavBar */}
         <header
-          className="flex items-center justify-between whitespace-nowrap border-b border-slate-200 dark:border-white/10 px-4 lg:px-10 py-3 bg-white/80 dark:bg-background-dark/80 backdrop-blur-sm z-10"
+          className="flex items-center justify-between whitespace-nowrap border-b border-slate-200 dark:border-white/10 px-4 lg:px-8 py-3 bg-white/80 dark:bg-[#102222]/80 backdrop-blur-md z-10 sticky top-0"
         >
           <div className="flex items-center gap-4 text-slate-800 dark:text-white">
             {/* Botão Menu (Mobile) */}
             <button 
               onClick={() => setIsSidebarOpen(true)}
-              className="lg:hidden p-1 text-slate-700 dark:text-white"
+              className="lg:hidden p-2 -ml-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10 rounded-lg transition-colors"
             >
-              <span className="material-symbols-outlined text-2xl">menu</span>
+              <Menu size={20} />
             </button>
 
-            <h2 className="text-slate-800 dark:text-white text-lg font-bold leading-tight tracking-[-0.015em]">
-              Dashboard
+            {/* Breadcrumb / Título Dinâmico (Simplificado) */}
+            <h2 className="hidden sm:block text-slate-700 dark:text-slate-200 text-sm font-medium">
+              Bem-vindo, <span className="font-bold text-slate-900 dark:text-white">{user?.name?.split(' ')[0] || 'Usuário'}</span> 👋
             </h2>
           </div>
 
-          <div className="flex flex-1 justify-end gap-2 lg:gap-4 items-center">
+          <div className="flex flex-1 justify-end gap-3 items-center">
+            
+            {/* Botão Tema */}
             <button
               onClick={toggleDarkMode}
-              className="flex cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 w-10 bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-white hover:bg-slate-300 dark:hover:bg-white/20 transition-colors"
+              className="flex items-center justify-center h-9 w-9 rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20"
+              title={isDarkMode ? "Modo Claro" : "Modo Escuro"}
             >
-              <span className="material-symbols-outlined text-lg">
-                {isDarkMode ? 'light_mode' : 'dark_mode'}
-              </span>
+              {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
             </button>
+
+            {/* Botão Notificações */}
             <button
-              className="flex cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 w-10 bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-white hover:bg-slate-300 dark:hover:bg-white/20 transition-colors"
+              className="flex items-center justify-center h-9 w-9 rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/20 relative"
             >
-              <span className="material-symbols-outlined text-lg">
-                notifications
-              </span>
+              <Bell size={20} />
+              <span className="absolute top-2 right-2 h-2 w-2 bg-red-500 rounded-full border-2 border-white dark:border-[#102222]"></span>
             </button>
-            <div
-              className="bg-center bg-no-repeat aspect-square bg-cover rounded-full size-10 hidden sm:block"
-              style={{
-                backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuCAfVON5N3M6XgOqXikg89Jbum_lRS_tdBhMY1ZUJWC5-omtjERsSPp7vMtKjP7bgVzIR3LFfHs6lNLehoujhSDirXId0U3f04sbvLuhNCY7PS6v8gCTji3oFzYUSOp4OHbI-oMpPSnH_dIPw07Hk-Qx_U2w-5StLcJbD6tzdtHw6w1cbONnp8ZIxf1U0ZANbW2bS9uvzfVOhxdjQvHTD_O7fSmrBbHF0rEtCzCzOYxOoeMX0RtVqluuRpBGpD6Oj1DvGbGi55jDaPk')",
-              }}
-            ></div>
+
+            {/* Divisor */}
+            <div className="h-6 w-px bg-slate-200 dark:bg-white/10 mx-1 hidden sm:block"></div>
+
+            {/* 🚀 MENU DE PERFIL (DROPDOWN) */}
+            <div className="relative" ref={profileMenuRef}>
+              <button 
+                onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
+                className="flex items-center gap-3 pl-1 pr-2 py-1 rounded-full hover:bg-slate-100 dark:hover:bg-white/5 transition-all group focus:outline-none focus:ring-2 focus:ring-primary/20"
+              >
+                <div className="bg-primary/10 text-primary border border-primary/20 h-9 w-9 rounded-full flex items-center justify-center object-cover font-bold text-sm">
+                   {userInitial}
+                </div>
+                <div className="hidden md:flex flex-col items-start">
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200 group-hover:text-primary transition-colors">
+                        {user?.name || 'Admin'}
+                    </span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                        {user?.tenantName || 'Minha Loja'}
+                    </span>
+                </div>
+                <ChevronDown size={14} className={`text-slate-400 transition-transform duration-200 ${isProfileMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {/* O Dropdown */}
+              {isProfileMenuOpen && (
+                <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#1a2e2e] rounded-xl shadow-xl border border-slate-100 dark:border-white/10 py-2 animate-in fade-in zoom-in-95 duration-100 origin-top-right z-50">
+                  <div className="px-4 py-3 border-b border-slate-100 dark:border-white/5 mb-1">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">Logado como</p>
+                    <p className="text-sm font-bold text-slate-800 dark:text-white truncate">{user?.email}</p>
+                  </div>
+                  
+                  <Link to="/settings" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors" onClick={() => setIsProfileMenuOpen(false)}>
+                    <User size={16} /> Meu Perfil
+                  </Link>
+                  <Link to="/settings" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors" onClick={() => setIsProfileMenuOpen(false)}>
+                    <Settings size={16} /> Configurações
+                  </Link>
+                  
+                  <div className="h-px bg-slate-100 dark:bg-white/5 my-1"></div>
+                  
+                  <button 
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/10 transition-colors"
+                  >
+                    <LogOut size={16} /> Sair do Sistema
+                  </button>
+                </div>
+              )}
+            </div>
+
           </div>
         </header>
 
         {/* Área de Conteúdo (Scrollável) */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-600">
           <Outlet />
         </div>
       </main>

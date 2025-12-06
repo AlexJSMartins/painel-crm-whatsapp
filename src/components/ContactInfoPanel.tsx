@@ -1,33 +1,61 @@
-// src/components/ContactInfoPanel.tsx
 import React, { useState } from 'react';
-import type { Conversation } from '../types';
-import { X, Phone, Mail, Tag, PlusCircle } from 'react-feather';
-import { ProfilePicture } from './ProfilePicture';
+import { X, Tag, Phone, Calendar, User, Plus, Trash2, Clock } from 'lucide-react';
+import { ProfilePicture } from './ProfilePicture'; // Assumindo que existe, senão crie local ou importe de ChatArea
 
-// API URL (do seu .env.development)
-const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
+// Definição de tipos (se não estiver importando de types.ts)
+interface Conversation {
+  id: string;
+  name: string;
+  profilePic?: string;
+  waId: string;
+  email?: string;
+  tags?: string[];
+  lastMessageAt?: string | Date;
+  botStatus?: 'ACTIVE' | 'PAUSED';
+}
 
 interface ContactInfoPanelProps {
   contact: Conversation;
   onClose: () => void;
 }
 
+// URL da API (Mesma estratégia de fallback para evitar erros no preview)
+const API_URL = import.meta.env.VITE_BACKEND_API_URL;
+
 export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onClose }) => {
   const [newTag, setNewTag] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  
+  // Estado local para atualizar as tags na tela sem precisar recarregar tudo
+  // (Inicializa com as tags do contato ou array vazio)
+  const [tags, setTags] = useState<string[]>(contact.tags || []);
 
-  // Função genérica para chamar o backend
   const handleUpdateTag = async (tag: string, action: 'add' | 'remove') => {
+    if (!tag.trim()) return;
+    
     setIsLoading(true);
+    const token = localStorage.getItem('crm_token'); // <--- 1. PEGA O TOKEN
+
     try {
-      // 1. 🔽🔽🔽 ROTA CORRIGIDA 🔽🔽🔽
       const response = await fetch(`${API_URL}/bot-actions/${contact.id}/tags`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}` // <--- 2. ENVIA O TOKEN
+        },
         body: JSON.stringify({ tag, action }),
       });
+
       if (!response.ok) throw new Error('Falha ao salvar a tag');
-      if (action === 'add') setNewTag('');
+
+      // Atualiza o estado local visualmente
+      if (action === 'add') {
+        setTags(prev => [...prev, tag]);
+        setNewTag('');
+      } else {
+        setTags(prev => prev.filter(t => t !== tag));
+      }
+
     } catch (error) {
       console.error('Erro ao salvar tag', error);
       alert('Não foi possível salvar a tag.');
@@ -37,8 +65,7 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onC
   };
 
   const handleAddTag = () => {
-    if (newTag.trim() === '' || (contact.tags && contact.tags.includes(newTag.trim()))) {
-      setNewTag('');
+    if (newTag.trim() === '' || tags.includes(newTag.trim())) {
       return;
     }
     handleUpdateTag(newTag.trim(), 'add');
@@ -48,94 +75,118 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onC
     handleUpdateTag(tag, 'remove');
   };
 
- return (
-    // 🔽🔽🔽 ESTILOS RESPONSIVOS FUNDAMENTAIS 🔽🔽🔽
-    <div className={`
-      /* Mobile: Fixo, cobre tela inteira, z-index alto */
-      fixed inset-0 z-50 w-full h-full
-      
-      /* Desktop (md): Estático (ocupa espaço no flex), largura fixa, borda à esquerda */
-      md:static md:w-80 lg:w-96 md:h-full md:border-l md:border-gray-200 md:dark:border-white/10
-      
-      bg-white dark:bg-background-dark flex flex-col transition-all duration-300 shadow-2xl md:shadow-none
-    `}>
+  return (
+    <div className="w-80 border-l border-gray-200 dark:border-white/10 bg-white dark:bg-[#102222] flex flex-col h-full shadow-xl z-20 transition-all duration-300">
       
       {/* Header */}
-      <div className="p-4 border-b border-gray-200 dark:border-white/10 flex items-center justify-between flex-shrink-0">
-        <h2 className="font-semibold text-lg text-gray-800 dark:text-white">Dados do contato</h2>
-        <button onClick={onClose} className="text-gray-500 dark:text-slate-400 hover:text-primary p-1 rounded-full hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">
-          <X size={24} />
+      <div className="p-4 border-b border-gray-200 dark:border-white/10 flex items-center justify-between bg-slate-50 dark:bg-white/5">
+        <h2 className="font-bold text-slate-700 dark:text-white">Dados do Contato</h2>
+        <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-full hover:bg-slate-200 dark:hover:bg-white/10 transition-colors">
+          <X size={20} />
         </button>
       </div>
 
-      {/* Conteúdo com Scroll */}
-      <div className="flex-1 overflow-y-auto">
-        {/* Profile Info */}
-        <div className="p-6 flex flex-col items-center border-b border-gray-200 dark:border-white/10">
-          <ProfilePicture src={contact.profilePic} name={contact.name} className="w-24 h-24 rounded-full object-cover mb-4 border-4 border-gray-50 dark:border-white/5 shadow-sm" />
-          <h3 className="font-semibold text-xl text-gray-900 dark:text-white text-center break-all px-4">{contact.name}</h3>
-          <p className="text-sm text-gray-500 dark:text-slate-400 mt-1">Visto recentemente</p>
+      {/* Conteúdo Scrollável */}
+      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        
+        {/* Perfil */}
+        <div className="flex flex-col items-center text-center">
+           {/* Usando uma versão simplificada da ProfilePicture se não tiver o componente importado */}
+           <div className="w-24 h-24 rounded-full mb-3 border-4 border-slate-100 dark:border-white/5 overflow-hidden">
+              {contact.profilePic ? (
+                <img src={contact.profilePic} alt={contact.name} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full bg-primary/10 flex items-center justify-center text-primary font-bold text-3xl">
+                   {contact.name.charAt(0).toUpperCase()}
+                </div>
+              )}
+           </div>
+           <h3 className="text-xl font-bold text-slate-800 dark:text-white">{contact.name}</h3>
+           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{contact.waId}</p>
+           
+           <div className={`mt-3 px-3 py-1 rounded-full text-xs font-medium border ${
+               contact.botStatus === 'ACTIVE' 
+               ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800/50' 
+               : 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800/50'
+           }`}>
+               Bot: {contact.botStatus === 'ACTIVE' ? 'Ativo' : 'Pausado'}
+           </div>
         </div>
 
-        {/* Details */}
-        <div className="p-6 space-y-8">
-          {/* Info Section */}
-          <div>
-            <h4 className="text-xs text-gray-400 dark:text-slate-500 font-bold uppercase mb-3 tracking-wider">Informações</h4>
-            <div className="space-y-4">
-              <div className="flex items-center group">
-                <div className="w-10 flex justify-center"><Phone size={18} className="text-gray-400 dark:text-slate-500 group-hover:text-primary transition-colors" /></div>
-                <span className="text-sm text-gray-700 dark:text-slate-300 font-medium select-all">{contact.waId}</span>
-              </div>
-              <div className="flex items-center group">
-                <div className="w-10 flex justify-center"><Mail size={18} className="text-gray-400 dark:text-slate-500 group-hover:text-primary transition-colors" /></div>
-                <span className="text-sm text-gray-400 dark:text-slate-500 italic">Nenhum e-mail</span>
-              </div>
+        <hr className="border-slate-100 dark:border-white/5" />
+
+        {/* Informações */}
+        <div className="space-y-4">
+            <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+                <Phone size={16} className="text-slate-400" />
+                <span>{contact.waId}</span>
             </div>
-          </div>
-          
-          {/* Tags Section */}
-          <div>
-            <h4 className="text-xs text-gray-400 dark:text-slate-500 font-bold uppercase mb-3 tracking-wider">Tags</h4>
-            <div className="flex flex-wrap gap-2 mb-4">
-              {contact.tags?.map((tag) => (
-                <span key={tag} className="flex items-center bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-300 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-blue-100 dark:border-blue-800/30">
-                  {tag}
-                  <button 
-                    onClick={() => handleRemoveTag(tag)} 
-                    className="ml-2 text-blue-400 hover:text-blue-600 dark:hover:text-blue-200 focus:outline-none"
-                    disabled={isLoading}
-                  >
-                    <X size={14} />
-                  </button>
-                </span>
-              ))}
-              {(!contact.tags || contact.tags.length === 0) && (
-                <span className="text-sm text-gray-400 dark:text-slate-500 italic pl-1">Sem tags</span>
-              )}
+            {/* Exemplo de dados extras */}
+            <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+                <Calendar size={16} className="text-slate-400" />
+                <span>Criado em: {new Date().toLocaleDateString()}</span> 
+            </div>
+             <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
+                <Clock size={16} className="text-slate-400" />
+                <span>Última msg: {contact.lastMessageAt ? new Date(contact.lastMessageAt).toLocaleTimeString() : '-'}</span> 
+            </div>
+        </div>
+
+        <hr className="border-slate-100 dark:border-white/5" />
+
+        {/* Tags */}
+        <div>
+            <div className="flex items-center justify-between mb-3">
+                <h4 className="text-sm font-bold text-slate-700 dark:text-white flex items-center gap-2">
+                    <Tag size={16} /> Tags
+                </h4>
             </div>
             
-            <div className="flex gap-2">
-              <input 
-                type="text" 
-                value={newTag}
-                onChange={(e) => setNewTag(e.target.value)}
-                placeholder="Nova tag..."
-                className="flex-1 min-w-0 bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-md py-2 px-3 text-sm text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-shadow"
-                disabled={isLoading}
-                onKeyDown={(e) => e.key === 'Enter' && handleAddTag()}
-              />
-              <button 
-                onClick={handleAddTag}
-                className="p-2 bg-primary hover:bg-primary/90 text-white rounded-md disabled:opacity-50 transition-colors shadow-sm active:scale-95"
-                disabled={isLoading || !newTag.trim()}
-              >
-                <PlusCircle size={20} />
-              </button>
+            <div className="flex flex-wrap gap-2 mb-3">
+                {tags.map((tag, idx) => (
+                    <span key={idx} className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-600 text-xs font-medium border border-blue-100 dark:bg-blue-900/20 dark:text-blue-300 dark:border-blue-800/50">
+                        {tag}
+                        <button 
+                            onClick={() => handleRemoveTag(tag)}
+                            disabled={isLoading}
+                            className="hover:text-red-500 transition-colors disabled:opacity-50"
+                        >
+                            <X size={12} />
+                        </button>
+                    </span>
+                ))}
+                {tags.length === 0 && <p className="text-xs text-slate-400 italic">Nenhuma tag adicionada.</p>}
             </div>
-          </div>
+
+            <div className="flex gap-2">
+                <input 
+                    type="text" 
+                    value={newTag}
+                    onChange={(e) => setNewTag(e.target.value)}
+                    placeholder="Nova tag..."
+                    className="flex-1 px-3 py-1.5 text-sm border border-slate-200 dark:border-white/10 rounded-lg bg-white dark:bg-black/20 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    onKeyDown={(e) => e.key === 'Enter' && handleAddTag()}
+                    disabled={isLoading}
+                />
+                <button 
+                    onClick={handleAddTag}
+                    disabled={isLoading || !newTag.trim()}
+                    className="p-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                >
+                    <Plus size={16} />
+                </button>
+            </div>
         </div>
+
       </div>
+      
+      {/* Footer Actions */}
+      <div className="p-4 border-t border-slate-100 dark:border-white/5 bg-slate-50 dark:bg-white/5">
+          <button className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors dark:bg-red-900/10 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
+              <Trash2 size={16} /> Excluir Contato
+          </button>
+      </div>
+
     </div>
   );
 };

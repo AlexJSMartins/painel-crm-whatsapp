@@ -1,12 +1,12 @@
-// src/pages/ChatPage.tsx
 import { useState, useEffect, useRef } from 'react';
 import { ContactList } from '../components/ContactList';
 import { ChatArea } from '../components/ChatArea';
 import { ContactInfoPanel } from '../components/ContactInfoPanel';
-import type { AppContact, Message } from '../types';
+import type { AppContact, Message } from '../types'; 
 import { socket } from '../socket';
 
-const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
+// Ajuste para produção se necessário
+const API_URL = import.meta.env.VITE_BACKEND_API_URL;
 
 function formatLastMessagePreview(contact: any): string {
   if (!contact.lastUserMessage) {
@@ -22,27 +22,60 @@ function ChatPage() {
   const [isInfoPanelOpen, setIsInfoPanelOpen] = useState(false);
   const audioRef = useRef(new Audio('/notification.mp3'));
 
-  // Função para buscar os contatos iniciais
+  // --- FUNÇÃO HELPER PARA HEADERS (DRY) ---
+  const getAuthHeaders = () => {
+    const token = localStorage.getItem('crm_token');
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`
+    };
+  };
+
+  // -----------------------------------------------------------------------------------------
+  // 1. FETCH CONTACTS (COM JWT)
+  // -----------------------------------------------------------------------------------------
   const fetchInitialContacts = async () => {
     try {
-      const response = await fetch(`${API_URL}/bot-actions/contacts`);
-      if (!response.ok) throw new Error('Falha ao buscar contatos');
-      
-      const contactsData = await response.json();
-      const formattedContacts: AppContact[] = contactsData.map((contact: any) => ({
-        id: contact.id,
-        waId: contact.waId,
-        name: contact.name || contact.waId,
-        lastMessage: formatLastMessagePreview(contact),
-        unread: 0,
-        lastMessageAt: contact.lastMessageAt ? new Date(contact.lastMessageAt) : new Date(),
-        botStatus: contact.botStatus || 'ACTIVE',
-        tags: contact.tags || [],
-        profilePic: contact.profilePic,
-        messages: [], // Inicializa com array vazio
-      }));
+      const response = await fetch(`${API_URL}/contact`, {
+        method: 'GET',
+        headers: getAuthHeaders() // <--- Adicionado Token
+      });
 
-      setConversations(formattedContacts);
+      if (response.status === 401) {
+         console.error("Não autorizado. Token inválido.");
+         // Opcional: window.location.href = '/login';
+         return;
+      }
+
+      if (!response.ok) throw new Error('Falha ao buscar contatos');
+
+      const contactsData = await response.json();
+
+      setConversations(prevConvs => {
+        const prevMap = new Map(prevConvs.map(c => [c.id, c]));
+
+        return contactsData.map((contact: any) => {
+          const existing = prevMap.get(contact.id);
+
+          return {
+            id: contact.id,
+            waId: contact.waId,
+            name: contact.name || contact.waId,
+            lastMessage: formatLastMessagePreview(contact),
+            
+            unread: contact._count?.messages || 0,
+            _count: contact._count,
+
+            lastMessageAt: contact.lastMessageAt ? new Date(contact.lastMessageAt) : new Date(),
+            botStatus: contact.botStatus || 'ACTIVE',
+            tags: contact.tags || [],
+            profilePic: contact.profilePic || undefined, 
+
+            messages: existing?.messages || [],
+          };
+        });
+      });
+      
       setLoading(false);
     } catch (error) {
       console.error('Erro ao carregar conversas:', error);
@@ -50,76 +83,109 @@ function ChatPage() {
     }
   };
 
-  // Função para buscar o histórico de um contato específico
+  // -----------------------------------------------------------------------------------------
+  // 2. FETCH HISTORY (COM JWT)
+  // -----------------------------------------------------------------------------------------
   const fetchContactHistory = async (contactId: string) => {
-    try {
-      const response = await fetch(`${API_URL}/bot-actions/${contactId}/info`);
-      if (!response.ok) throw new Error('Falha ao buscar infos do contato');
-      
-      const contactWithMessages = await response.json();
-      const messages = (contactWithMessages.messages || []).map((msg: any) => ({
-        ...msg,
-        timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
-      }));
+  try {
+    const response = await fetch(`${API_URL}/contact/${contactId}`, {
+      method: 'GET',
+      headers: getAuthHeaders() // O Token está sendo enviado corretamente aqui!
+    });
 
-      setConversations(prevConvs => 
-        prevConvs.map(conv => 
-          conv.id === contactId 
-            ? { ...conv, messages: messages } 
-            : conv
-        )
-      );
-    } catch (error) {
-      console.error('Erro ao buscar histórico do contato:', error);
+    if (!response.ok) throw new Error('Falha ao buscar infos do contato');
+
+    const data = await response.json();
+    
+    // DEBUG: Abra o console do navegador (F12) e veja o que aparece aqui ao clicar num contato
+    console.log("RESPOSTA DO BACKEND PARA HISTÓRICO:", data);
+
+    // TRATAMENTO ROBUSTO DOS DADOS
+    let rawMessages = [];
+
+    // Caso 1: O backend retorna o objeto Contact contendo a array 'messages' (Padrão esperado)
+    if (data && data.messages && Array.isArray(data.messages)) {
+        rawMessages = data.messages;
+    } 
+    // Caso 2: O backend retorna o objeto Contact, mas pode estar em 'Messages' (Maiúsculo - comum em alguns DBs)
+    else if (data && data.Messages && Array.isArray(data.Messages)) {
+        rawMessages = data.Messages;
     }
-  };
+    // Caso 3: O backend retorna DIRETAMENTE o array de mensagens (sem o objeto do contato envolta)
+    else if (Array.isArray(data)) {
+        rawMessages = data;
+    }
+
+    const messages: Message[] = rawMessages.map((msg: any) => ({
+      ...msg,
+      role: msg.role === 'BOT' ? 'MODEL' : msg.role,
+      timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
+    }));
+
+    // Atualiza o estado
+    setConversations(prevConvs =>
+      prevConvs.map(conv =>
+        conv.id === contactId
+          ? { ...conv, messages: messages }
+          : conv
+      )
+    );
+  } catch (error) {
+    console.error('Erro ao buscar histórico do contato:', error);
+  }
+};
 
   useEffect(() => {
     fetchInitialContacts();
 
     socket.connect();
 
-    socket.on('newMessage', (data: { contactId: string; message: Message }) => {
+    socket.on('newMessage', async (data: { contactId: string; message: any }) => {
       console.log('[Socket] Nova mensagem recebida!', data);
-      const newMessage = { ...data.message, timestamp: new Date(data.message.timestamp) };
+      
+      const socketMsg = data.message;
+      const newMessage: Message = { 
+          ...socketMsg, 
+          role: socketMsg.role === 'BOT' ? 'MODEL' : socketMsg.role,
+          timestamp: new Date(socketMsg.timestamp) 
+      };
 
-      // Toca som se for mensagem do usuário
       if (newMessage.role === 'USER') {
-        audioRef.current.play().catch(e => console.warn("Audio play failed"));
+        audioRef.current.play().catch(_e => console.warn("Audio play failed"));
       }
 
       setConversations((prevConvs) => {
-        // Encontra o índice da conversa atualizada
         const convIndex = prevConvs.findIndex(c => c.id === data.contactId);
         
         if (convIndex === -1) {
-            // Se a conversa não existe (novo contato), idealmente deveríamos buscar do servidor
-            // Mas por simplicidade, vamos ignorar ou você poderia chamar fetchInitialContacts()
-            fetchInitialContacts(); 
-            return prevConvs;
+          fetchInitialContacts();
+          return prevConvs;
         }
 
         const updatedConv = { ...prevConvs[convIndex] };
-        
-        // Adiciona a mensagem se o histórico já foi carregado
+
         if (updatedConv.messages) {
-            updatedConv.messages = [...updatedConv.messages, newMessage];
+          updatedConv.messages = [...updatedConv.messages, newMessage];
         }
 
-        // Atualiza a prévia da mensagem e o timestamp
-        updatedConv.lastMessage = newMessage.body.startsWith('[') ? newMessage.body : (newMessage.role === 'USER' ? 'Você: ' : '') + newMessage.body;
+        updatedConv.lastMessage =
+          newMessage.body.startsWith('[')
+            ? newMessage.body
+            : (newMessage.role === 'USER' ? 'Você: ' : '') + newMessage.body;
+
         updatedConv.lastMessageAt = newMessage.timestamp;
-        
-        // Move a conversa para o topo da lista
+
         const newConvs = [...prevConvs];
         newConvs.splice(convIndex, 1);
         newConvs.unshift(updatedConv);
 
         return newConvs;
       });
+
+      await fetchInitialContacts();
     });
 
-    socket.on('contactUpdate', (updatedContact: AppContact) => {
+    socket.on('contactUpdate', async (updatedContact: any) => {
       setConversations((prevConvs) =>
         prevConvs.map((conv) =>
           conv.id === updatedContact.id
@@ -127,6 +193,7 @@ function ChatPage() {
             : conv,
         ),
       );
+      await fetchInitialContacts();
     });
 
     return () => {
@@ -134,17 +201,65 @@ function ChatPage() {
       socket.off('newMessage');
       socket.off('contactUpdate');
     };
-  }, []); 
+  }, []);
 
+  // -----------------------------------------------------------------------------------------
+  // 3. HANDLE SELECT (COM JWT E ROTA CORRIGIDA)
+  // -----------------------------------------------------------------------------------------
   const handleContactSelect = async (contactId: string) => {
+    // 1. Atualização Otimista
+    setConversations(prev => prev.map(c => 
+        c.id === contactId 
+            ? { ...c, unread: 0, _count: { messages: 0 } } 
+            : c
+    ));
+
     setSelectedConvId(contactId);
-    // No mobile, ao selecionar, vamos para a tela de chat, então o info panel fecha por padrão
-    setIsInfoPanelOpen(false); 
-    
+    setIsInfoPanelOpen(false);
+
     const currentContact = conversations.find(c => c.id === contactId);
-    // Se ainda não tem mensagens carregadas, busca do servidor
-    if (currentContact && (!currentContact.messages || currentContact.messages.length === 0)) { 
-       await fetchContactHistory(contactId);
+    
+    if (currentContact && (!currentContact.messages || currentContact.messages.length === 0)) {
+      await fetchContactHistory(contactId);
+    }
+
+    // 2. Marca como lido no Backend (Rota Padronizada)
+    try {
+        await fetch(`${API_URL}/bot-actions/${contactId}/read`, { 
+            method: "POST",
+            headers: getAuthHeaders() // <--- Adicionado Token
+        });
+    } catch (e) {
+        console.error("Erro ao marcar como lido", e);
+    }
+  };
+
+  // -----------------------------------------------------------------------------------------
+  // 4. DELETE CONTACT (COM JWT)
+  // -----------------------------------------------------------------------------------------
+  const handleDeleteContact = async (id: string) => {
+    if (!window.confirm("Tem certeza que deseja excluir este contato?")) return;
+
+    try {
+      const response = await fetch(`${API_URL}/contact/${id}`, {
+        method: "DELETE",
+        headers: getAuthHeaders() // <--- Adicionado Token
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        alert(data.message || "Erro ao excluir contato.");
+        return;
+      }
+
+      setConversations(prev => prev.filter(c => c.id !== id));
+
+      if (selectedConvId === id) {
+        setSelectedConvId(null);
+      }
+
+    } catch (err) {
+      alert("Erro ao excluir contato.");
     }
   };
 
@@ -156,51 +271,40 @@ function ChatPage() {
 
   return (
     <div className="flex h-full w-full overflow-hidden bg-gray-50 dark:bg-background-light font-sans relative">
-      
-      {/* COLUNA 1: LISTA DE CONTATOS */}
-      <div className={`
-        flex-col h-full border-r border-gray-200 dark:border-white/10 bg-white dark:bg-background-dark transition-all duration-300 z-10
-        ${selectedConvId ? 'hidden md:flex' : 'flex w-full'}
-        md:w-80 lg:w-96 md:flex-shrink-0
-      `}>
+
+      <div className={`${selectedConvId ? 'hidden md:flex' : 'flex w-full'} flex-col h-full border-r bg-white dark:bg-background-dark md:w-80 lg:w-96`}>
         <ContactList
           contacts={conversations}
           selectedContactId={selectedConvId}
           onContactSelect={handleContactSelect}
+          onDeleteContact={handleDeleteContact}
+          onOpenDetails={(id) => {
+              setSelectedConvId(id);
+              setIsInfoPanelOpen(true);
+          }}
         />
       </div>
-      
-      {/* COLUNA 2: ÁREA DE CHAT */}
-      <div className={`
-         flex-col h-full bg-white dark:bg-background-dark relative transition-all duration-300
-         ${selectedConvId ? 'flex w-full' : 'hidden md:flex'}
-         flex-1 min-w-0 
-      `}>
+
+      <div className={`${selectedConvId ? 'flex w-full' : 'hidden md:flex'} flex-col h-full flex-1`}>
         {selectedConversation ? (
           <ChatArea
             contact={selectedConversation}
             messages={selectedConversation.messages || []}
             onInfoClick={() => setIsInfoPanelOpen(!isInfoPanelOpen)}
+            isInfoOpen={isInfoPanelOpen} 
             onBack={() => setSelectedConvId(null)}
           />
         ) : (
-          <div className="hidden md:flex flex-1 flex-col items-center justify-center text-gray-400 dark:text-slate-600 bg-slate-50 dark:bg-background-light h-full">
-            <div className="p-4 bg-white dark:bg-white/5 rounded-full mb-4 shadow-sm">
-               <span className="material-symbols-outlined text-4xl opacity-50">chat</span>
-            </div>
-            <p className="text-lg font-medium">Selecione uma conversa para começar</p>
+          <div className="hidden md:flex flex-1 flex-col items-center justify-center text-gray-400 bg-slate-50 dark:bg-[#0d1a1a]">
+            <p className="text-lg font-medium text-slate-600 dark:text-slate-400">Selecione uma conversa para começar</p>
           </div>
         )}
       </div>
 
-      {/* COLUNA 3: PAINEL DE INFO */}
       {isInfoPanelOpen && selectedConversation && (
-        <ContactInfoPanel 
-          contact={selectedConversation} 
-          onClose={() => setIsInfoPanelOpen(false)} 
-        />
+        <ContactInfoPanel contact={selectedConversation} onClose={() => setIsInfoPanelOpen(false)} />
       )}
-      
+
     </div>
   )
 }

@@ -1,38 +1,49 @@
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout.tsx";
 import { DashboardPage } from "./pages/DashboardPage.tsx";
 // 1. Importe sua página de chat (que você acabou de renomear)
 import ChatPage from "./pages/ChatPage.tsx"; 
+import { FunnelsPage } from "./pages/FunnelsPage.tsx";
+import { ProductsPage } from "./pages/ProductsPage.tsx";
+import { SettingsPage } from "./pages/SettingsPage.tsx";
+import type { Contact } from "lucide-react";
+import { ContactsPage } from "./pages/ContactsPage.tsx";
+import { LoginPage } from "./pages/LoginPage.tsx";
+import { RegisterPage } from "./pages/RegisterPage.tsx";
+import { AuthProvider } from "./auth/AuthContext.tsx";
 
-// 2. Defina as rotas
-const router = createBrowserRouter([
-  {
-    path: "/",
-    element: <Layout />, // A "casca" do layout
-    children: [
-      {
-        path: "/", // Rota raiz (ex: /)
-        element: <DashboardPage />, // Mostra o Dashboard
-      },
-      {
-        path: "/conversas", // Rota (ex: /conversas)
-        element: <ChatPage />, // Mostra sua UI de Chat
-      },
-      // {
-      //   path: "/configuracoes",
-      //   element: <div>Página de Configurações</div>, // Placeholder
-      // },
-      // {
-      //   path: "/contatos",
-      //   element: <div>Página de Contatos</div>, // Placeholder
-      // },
-    ],
-  },
-]);
+
+import { PrivateRoute } from "./auth/PrivateRoute.tsx";
 
 function App() {
   // 3. Renderize o provedor de rotas
-  return <RouterProvider router={router} />;
+  return <AuthProvider>
+    <Routes>
+      {/* Rotas Públicas */}
+        
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+
+        {/* Rotas Privadas (Protegidas pelo PrivateRoute) */}
+        <Route element={<PrivateRoute />}>
+
+          <Route element={<Layout />}>
+           <Route path="/dashboard" element={<DashboardPage />} />
+           <Route path="/chat" element={<ChatPage />} />
+           <Route path="/funnels" element={<FunnelsPage />} />
+           <Route path="/products" element={<ProductsPage />} />
+           <Route path="/settings" element={<SettingsPage />} />
+           <Route path="/contacts" element={<ContactsPage />} />
+
+           {/* Redirecionamento da raiz para o dashboard se logado */}
+           <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          </Route>
+        </Route>
+         {/* Rota 404 (Opcional) */}
+        <Route path="*" element={<p className="p-8 text-center">404: Página não encontrada</p>} />
+    </Routes>
+  </AuthProvider>;
 }
 
 export default App;
+
