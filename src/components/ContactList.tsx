@@ -1,7 +1,7 @@
 // src/components/ContactList.tsx
 import React, { useState } from 'react';
 import type { Conversation } from '../types';
-import { MessageSquare, Search, MoreVertical } from 'lucide-react';
+import { MessageSquare, MoreVertical } from 'lucide-react';
 import { ProfilePicture } from './ProfilePicture';
 
 interface ContactWithCount extends Conversation {

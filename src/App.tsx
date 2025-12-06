@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout.tsx";
 import { DashboardPage } from "./pages/DashboardPage.tsx";
 // 1. Importe sua página de chat (que você acabou de renomear)
@@ -6,7 +6,6 @@ import ChatPage from "./pages/ChatPage.tsx";
 import { FunnelsPage } from "./pages/FunnelsPage.tsx";
 import { ProductsPage } from "./pages/ProductsPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
-import type { Contact } from "lucide-react";
 import { ContactsPage } from "./pages/ContactsPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { RegisterPage } from "./pages/RegisterPage.tsx";
