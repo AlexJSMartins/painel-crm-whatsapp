@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Edit, Trash, Plus, X, Save, MessageSquare, Image, Mic, Video, FileText, Clock,
-  ArrowUp, ArrowDown, AlertCircle, Loader, Zap, ChevronLeft, Settings
+  ArrowUp, ArrowDown, AlertCircle, Loader, Zap, ChevronLeft, Settings, Paperclip
 } from 'lucide-react';
 
 const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
@@ -82,22 +82,13 @@ export const FunnelsPage: React.FC = () => {
 
     return json.map((t: any) => ({
       id: Math.random().toString(36).substr(2, 9),
-
-      // Tenta pegar o nome se existir, senão cria um genérico
       name: t.name || 'Gatilho Configurado',
-
-      // Mapeia do formato do Back (trigger_keywords array) para o Front (string com vírgulas)
-      keywords: Array.isArray(t.trigger_keywords)
-        ? t.trigger_keywords.join(', ')
-        : '',
-
-      // Mapeia do formato do Back (funnel) para o Front (steps)
+      keywords: Array.isArray(t.trigger_keywords) ? t.trigger_keywords.join(', ') : '',
       steps: parseJsonToSteps(t.funnel || [])
     }));
   };
 
   // --- LÓGICA DE PASSOS (GENÉRICA) ---
-  // Esta função decide qual lista de passos estamos editando (Principal ou de um Gatilho Específico)
   const getCurrentSteps = () => {
     if (activeTab === 'main') return mainSteps;
     if (activeTab === 'triggers' && editingTriggerId) {
@@ -140,6 +131,48 @@ export const FunnelsPage: React.FC = () => {
     newSteps[index] = { ...newSteps[index], [field]: value };
     updateCurrentSteps(newSteps);
   };
+  
+ 
+  // Agora usa updateStepField para garantir que atualiza o estado correto (Fluxo ou Gatilho)
+  const handleFileUpload = async (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const steps = getCurrentSteps();
+    const originalContent = steps[index].content;
+    
+    // Feedback visual
+    updateStepField(index, 'content', 'Carregando mídia...'); 
+
+    try {
+      const token = localStorage.getItem('crm_token');
+      
+      // Rota genérica de upload no backend
+      const response = await fetch(`${API_URL}/utils/upload`, { 
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${token}` 
+        },
+        body: formData
+      });
+
+      if (!response.ok) throw new Error("Falha no upload");
+
+      const data = await response.json();
+      // O backend deve retornar { url: 'https://...' }
+      updateStepField(index, 'content', data.url); 
+
+    } catch (error) {
+      console.error(error);
+      alert("Erro ao fazer upload.");
+      updateStepField(index, 'content', originalContent); // Reverte
+    }
+  };
+
 
   // --- GERENCIAMENTO DE GATILHOS ---
 
@@ -152,7 +185,7 @@ export const FunnelsPage: React.FC = () => {
       steps: []
     };
     setTriggeredFunnelsList([...triggeredFunnelsList, newTrigger]);
-    setEditingTriggerId(newId); // Já abre para edição
+    setEditingTriggerId(newId);
   };
 
   const removeTrigger = (id: string) => {
@@ -169,19 +202,18 @@ export const FunnelsPage: React.FC = () => {
 
   const fetchFunnels = async () => {
     setIsLoading(true);
-    const token = localStorage.getItem('crm_token'); // 1. Pega o token
+    const token = localStorage.getItem('crm_token'); 
 
     try {
       const response = await fetch(`${API_URL}/product`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}` // 2. Envia no Header
+          'Authorization': `Bearer ${token}` 
         }
       });
 
       if (response.status === 401) {
-        // Opcional: Redirecionar para login se o token expirou
         console.error("Token expirado ou inválido");
         return;
       }
@@ -196,19 +228,14 @@ export const FunnelsPage: React.FC = () => {
 
   const handleDelete = async (id: string) => {
     if (!window.confirm("Tem certeza que deseja excluir este funil?")) return;
-
-    const token = localStorage.getItem('crm_token'); // 1. Pega o token
+    const token = localStorage.getItem('crm_token'); 
 
     try {
       const response = await fetch(`${API_URL}/product/${id}`, {
         method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}` // 2. Envia no Header
-        }
+        headers: { 'Authorization': `Bearer ${token}` }
       });
-
       if (!response.ok) throw new Error("Erro ao deletar");
-
       fetchFunnels();
     } catch (error) {
       alert("Erro ao excluir");
@@ -227,16 +254,9 @@ export const FunnelsPage: React.FC = () => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // 1. Formatar Gatilhos para o padrão exato do DTO do NestJS
     const formattedTriggers = triggeredFunnelsList.map(t => ({
-      // O DTO pede 'trigger_keywords' como array de strings
       trigger_keywords: t.keywords.split(',').map(k => k.trim()).filter(k => k),
-
-      // O DTO pede 'funnel' contendo os passos
       funnel: formatStepsForSave(t.steps),
-
-      // (Opcional) Enviamos o nome caso você altere o DTO depois, 
-      // mas no DTO atual ele será ignorado.
       name: t.name
     }));
 
@@ -245,11 +265,7 @@ export const FunnelsPage: React.FC = () => {
       description: formData.description,
       tenantId: formData.tenantId,
       keywords: formData.keywords.split(',').map(k => k.trim()).filter(k => k),
-
-      // Funil principal
       salesFunnel: formatStepsForSave(mainSteps),
-
-      // Gatilhos extras (Aqui estava o erro)
       triggeredFunnels: formattedTriggers
     };
 
@@ -259,7 +275,7 @@ export const FunnelsPage: React.FC = () => {
     }
 
     setIsSaving(true);
-    const token = localStorage.getItem('crm_token'); // 1. Pega o token
+    const token = localStorage.getItem('crm_token'); 
 
     try {
       const url = editingId ? `${API_URL}/product/${editingId}` : `${API_URL}/product`;
@@ -269,7 +285,7 @@ export const FunnelsPage: React.FC = () => {
         method,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}` // 2. Envia no Header
+          'Authorization': `Bearer ${token}` 
         },
         body: JSON.stringify(payload),
       });
@@ -290,6 +306,7 @@ export const FunnelsPage: React.FC = () => {
       setIsSaving(false);
     }
   };
+
   // --- MODAL CONTROLS ---
 
   const openNewModal = () => {
@@ -328,7 +345,7 @@ export const FunnelsPage: React.FC = () => {
     }
   };
 
-  // --- SUB-COMPONENT: STEP LIST (Reutilizável) ---
+  // --- SUB-COMPONENT: STEP LIST ---
   const renderStepList = (steps: FunnelStep[]) => (
     <div className="max-w-2xl mx-auto space-y-4 pb-20">
       {steps.length === 0 && (
@@ -368,15 +385,34 @@ export const FunnelsPage: React.FC = () => {
               />
             ) : (
               <div>
+                
                 <div className="flex items-center gap-2 mb-1">
                   <input type="text"
-                    className="flex-1 p-2 bg-slate-50 dark:bg-black/20 border border-gray-200 dark:border-white/5 rounded-lg text-sm outline-none"
-                    placeholder={`Cole a URL do ${step.type}`}
+                    className="flex-1 p-2 bg-slate-50 dark:bg-black/20 border border-gray-200 dark:border-white/5 rounded-lg text-sm outline-none focus:ring-1 focus:ring-primary"
+                    placeholder={`Cole a URL do ${step.type} ou use o botão ao lado`}
                     value={step.content}
                     onChange={(e) => updateStepField(index, 'content', e.target.value)}
                   />
+                  
+                  {/* BOTÃO DE UPLOAD */}
+                  <label className="cursor-pointer p-2 bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 rounded-lg text-slate-600 dark:text-slate-300 transition-colors tooltip" title="Carregar do dispositivo">
+                    {step.content === 'Carregando mídia...' ? <Loader size={18} className="animate-spin" /> : <Paperclip size={18} />}
+                    <input 
+                      type="file" 
+                      className="hidden" 
+                      accept={step.type === 'image' ? "image/*" : step.type === 'video' ? "video/*" : step.type === 'audio' ? "audio/*" : "*/*"}
+                      onChange={(e) => handleFileUpload(index, e)}
+                      disabled={step.content === 'Carregando mídia...'}
+                    />
+                  </label>
                 </div>
-                {step.content && <p className="text-xs text-green-500 flex items-center gap-1"><AlertCircle size={10} /> Mídia vinculada</p>}
+                
+
+                {step.content && step.content !== 'Carregando mídia...' && (
+                  <div className="flex items-center gap-2 mt-2 p-2 bg-green-50 dark:bg-green-900/10 rounded border border-green-100 dark:border-green-900/30">
+                     <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1 font-medium"><AlertCircle size={12} /> Mídia vinculada com sucesso</p>
+                  </div>
+                )}
               </div>
             )}
             <div className="flex items-center gap-2 pt-2 border-t border-dashed border-gray-100 dark:border-white/5">
