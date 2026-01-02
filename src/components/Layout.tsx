@@ -61,15 +61,41 @@ export const Layout: React.FC = () => {
   const { user, logout } = useAuth(); // 2. Pegar usuário e função logout
   const navigate = useNavigate();
   
-  const [isDarkMode, setIsDarkMode] = useState(true);
+  
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false); // 3. Estado do Menu Perfil
   
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
+  // 1. Inicialização "Lazy": Lê do localStorage antes de definir o estado inicial
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    // Tenta pegar o tema salvo
+    const savedTheme = localStorage.getItem('theme');
+    
+    // Se existir, usa ele. Se não, usa 'true' (Dark) como padrão
+    if (savedTheme) {
+      return savedTheme === 'dark';
+    }
+    return true; // Seu padrão original era true
+  });
+
+  // 2. useEffect para Sincronizar DOM e LocalStorage
+  // Toda vez que isDarkMode mudar, esse código roda
+  useEffect(() => {
+    const root = document.documentElement;
+    
+    if (isDarkMode) {
+      root.classList.add('dark');
+      localStorage.setItem('theme', 'dark'); // Salva "dark"
+    } else {
+      root.classList.remove('dark');
+      localStorage.setItem('theme', 'light'); // Salva "light"
+    }
+  }, [isDarkMode]);
+
+  // 3. Função de Toggle simplificada (o useEffect faz o trabalho pesado)
   const toggleDarkMode = () => {
-    setIsDarkMode(!isDarkMode);
-    document.documentElement.classList.toggle('dark', !isDarkMode);
+    setIsDarkMode((prev) => !prev);
   };
 
   // Fecha o menu de perfil se clicar fora dele
@@ -155,7 +181,21 @@ export const Layout: React.FC = () => {
         
         {/* Menu de Suporte (Rodapé) */}
         <div className="p-4 border-t border-slate-100 dark:border-white/5">
-          <NavLink to="/suporte" icon={HelpCircle} label="Suporte e Ajuda" onClick={() => setIsSidebarOpen(false)} />
+          <a
+            href="https://wa.me/5517992060347?text=Ol%C3%A1%2C%20preciso%20de%20ajuda%20com%20o%20painel."
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setIsSidebarOpen(false)}
+            className="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors group text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer"
+          >
+            <HelpCircle 
+              size={20} 
+              className="text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200" 
+            />
+            <p className="text-sm font-medium leading-normal">
+              Suporte e Ajuda
+            </p>
+          </a>
         </div>
       </aside>
 
@@ -230,7 +270,7 @@ export const Layout: React.FC = () => {
                     <p className="text-sm font-bold text-slate-800 dark:text-white truncate">{user?.email}</p>
                   </div>
                   
-                  <Link to="/settings" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors" onClick={() => setIsProfileMenuOpen(false)}>
+                  <Link to="/profile" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors" onClick={() => setIsProfileMenuOpen(false)}>
                     <User size={16} /> Meu Perfil
                   </Link>
                   <Link to="/settings" className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors" onClick={() => setIsProfileMenuOpen(false)}>

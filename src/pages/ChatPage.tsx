@@ -1,3 +1,4 @@
+// src/pages/ChatPage.tsx
 import { useState, useEffect, useRef } from 'react';
 import { ContactList } from '../components/ContactList';
 import { ChatArea } from '../components/ChatArea';

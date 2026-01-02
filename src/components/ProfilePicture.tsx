@@ -1,3 +1,4 @@
+// src/components/ProfilePicture.tsx
 import React from 'react';
 
 interface ProfilePictureProps {

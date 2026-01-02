@@ -1,3 +1,4 @@
+// src/components/ContactInfoPanel.tsx
 import React, { useState } from 'react';
 import { X, Tag, Phone, Calendar, Plus, Trash2, Clock } from 'lucide-react';
 

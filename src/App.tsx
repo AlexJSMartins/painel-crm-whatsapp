@@ -10,9 +10,11 @@ import { ContactsPage } from "./pages/ContactsPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { RegisterPage } from "./pages/RegisterPage.tsx";
 import { AuthProvider } from "./auth/AuthContext.tsx";
+import { ProfilePage } from "./pages/Profile.tsx";
 
 
 import { PrivateRoute } from "./auth/PrivateRoute.tsx";
+import { ChangePasswordPage } from "./pages/ChangePasswordPage.tsx";
 
 function App() {
   // 3. Renderize o provedor de rotas
@@ -33,6 +35,8 @@ function App() {
            <Route path="/products" element={<ProductsPage />} />
            <Route path="/settings" element={<SettingsPage />} />
            <Route path="/contacts" element={<ContactsPage />} />
+           <Route path="/profile" element={<ProfilePage />} />
+           <Route path="/change-password" element={<ChangePasswordPage />} />
 
            {/* Redirecionamento da raiz para o dashboard se logado */}
            <Route path="/" element={<Navigate to="/dashboard" replace />} />
