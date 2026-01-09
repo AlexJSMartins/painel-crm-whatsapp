@@ -48,7 +48,11 @@ export const SettingsPage: React.FC = () => {
 
   const getAuthHeaders = () => {
     const token = localStorage.getItem('crm_token');
-    return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+    return { 
+      'Content-Type': 'application/json', 
+      'Authorization': `Bearer ${token}`,
+      'ngrok-skip-browser-warning': 'true'
+    };
   };
 
   // 1. Busca Bots Criados
