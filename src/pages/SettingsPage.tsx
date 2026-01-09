@@ -1,6 +1,6 @@
 // src/pages/SettingsPage.tsx
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Edit, Trash, Plus, X, Save, Settings, MessageSquare, Shield, Link as LinkIcon, AlertTriangle } from 'lucide-react';
 import { WhatsAppConnectButton } from '../components/WhatsAppConnectButton'; 
 
@@ -74,32 +74,7 @@ export const SettingsPage: React.FC = () => {
     } catch (err) { console.error(err); }
   };
 
-  useEffect(() => {
-    fetchTenants();
-    fetchAvailableSessions();
-    
-    // Init Facebook SDK (Garante que carrega na página principal também)
-    // @ts-ignore
-    window.fbAsyncInit = function() {
-        // @ts-ignore
-        window.FB.init({
-          appId      : 'SEU_APP_ID', // <--- PREENCHA AQUI SEU APP ID
-          cookie     : true,
-          xfbml      : true,
-          version    : 'v21.0'
-        });
-    };
-    (function(d, s, id){
-       var js, fjs = d.getElementsByTagName(s)[0];
-       if (d.getElementById(id)) {return;}
-       js = d.createElement(s) as HTMLScriptElement; js.id = id;
-       // @ts-ignore
-       js.src = "https://connect.facebook.net/en_US/sdk.js";
-       // @ts-ignore
-       fjs.parentNode.insertBefore(js, fjs);
-    }(document, 'script', 'facebook-jssdk'));
-  }, []);
-
+  
   // --- HANDLERS ---
 
   const handleSave = async (e: React.FormEvent) => {
