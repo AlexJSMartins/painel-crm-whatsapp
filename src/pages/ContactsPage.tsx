@@ -284,7 +284,8 @@ export const ContactsPage: React.FC = () => {
                         }`}>
                         {contact.botStatus === 'ACTIVE' ? 'Bot Ativo' : 'Pausado'}
                       </span>
-                      <div className="text-xs text-slate-400 mt-1 capitalize">{contact.status.replace('_', ' ').toLowerCase()}</div>
+                      {/* Analizar depois se deixa ou nao essa informação */}
+                      <div className="text-xs text-slate-400 mt-1 capitalize">{contact.status.replace('_', ' ').toLowerCase()}</div> 
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex flex-wrap gap-1">

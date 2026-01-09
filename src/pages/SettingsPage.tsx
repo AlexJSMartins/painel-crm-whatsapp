@@ -1,6 +1,4 @@
-// src/pages/SettingsPage.tsx
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Edit, Trash, Plus, X, Save, Settings, MessageSquare, Shield, Link as LinkIcon, AlertTriangle } from 'lucide-react';
 import { WhatsAppConnectButton } from '../components/WhatsAppConnectButton'; 
 
@@ -46,12 +44,14 @@ export const SettingsPage: React.FC = () => {
     whatsappSessionId: ''
   });
 
+  // --- 🔧 CORREÇÃO PRINCIPAL AQUI ---
   const getAuthHeaders = () => {
     const token = localStorage.getItem('crm_token');
     return { 
       'Content-Type': 'application/json', 
       'Authorization': `Bearer ${token}`,
-      'ngrok-skip-browser-warning': 'true'
+      // Este header diz pro Ngrok: "Eu sei o que estou fazendo, pule o aviso"
+      'ngrok-skip-browser-warning': 'true' 
     };
   };
 
@@ -60,9 +60,22 @@ export const SettingsPage: React.FC = () => {
     setIsLoading(true);
     try {
       const res = await fetch(`${API_URL}/tenant`, { headers: getAuthHeaders() });
-      if (res.status === 401) return window.location.href = '/login';
-      if (res.ok) setTenants(await res.json());
-    } catch (err) { console.error(err); } 
+      
+      if (res.status === 401) {
+          localStorage.removeItem('crm_token'); // Limpa token inválido
+          window.location.href = '/login';
+          return;
+      }
+      
+      if (res.ok) {
+          const data = await res.json();
+          setTenants(data);
+      } else {
+          console.error("Erro ao buscar tenants:", res.statusText);
+      }
+    } catch (err) { 
+        console.error("Erro de rede ao buscar tenants:", err); 
+    } 
     finally { setIsLoading(false); }
   };
 
@@ -70,11 +83,18 @@ export const SettingsPage: React.FC = () => {
   const fetchAvailableSessions = async () => {
     try {
       const res = await fetch(`${API_URL}/whatsapp-session/available`, { headers: getAuthHeaders() });
-      if (res.ok) setAvailableSessions(await res.json());
+      if (res.ok) {
+          const data = await res.json();
+          setAvailableSessions(data);
+      }
     } catch (err) { console.error(err); }
   };
 
-  
+  useEffect(() => {
+    fetchTenants();
+    fetchAvailableSessions();
+  }, []);
+
   // --- HANDLERS ---
 
   const handleSave = async (e: React.FormEvent) => {
@@ -85,7 +105,7 @@ export const SettingsPage: React.FC = () => {
 
       const res = await fetch(url, {
         method,
-        headers: getAuthHeaders(),
+        headers: getAuthHeaders(), // Usa o header com skip-browser-warning
         body: JSON.stringify(formData),
       });
 
@@ -96,7 +116,7 @@ export const SettingsPage: React.FC = () => {
       
       setIsModalOpen(false);
       fetchTenants(); 
-      fetchAvailableSessions();
+      fetchAvailableSessions(); // Atualiza para remover o número usado da lista
       
     } catch (error: any) {
       alert(error.message);
@@ -106,7 +126,10 @@ export const SettingsPage: React.FC = () => {
   const handleDelete = async (id: string) => {
     if (!confirm("Excluir este Bot? O número do WhatsApp voltará a ficar disponível.")) return;
     try {
-      await fetch(`${API_URL}/tenant/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
+      await fetch(`${API_URL}/tenant/${id}`, { 
+          method: 'DELETE', 
+          headers: getAuthHeaders() 
+      });
       fetchTenants();
       fetchAvailableSessions();
     } catch (e) { alert("Erro ao excluir"); }
@@ -188,11 +211,7 @@ export const SettingsPage: React.FC = () => {
                         {tenant.name}
                         {tenant.internalName && <span className="text-xs font-normal px-2 py-0.5 bg-slate-100 dark:bg-white/10 rounded-full text-slate-500">{tenant.internalName}</span>}
                     </h3>
-                    
-                    {/* CORREÇÃO 1: Removido text-slate-500 para evitar conflito com text-primary */}
-                    <p className="text-xs mt-1 uppercase tracking-wider font-bold text-primary">
-                        {tenant.companyName}
-                    </p>
+                    <p className="text-xs mt-1 uppercase tracking-wider font-bold text-primary">{tenant.companyName}</p>
                 </div>
                 <div className="flex gap-1 opacity-100 lg:opacity-0 group-hover:opacity-100 transition-opacity">
                   <button onClick={() => openEditModal(tenant)} className="p-2 hover:bg-blue-50 text-blue-600 rounded"><Edit size={18}/></button>
@@ -249,8 +268,6 @@ export const SettingsPage: React.FC = () => {
                 
                 {/* SELEÇÃO DE NÚMERO */}
                 <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-xl border border-slate-200 dark:border-white/10">
-                    
-                    {/* CORREÇÃO 2: Removido 'block' e mantido 'flex' */}
                     <label className="text-sm font-bold text-slate-700 dark:text-white mb-2 flex items-center gap-2">
                         <LinkIcon size={16} /> Vincular Número de WhatsApp
                     </label>
