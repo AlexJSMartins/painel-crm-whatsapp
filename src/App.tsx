@@ -25,6 +25,7 @@ function App() {
         
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
 
         {/* Rotas Privadas (Protegidas pelo PrivateRoute) */}
         <Route element={<PrivateRoute />}>
@@ -38,7 +39,7 @@ function App() {
            <Route path="/contacts" element={<ContactsPage />} />
            <Route path="/profile" element={<ProfilePage />} />
            <Route path="/change-password" element={<ChangePasswordPage />} />
-           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+           
 
            {/* Redirecionamento da raiz para o dashboard se logado */}
            <Route path="/" element={<Navigate to="/dashboard" replace />} />

@@ -3,6 +3,7 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader, LogIn } from 'lucide-react
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.tsx';
 
+
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
@@ -40,8 +41,9 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-[#0a1616] p-4 font-sans transition-colors duration-300">
-      <div className="w-full max-w-md bg-white dark:bg-[#102222] rounded-2xl shadow-xl border border-slate-200 dark:border-white/5 overflow-hidden transform transition-all">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0a1616] p-4 font-sans transition-colors duration-300">
+      
+      <div className="w-full max-w-md bg-white dark:bg-[#102222] rounded-2xl shadow-xl border border-slate-200 dark:border-white/5 overflow-hidden transform transition-all mb-6">
         
         {/* Header */}
         <div className="p-8 text-center bg-slate-50 dark:bg-[#0d1a1a] border-b border-slate-100 dark:border-white/5 relative overflow-hidden">
@@ -140,8 +142,30 @@ export const LoginPage: React.FC = () => {
             </Link>
           </p>
         </div>
-
       </div>
+      
+      <div className="text-center space-x-4 mt-8">
+        <Link 
+          to="/privacy-policy" 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+        >
+          Política de Privacidade
+        </Link>
+        
+        <span className="text-slate-300 dark:text-slate-700">•</span>
+        
+        <Link 
+          to="/terms" // Exemplo para termos de uso
+          target="_blank"
+          rel="noopener noreferrer" 
+          className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+        >
+          Termos de Uso
+        </Link>
+      </div>
+
     </div>
   );
 };
