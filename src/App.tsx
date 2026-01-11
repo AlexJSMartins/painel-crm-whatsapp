@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout.tsx";
+import PrivacyPolicyPage from "./components/PrivacyPolicy.tsx";
 import { DashboardPage } from "./pages/DashboardPage.tsx";
 // 1. Importe sua página de chat (que você acabou de renomear)
 import ChatPage from "./pages/ChatPage.tsx"; 
@@ -37,6 +38,7 @@ function App() {
            <Route path="/contacts" element={<ContactsPage />} />
            <Route path="/profile" element={<ProfilePage />} />
            <Route path="/change-password" element={<ChangePasswordPage />} />
+           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
 
            {/* Redirecionamento da raiz para o dashboard se logado */}
            <Route path="/" element={<Navigate to="/dashboard" replace />} />

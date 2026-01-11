@@ -16,7 +16,8 @@ import {
   Bell,
   LogOut,
   User,
-  ChevronDown
+  ChevronDown,
+  FolderLock
 } from 'lucide-react';
 
 /**
@@ -196,7 +197,11 @@ export const Layout: React.FC = () => {
               Suporte e Ajuda
             </p>
           </a>
+          <NavLink to="/privacy-policy" icon={FolderLock} label="Política de Privacidade" onClick={() => setIsSidebarOpen(false)} />
         </div>
+
+       
+          
       </aside>
 
       {/* Main Content */}
