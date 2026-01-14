@@ -1,5 +1,5 @@
 // src/components/WhatsAppConnectButton.tsx
-import React from 'react';
+import React, { useEffect, useRef } from 'react'; // 👈 Importe useEffect e useRef
 import { Facebook } from 'lucide-react';
 import { loadFacebookSdk } from '../lib/facebookSdk';
 
@@ -18,15 +18,45 @@ interface WhatsAppConnectButtonProps {
 }
 
 export const WhatsAppConnectButton: React.FC<WhatsAppConnectButtonProps> = ({ onSuccess }) => {
+  
+  // 1️⃣ useRef para guardar os IDs temporariamente sem renderizar de novo
+  const facebookData = useRef({ wabaId: '', phoneId: '' });
+
+  // 2️⃣ useEffect para ouvir o evento "FINISH" do popup do Facebook
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      // Por segurança, você pode verificar event.origin, mas no dev mode local as vezes varia.
+      try {
+        // O Facebook manda os dados como string JSON
+        const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        
+        if (data.type === 'WA_EMBEDDED_SIGNUP') {
+          if (data.event === 'FINISH') {
+            console.log("✅ Dados recebidos do Facebook:", data.data);
+            const { waba_id, phone_number_id } = data.data;
+            // Salva na memória para usar quando o FB.login terminar
+            facebookData.current = { wabaId: waba_id, phoneId: phone_number_id };
+          } else if (data.event === 'CANCEL') {
+            console.log("Usuário cancelou o fluxo.");
+          }
+        }
+      } catch (e) {
+        // Ignora mensagens que não são JSON (outras extensões, etc)
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, []);
 
   const launchWhatsAppSignup = async () => {
     try {
-      // 🔐 GARANTE SDK + FB.init()
       await loadFacebookSdk(APP_ID);
 
       window.FB.login(
         (response: any) => {
           if (response?.authResponse?.code) {
+            // Agora enviamos o Code + os IDs que capturamos
             sendCodeToBackend(response.authResponse.code);
           } else {
             console.log('Login cancelado ou sem autorização.');
@@ -49,7 +79,12 @@ export const WhatsAppConnectButton: React.FC<WhatsAppConnectButtonProps> = ({ on
   const sendCodeToBackend = async (code: string) => {
     try {
       const token = localStorage.getItem('crm_token');
-      const currentUrl = window.location.href;
+      const currentUrl = window.location.href; 
+      
+      // Pega os dados capturados pelo Listener
+      const { wabaId, phoneId } = facebookData.current;
+
+      console.log("📤 Enviando para o backend:", { code, wabaId, phoneId });
 
       const res = await fetch(`${API_URL}/auth/whatsapp/callback`, {
         method: 'POST',
@@ -59,8 +94,10 @@ export const WhatsAppConnectButton: React.FC<WhatsAppConnectButtonProps> = ({ on
           'ngrok-skip-browser-warning': 'true',
         },
         body: JSON.stringify({ 
-          code,
+          code, 
           redirect_uri: currentUrl,
+          waba_id: wabaId,   // 👈 Envia ID da WABA
+          phone_id: phoneId  // 👈 Envia ID do Telefone
         }),
       });
 
