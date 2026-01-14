@@ -1,4 +1,3 @@
-// src/components/WhatsAppConnectButton.tsx
 import React, { useEffect, useRef } from 'react';
 import { Facebook } from 'lucide-react';
 import { loadFacebookSdk } from '../lib/facebookSdk';
@@ -6,8 +5,10 @@ import { loadFacebookSdk } from '../lib/facebookSdk';
 const API_URL = import.meta.env.VITE_BACKEND_API_URL;
 const APP_ID = import.meta.env.VITE_META_APP_ID;
 const CONFIG_ID = import.meta.env.VITE_META_CONFIG_ID;
-// Garante que a Redirect URI seja a base do site se a env estiver vazia
-const REDIRECT_URI = import.meta.env.VITE_META_REDIRECT_URI || window.location.origin + '/';
+
+// 👇 FORÇAMOS A URL BASE AQUI (COM A BARRA NO FINAL)
+// Isso garante que seja sempre a raiz, não importa se o usuário está em /settings ou /dashboard
+const FIXED_REDIRECT_URI = window.location.origin + '/';
 
 declare global {
   interface Window {
@@ -20,56 +21,42 @@ interface Props {
 }
 
 export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
-  // 1️⃣ Refs para guardar os dados sem causar re-render
   const oauthCode = useRef<string | null>(null);
   const signupData = useRef<{ wabaId: string; phoneId: string } | null>(null);
   const checkInterval = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // 2️⃣ Listener: Fica ouvindo o popup do Facebook gritar os IDs
   useEffect(() => {
     const handler = (event: MessageEvent) => {
       try {
         const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-
-        // Filtra apenas mensagens do Embedded Signup
         if (data?.type === 'WA_EMBEDDED_SIGNUP') {
           if (data.event === 'FINISH') {
-            console.log('✅ [Frontend] IDs recebidos do Popup:', data.data);
-            const { waba_id, phone_number_id } = data.data;
-            // Salva na memória
+            console.log('✅ [Frontend] IDs capturados:', data.data);
+            const { waba_id, phone_number_id } = data.data; // A documentação confirma estes campos
             signupData.current = { wabaId: waba_id, phoneId: phone_number_id };
           } 
           else if (data.event === 'CANCEL') {
-            console.warn('❌ [Frontend] Usuário cancelou.');
             if (checkInterval.current) clearInterval(checkInterval.current);
           }
         }
-      } catch (e) {
-        // Ignora lixo de outras extensões
-      }
+      } catch (e) {}
     };
-
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
   }, []);
 
-  // 3️⃣ A MÁGICA: Função que espera os dados chegarem antes de enviar
   const waitForDataAndSend = () => {
     if (checkInterval.current) clearInterval(checkInterval.current);
-
     let attempts = 0;
-    const maxAttempts = 30; // Tenta por 15 segundos (30 * 500ms)
-
-    console.log('⏳ [Frontend] Iniciando espera pelos IDs do WhatsApp...');
-
+    
     checkInterval.current = setInterval(() => {
       attempts++;
       
-      // Cenário PERFEITO: Temos o Código E os IDs
       if (oauthCode.current && signupData.current) {
-        console.log('🚀 [Frontend] Tudo pronto! Enviando para o Backend...');
         clearInterval(checkInterval.current!);
+        console.log('🚀 [Frontend] Enviando dados para Backend...');
         
+        // Enviamos o Code e os IDs capturados
         sendToBackend(
           oauthCode.current, 
           signupData.current.wabaId, 
@@ -78,60 +65,48 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
         return;
       }
 
-      // Feedback no console
-      if (attempts % 2 === 0) {
-        console.log(`... esperando dados (Tentativa ${attempts}/${maxAttempts}) 
-        Code: ${!!oauthCode.current}, IDs: ${!!signupData.current}`);
-      }
-
-      // Timeout (Desistir)
-      if (attempts >= maxAttempts) {
+      if (attempts >= 30) {
         clearInterval(checkInterval.current!);
-        console.error('❌ [Frontend] Timeout: O Facebook não enviou os IDs a tempo.');
-        alert('O processo demorou muito. Verifique se você completou todas as etapas no popup e tente novamente.');
+        alert('Tempo esgotado aguardando dados do Facebook.');
       }
-    }, 500); // Checa a cada meio segundo
+    }, 500);
   };
 
   const launchSignup = async () => {
     try {
-      // Limpa dados antigos
       oauthCode.current = null;
       signupData.current = null;
-
       await loadFacebookSdk(APP_ID);
 
-      console.log('👉 [Frontend] Abrindo Popup FB.login...');
+      console.log(`👉 [Frontend] Iniciando Login com URI: ${FIXED_REDIRECT_URI}`);
+
       window.FB.login(
         (response: any) => {
           if (response?.authResponse?.code) {
-            console.log('✅ [Frontend] FB.login finalizado. Código recebido.');
             oauthCode.current = response.authResponse.code;
-            
-            // NÃO envia direto. Inicia a espera segura.
             waitForDataAndSend();
           } else {
-            console.log('🚫 [Frontend] Login cancelado.');
+            console.log('🚫 Login cancelado.');
           }
         },
         {
           config_id: CONFIG_ID,
           response_type: 'code',
           override_default_response_type: true,
-          redirect_uri: REDIRECT_URI, // Importante: Tem que bater com o painel
+          // 👇 USAMOS A MESMA CONSTANTE FIXA
+          redirect_uri: FIXED_REDIRECT_URI, 
           scope: 'business_management,whatsapp_business_management,whatsapp_business_messaging,whatsapp_business_manage_events'
         }
       );
     } catch (e) {
       console.error(e);
-      alert('Erro ao iniciar Embedded Signup');
+      alert('Erro ao iniciar');
     }
   };
 
   const sendToBackend = async (code: string, wabaId: string, phoneId: string) => {
     try {
       const token = localStorage.getItem('crm_token');
-      const correctRedirectUri = REDIRECT_URI;
 
       const res = await fetch(`${API_URL}/auth/whatsapp/callback`, {
         method: 'POST',
@@ -142,23 +117,21 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
         },
         body: JSON.stringify({
           code,
-          redirect_uri: correctRedirectUri,
+          // 👇 AQUI ESTAVA O ERRO: AGORA USAMOS A MESMA CONSTANTE FIXA
+          redirect_uri: FIXED_REDIRECT_URI, 
           waba_id: wabaId,
           phone_id: phoneId,
         }),
       });
 
       const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || 'Erro ao conectar WhatsApp');
-      }
+      if (!res.ok) throw new Error(data.message || 'Erro ao conectar');
 
       alert('WhatsApp conectado com sucesso!');
       onSuccess();
     } catch (err: any) {
       console.error(err);
-      alert(err.message || 'Erro ao salvar WhatsApp');
+      alert(err.message);
     }
   };
 
