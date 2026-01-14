@@ -1,3 +1,4 @@
+// frontend/src/components/WhatsAppConnectButton.tsx
 import React, { useEffect, useRef } from 'react';
 import { Facebook } from 'lucide-react';
 import { loadFacebookSdk } from '../lib/facebookSdk';
@@ -8,7 +9,7 @@ const CONFIG_ID = import.meta.env.VITE_META_CONFIG_ID;
 
 // 👇 FORÇAMOS A URL BASE AQUI (COM A BARRA NO FINAL)
 // Isso garante que seja sempre a raiz, não importa se o usuário está em /settings ou /dashboard
-const FIXED_REDIRECT_URI = window.location.origin + '/';
+const FIXED_REDIRECT_URI = 'https://painel-bot-whatsapp.vercel.app/';
 
 declare global {
   interface Window {
