@@ -1,4 +1,3 @@
-// frontend/src/components/WhatsAppConnectButton.tsx
 import React, { useEffect, useRef } from 'react';
 import { Facebook } from 'lucide-react';
 import { loadFacebookSdk } from '../lib/facebookSdk';
@@ -6,10 +5,6 @@ import { loadFacebookSdk } from '../lib/facebookSdk';
 const API_URL = import.meta.env.VITE_BACKEND_API_URL;
 const APP_ID = import.meta.env.VITE_META_APP_ID;
 const CONFIG_ID = import.meta.env.VITE_META_CONFIG_ID;
-
-// 👇 FORÇAMOS A URL BASE AQUI (COM A BARRA NO FINAL)
-// Isso garante que seja sempre a raiz, não importa se o usuário está em /settings ou /dashboard
-const FIXED_REDIRECT_URI = 'https://painel-bot-whatsapp.vercel.app/';
 
 declare global {
   interface Window {
@@ -26,6 +21,16 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
   const signupData = useRef<{ wabaId: string; phoneId: string } | null>(null);
   const checkInterval = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // 1. Função inteligente para pegar a URL correta (Compatível com a Whitelist)
+  const getCorrectRedirectUri = () => {
+    // Pega a URL base + caminho (ex: https://site.com/settings)
+    const baseUrl = window.location.origin + window.location.pathname;
+    
+    // ⚠️ O PULO DO GATO: Se não tiver barra no final, adiciona!
+    // Isso garante que bata com '.../settings/' que está cadastrado na Meta
+    return baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  };
+
   useEffect(() => {
     const handler = (event: MessageEvent) => {
       try {
@@ -33,7 +38,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
         if (data?.type === 'WA_EMBEDDED_SIGNUP') {
           if (data.event === 'FINISH') {
             console.log('✅ [Frontend] IDs capturados:', data.data);
-            const { waba_id, phone_number_id } = data.data; // A documentação confirma estes campos
+            const { waba_id, phone_number_id } = data.data;
             signupData.current = { wabaId: waba_id, phoneId: phone_number_id };
           } 
           else if (data.event === 'CANCEL') {
@@ -57,7 +62,6 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
         clearInterval(checkInterval.current!);
         console.log('🚀 [Frontend] Enviando dados para Backend...');
         
-        // Enviamos o Code e os IDs capturados
         sendToBackend(
           oauthCode.current, 
           signupData.current.wabaId, 
@@ -79,7 +83,9 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
       signupData.current = null;
       await loadFacebookSdk(APP_ID);
 
-      console.log(`👉 [Frontend] Iniciando Login com URI: ${FIXED_REDIRECT_URI}`);
+      // Usamos a função dinâmica aqui também, embora o FB.login ignore, ajuda no debug
+      const targetUri = getCorrectRedirectUri();
+      console.log(`👉 [Frontend] Iniciando Login. URI esperada: ${targetUri}`);
 
       window.FB.login(
         (response: any) => {
@@ -94,8 +100,8 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
           config_id: CONFIG_ID,
           response_type: 'code',
           override_default_response_type: true,
-          // 👇 USAMOS A MESMA CONSTANTE FIXA
-          redirect_uri: FIXED_REDIRECT_URI, 
+          // O SDK usa a página atual, mas manteremos aqui por consistência
+          redirect_uri: targetUri, 
           scope: 'business_management,whatsapp_business_management,whatsapp_business_messaging,whatsapp_business_manage_events'
         }
       );
@@ -108,6 +114,9 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
   const sendToBackend = async (code: string, wabaId: string, phoneId: string) => {
     try {
       const token = localStorage.getItem('crm_token');
+      
+      // ✅ AQUI É A CORREÇÃO: Enviamos a URL com a barra no final
+      const correctRedirectUri = getCorrectRedirectUri();
 
       const res = await fetch(`${API_URL}/auth/whatsapp/callback`, {
         method: 'POST',
@@ -118,8 +127,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
         },
         body: JSON.stringify({
           code,
-          // 👇 AQUI ESTAVA O ERRO: AGORA USAMOS A MESMA CONSTANTE FIXA
-          redirect_uri: FIXED_REDIRECT_URI, 
+          redirect_uri: correctRedirectUri, // Agora vai com a barra '/'
           waba_id: wabaId,
           phone_id: phoneId,
         }),
