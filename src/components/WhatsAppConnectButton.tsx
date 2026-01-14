@@ -1,3 +1,4 @@
+// src/components/WhatsAppConnectButton.tsx
 import React, { useEffect, useRef } from 'react';
 import { Facebook } from 'lucide-react';
 import { loadFacebookSdk } from '../lib/facebookSdk';
@@ -130,7 +131,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
   const sendToBackend = async (code: string, wabaId: string, phoneId: string) => {
     try {
       const token = localStorage.getItem('crm_token');
-      const currentUrl = window.location.href; 
+      const correctRedirectUri = REDIRECT_URI;
 
       const res = await fetch(`${API_URL}/auth/whatsapp/callback`, {
         method: 'POST',
@@ -141,7 +142,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
         },
         body: JSON.stringify({
           code,
-          redirect_uri: currentUrl,
+          redirect_uri: correctRedirectUri,
           waba_id: wabaId,
           phone_id: phoneId,
         }),
