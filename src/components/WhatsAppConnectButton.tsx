@@ -1,3 +1,4 @@
+// src/components/WhatsAppConnectButton.tsx
 import React from 'react';
 import { Facebook } from 'lucide-react';
 import { loadFacebookSdk } from '../lib/facebookSdk';
@@ -35,7 +36,7 @@ export const WhatsAppConnectButton: React.FC<WhatsAppConnectButtonProps> = ({ on
           config_id: CONFIG_ID,
           response_type: 'code',
           override_default_response_type: true,
-          scope: 'whatsapp_business_management,whatsapp_business_messaging',
+          scope: 'business_management,whatsapp_business_management,whatsapp_business_messaging,whatsapp_business_manage_events'
         }
       );
 
@@ -48,6 +49,7 @@ export const WhatsAppConnectButton: React.FC<WhatsAppConnectButtonProps> = ({ on
   const sendCodeToBackend = async (code: string) => {
     try {
       const token = localStorage.getItem('crm_token');
+      const currentUrl = window.location.href;
 
       const res = await fetch(`${API_URL}/auth/whatsapp/callback`, {
         method: 'POST',
@@ -56,7 +58,10 @@ export const WhatsAppConnectButton: React.FC<WhatsAppConnectButtonProps> = ({ on
           'Authorization': `Bearer ${token}`,
           'ngrok-skip-browser-warning': 'true',
         },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ 
+          code,
+          redirect_uri: currentUrl,
+        }),
       });
 
       const data = await res.json();
