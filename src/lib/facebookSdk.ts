@@ -1,4 +1,4 @@
-// src/lib/facebookSdk.ts
+// frontend/src/lib/facebookSdk.ts
 
 /* 1️⃣ Declaração global para o TypeScript */
 declare global {

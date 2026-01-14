@@ -1,3 +1,4 @@
+// frontend/src/components/WhatsAppConnectButton.tsx
 import React, { useEffect, useRef } from 'react';
 import { Facebook } from 'lucide-react';
 import { loadFacebookSdk } from '../lib/facebookSdk';
@@ -6,9 +7,8 @@ const API_URL = import.meta.env.VITE_BACKEND_API_URL;
 const APP_ID = import.meta.env.VITE_META_APP_ID;
 const CONFIG_ID = import.meta.env.VITE_META_CONFIG_ID;
 
-// 👇 AQUI ESTÁ A TRAVA: URL FIXA SEM BARRA NO FINAL
-// Isso garante que o código envie EXATAMENTE o que cadastramos no painel agora.
-const FIXED_URI = 'https://painel-bot-whatsapp.vercel.app/settings';
+
+// Agora usamos a URL dinâmica do navegador para evitar o erro de mismatch.
 
 declare global {
   interface Window {
@@ -24,6 +24,12 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
   const oauthCode = useRef<string | null>(null);
   const signupData = useRef<{ wabaId: string; phoneId: string } | null>(null);
   const checkInterval = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // ✅ NOVA FUNÇÃO: Captura a URL exata onde o usuário está (com ou sem barra no final)
+  // Isso resolve o erro "Error validating verification code"
+  const getCurrentRedirectUri = () => {
+    return window.location.origin + window.location.pathname;
+  };
 
   useEffect(() => {
     const handler = (event: MessageEvent) => {
@@ -68,7 +74,9 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
       signupData.current = null;
       await loadFacebookSdk(APP_ID);
 
-      console.log(`👉 Iniciando login com redirect_uri: ${FIXED_URI}`);
+      // Log para conferir qual URL o navegador está usando
+      const currentUri = getCurrentRedirectUri();
+      console.log(`👉 Iniciando login. URL dinâmica detectada: ${currentUri}`);
 
       window.FB.login(
         (response: any) => {
@@ -83,7 +91,8 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
           config_id: CONFIG_ID,
           response_type: 'code',
           override_default_response_type: true,
-          redirect_uri: FIXED_URI, // Envia a URL fixa para o Facebook
+          // ❌ REMOVIDO: redirect_uri
+          // Ao remover, o Facebook assume automaticamente a URL atual da página.
           scope: 'business_management,whatsapp_business_management,whatsapp_business_messaging,whatsapp_business_manage_events'
         }
       );
@@ -97,7 +106,11 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
     try {
       const token = localStorage.getItem('crm_token');
 
-      // Envia para o backend a MESMA URL fixa
+      
+      // Capturamos a URL atual novamente e enviamos para o backend.
+      // Assim, o backend dirá ao Facebook: "O código foi gerado AQUI".
+      const dynamicUri = getCurrentRedirectUri();
+
       const res = await fetch(`${API_URL}/auth/whatsapp/callback`, {
         method: 'POST',
         headers: {
@@ -107,7 +120,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
         },
         body: JSON.stringify({
           code,
-          redirect_uri: FIXED_URI, // Backend recebe a string exata
+          redirect_uri: dynamicUri, // Envia a URL dinâmica correta
           waba_id: wabaId,
           phone_id: phoneId,
         }),
