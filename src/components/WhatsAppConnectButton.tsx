@@ -7,9 +7,6 @@ const API_URL = import.meta.env.VITE_BACKEND_API_URL;
 const APP_ID = import.meta.env.VITE_META_APP_ID;
 const CONFIG_ID = import.meta.env.VITE_META_CONFIG_ID;
 
-
-// Agora usamos a URL dinâmica do navegador para evitar o erro de mismatch.
-
 declare global {
   interface Window {
     FB: any;
@@ -24,11 +21,15 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
   const oauthCode = useRef<string | null>(null);
   const signupData = useRef<{ wabaId: string; phoneId: string } | null>(null);
   const checkInterval = useRef<ReturnType<typeof setInterval> | null>(null);
+  
+  // Guardamos a URI usada no login para enviar idêntica ao backend depois
+  const usedRedirectUri = useRef<string>(''); 
 
-  // ✅ NOVA FUNÇÃO: Captura a URL exata onde o usuário está (com ou sem barra no final)
-  // Isso resolve o erro "Error validating verification code"
-  const getCurrentRedirectUri = () => {
-    return window.location.origin + window.location.pathname;
+  // Função para pegar a URL limpa (sem hash ou query params)
+  const getCleanUri = () => {
+    // Remove a barra final se houver, para padronizar
+    const uri = window.location.origin + window.location.pathname;
+    return uri.endsWith('/') ? uri.slice(0, -1) : uri;
   };
 
   useEffect(() => {
@@ -58,7 +59,8 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
       attempts++;
       if (oauthCode.current && signupData.current) {
         clearInterval(checkInterval.current!);
-        sendToBackend(oauthCode.current, signupData.current.wabaId, signupData.current.phoneId);
+        // Passamos a mesma URI que foi usada no FB.login
+        sendToBackend(oauthCode.current, signupData.current.wabaId, signupData.current.phoneId, usedRedirectUri.current);
         return;
       }
       if (attempts >= 30) {
@@ -74,9 +76,11 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
       signupData.current = null;
       await loadFacebookSdk(APP_ID);
 
-      // Log para conferir qual URL o navegador está usando
-      const currentUri = getCurrentRedirectUri();
-      console.log(`👉 Iniciando login. URL dinâmica detectada: ${currentUri}`);
+      // 1. Definimos a URL exata AGORA
+      const currentUri = getCleanUri();
+      usedRedirectUri.current = currentUri; // Salva para usar no backend
+
+      console.log(`👉 Iniciando login. Forçando redirect_uri: ${currentUri}`);
 
       window.FB.login(
         (response: any) => {
@@ -91,8 +95,8 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
           config_id: CONFIG_ID,
           response_type: 'code',
           override_default_response_type: true,
-          // ❌ REMOVIDO: redirect_uri
-          // Ao remover, o Facebook assume automaticamente a URL atual da página.
+          // 2. FORÇAMOS O SDK A USAR ESSA URL EXATA
+          redirect_uri: currentUri, 
           scope: 'business_management,whatsapp_business_management,whatsapp_business_messaging,whatsapp_business_manage_events'
         }
       );
@@ -102,14 +106,11 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
     }
   };
 
-  const sendToBackend = async (code: string, wabaId: string, phoneId: string) => {
+  const sendToBackend = async (code: string, wabaId: string, phoneId: string, uriUsed: string) => {
     try {
       const token = localStorage.getItem('crm_token');
 
-      
-      // Capturamos a URL atual novamente e enviamos para o backend.
-      // Assim, o backend dirá ao Facebook: "O código foi gerado AQUI".
-      const dynamicUri = getCurrentRedirectUri();
+      console.log('📤 Enviando para backend:', { code, redirect_uri: uriUsed });
 
       const res = await fetch(`${API_URL}/auth/whatsapp/callback`, {
         method: 'POST',
@@ -120,7 +121,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
         },
         body: JSON.stringify({
           code,
-          redirect_uri: dynamicUri, // Envia a URL dinâmica correta
+          redirect_uri: uriUsed, // 3. Backend recebe EXATAMENTE a mesma string
           waba_id: wabaId,
           phone_id: phoneId,
         }),
