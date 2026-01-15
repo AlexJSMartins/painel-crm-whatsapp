@@ -22,12 +22,27 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
   const signupData = useRef<{ wabaId: string; phoneId: string } | null>(null);
   const checkInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   
-  // Guardamos a URI usada no momento do clique
+  // Guardamos a URI exata usada no momento do clique
   const usedRedirectUri = useRef<string>(''); 
 
-  const getUri = () => {
-    // Pegamos a URL normal. O Backend vai fazer a mágica de tentar com/sem barra.
-    return window.location.origin + window.location.pathname;
+  // --- 1. NORMALIZAÇÃO DE URL ---
+  // Garante que a URL termine com barra '/' antes de chamar o Facebook.
+  // Isso evita que 'settings' e 'settings/' sejam tratados como diferentes.
+  const ensureTrailingSlash = () => {
+    const { pathname, search, hash, origin } = window.location;
+    
+    if (!pathname.endsWith('/')) {
+      const newPath = pathname + '/';
+      const newUrl = `${origin}${newPath}${search}${hash}`;
+      
+      // Atualiza a URL do navegador sem recarregar a página
+      window.history.replaceState(null, '', newUrl);
+      console.log(`Correction URL: Adicionada barra final -> ${newUrl}`);
+      
+      return `${origin}${newPath}`; // Retorna a base com barra
+    }
+    
+    return `${origin}${pathname}`;
   };
 
   useEffect(() => {
@@ -57,6 +72,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
       attempts++;
       if (oauthCode.current && signupData.current) {
         clearInterval(checkInterval.current!);
+        // Envia para o backend a URL EXATA que normalizamos
         sendToBackend(oauthCode.current, signupData.current.wabaId, signupData.current.phoneId, usedRedirectUri.current);
         return;
       }
@@ -73,10 +89,11 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
       signupData.current = null;
       await loadFacebookSdk(APP_ID);
 
-      const currentUri = getUri();
-      usedRedirectUri.current = currentUri; 
+      // Normaliza a URL e salva na REF
+      const normalizedUri = ensureTrailingSlash();
+      usedRedirectUri.current = normalizedUri; 
 
-      console.log(`👉 Iniciando login. Referência base: ${currentUri}`);
+      console.log(`👉 Iniciando login. URI Normalizada: ${normalizedUri}`);
 
       window.FB.login(
         (response: any) => {
@@ -91,7 +108,8 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
           config_id: CONFIG_ID,
           response_type: 'code',
           override_default_response_type: true,
-          // REMOVIDO O REDIRECT_URI DAQUI PARA NÃO CONFUNDIR O SDK
+          // Forçamos o SDK a usar a nossa URL normalizada
+          redirect_uri: normalizedUri, 
           scope: 'business_management,whatsapp_business_management,whatsapp_business_messaging,whatsapp_business_manage_events'
         }
       );
@@ -114,7 +132,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
         },
         body: JSON.stringify({
           code,
-          redirect_uri: uriUsed,
+          redirect_uri: uriUsed, // Envia a URI normalizada
           waba_id: wabaId,
           phone_id: phoneId,
         }),
