@@ -22,14 +22,12 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
   const signupData = useRef<{ wabaId: string; phoneId: string } | null>(null);
   const checkInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   
-  // Guardamos a URI usada no login para enviar idêntica ao backend depois
+  // Guardamos a URI usada no momento do clique
   const usedRedirectUri = useRef<string>(''); 
 
-  // Função para pegar a URL limpa (sem hash ou query params)
-  const getCleanUri = () => {
-    // Remove a barra final se houver, para padronizar
-    const uri = window.location.origin + window.location.pathname;
-    return uri.endsWith('/') ? uri.slice(0, -1) : uri;
+  const getUri = () => {
+    // Pegamos a URL normal. O Backend vai fazer a mágica de tentar com/sem barra.
+    return window.location.origin + window.location.pathname;
   };
 
   useEffect(() => {
@@ -59,7 +57,6 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
       attempts++;
       if (oauthCode.current && signupData.current) {
         clearInterval(checkInterval.current!);
-        // Passamos a mesma URI que foi usada no FB.login
         sendToBackend(oauthCode.current, signupData.current.wabaId, signupData.current.phoneId, usedRedirectUri.current);
         return;
       }
@@ -76,11 +73,10 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
       signupData.current = null;
       await loadFacebookSdk(APP_ID);
 
-      // 1. Definimos a URL exata AGORA
-      const currentUri = getCleanUri();
-      usedRedirectUri.current = currentUri; // Salva para usar no backend
+      const currentUri = getUri();
+      usedRedirectUri.current = currentUri; 
 
-      console.log(`👉 Iniciando login. Forçando redirect_uri: ${currentUri}`);
+      console.log(`👉 Iniciando login. Referência base: ${currentUri}`);
 
       window.FB.login(
         (response: any) => {
@@ -95,8 +91,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
           config_id: CONFIG_ID,
           response_type: 'code',
           override_default_response_type: true,
-          // 2. FORÇAMOS O SDK A USAR ESSA URL EXATA
-          redirect_uri: currentUri, 
+          // REMOVIDO O REDIRECT_URI DAQUI PARA NÃO CONFUNDIR O SDK
           scope: 'business_management,whatsapp_business_management,whatsapp_business_messaging,whatsapp_business_manage_events'
         }
       );
@@ -110,8 +105,6 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
     try {
       const token = localStorage.getItem('crm_token');
 
-      console.log('📤 Enviando para backend:', { code, redirect_uri: uriUsed });
-
       const res = await fetch(`${API_URL}/auth/whatsapp/callback`, {
         method: 'POST',
         headers: {
@@ -121,7 +114,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
         },
         body: JSON.stringify({
           code,
-          redirect_uri: uriUsed, // 3. Backend recebe EXATAMENTE a mesma string
+          redirect_uri: uriUsed,
           waba_id: wabaId,
           phone_id: phoneId,
         }),
