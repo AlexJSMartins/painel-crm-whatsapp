@@ -39,7 +39,7 @@ function ChatPage() {
     try {
       const response = await fetch(`${API_URL}/contact`, {
         method: 'GET',
-        headers: getAuthHeaders() // <--- Adicionado Token
+        headers: getAuthHeaders()
       });
 
       if (response.status === 401) {
@@ -88,53 +88,45 @@ function ChatPage() {
   // 2. FETCH HISTORY (COM JWT)
   // -----------------------------------------------------------------------------------------
   const fetchContactHistory = async (contactId: string) => {
-  try {
-    const response = await fetch(`${API_URL}/contact/${contactId}`, {
-      method: 'GET',
-      headers: getAuthHeaders() // O Token está sendo enviado corretamente aqui!
-    });
+    try {
+      const response = await fetch(`${API_URL}/contact/${contactId}`, {
+        method: 'GET',
+        headers: getAuthHeaders()
+      });
 
-    if (!response.ok) throw new Error('Falha ao buscar infos do contato');
+      if (!response.ok) throw new Error('Falha ao buscar infos do contato');
 
-    const data = await response.json();
-    
-    // DEBUG: Abra o console do navegador (F12) e veja o que aparece aqui ao clicar num contato
-    console.log("RESPOSTA DO BACKEND PARA HISTÓRICO:", data);
+      const data = await response.json();
+      
+      // TRATAMENTO ROBUSTO DOS DADOS
+      let rawMessages = [];
 
-    // TRATAMENTO ROBUSTO DOS DADOS
-    let rawMessages = [];
+      if (data && data.messages && Array.isArray(data.messages)) {
+          rawMessages = data.messages;
+      } else if (data && data.Messages && Array.isArray(data.Messages)) {
+          rawMessages = data.Messages;
+      } else if (Array.isArray(data)) {
+          rawMessages = data;
+      }
 
-    // Caso 1: O backend retorna o objeto Contact contendo a array 'messages' (Padrão esperado)
-    if (data && data.messages && Array.isArray(data.messages)) {
-        rawMessages = data.messages;
-    } 
-    // Caso 2: O backend retorna o objeto Contact, mas pode estar em 'Messages' (Maiúsculo - comum em alguns DBs)
-    else if (data && data.Messages && Array.isArray(data.Messages)) {
-        rawMessages = data.Messages;
+      const messages: Message[] = rawMessages.map((msg: any) => ({
+        ...msg,
+        role: msg.role === 'BOT' ? 'MODEL' : msg.role,
+        timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
+      }));
+
+      // Atualiza o estado
+      setConversations(prevConvs =>
+        prevConvs.map(conv =>
+          conv.id === contactId
+            ? { ...conv, messages: messages }
+            : conv
+        )
+      );
+    } catch (error) {
+      console.error('Erro ao buscar histórico do contato:', error);
     }
-    // Caso 3: O backend retorna DIRETAMENTE o array de mensagens (sem o objeto do contato envolta)
-    else if (Array.isArray(data)) {
-        rawMessages = data;
-    }
-
-    const messages: Message[] = rawMessages.map((msg: any) => ({
-      ...msg,
-      role: msg.role === 'BOT' ? 'MODEL' : msg.role,
-      timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
-    }));
-
-    // Atualiza o estado
-    setConversations(prevConvs =>
-      prevConvs.map(conv =>
-        conv.id === contactId
-          ? { ...conv, messages: messages }
-          : conv
-      )
-    );
-  } catch (error) {
-    console.error('Erro ao buscar histórico do contato:', error);
-  }
-};
+  };
 
   useEffect(() => {
     fetchInitialContacts();
@@ -205,7 +197,7 @@ function ChatPage() {
   }, []);
 
   // -----------------------------------------------------------------------------------------
-  // 3. HANDLE SELECT (COM JWT E ROTA CORRIGIDA)
+  // 3. HANDLE SELECT
   // -----------------------------------------------------------------------------------------
   const handleContactSelect = async (contactId: string) => {
     // 1. Atualização Otimista
@@ -224,11 +216,11 @@ function ChatPage() {
       await fetchContactHistory(contactId);
     }
 
-    // 2. Marca como lido no Backend (Rota Padronizada)
+    // 2. Marca como lido no Backend
     try {
         await fetch(`${API_URL}/bot-actions/${contactId}/read`, { 
             method: "POST",
-            headers: getAuthHeaders() // <--- Adicionado Token
+            headers: getAuthHeaders()
         });
     } catch (e) {
         console.error("Erro ao marcar como lido", e);
@@ -236,7 +228,7 @@ function ChatPage() {
   };
 
   // -----------------------------------------------------------------------------------------
-  // 4. DELETE CONTACT (COM JWT)
+  // 4. DELETE CONTACT
   // -----------------------------------------------------------------------------------------
   const handleDeleteContact = async (id: string) => {
     if (!window.confirm("Tem certeza que deseja excluir este contato?")) return;
@@ -244,7 +236,7 @@ function ChatPage() {
     try {
       const response = await fetch(`${API_URL}/contact/${id}`, {
         method: "DELETE",
-        headers: getAuthHeaders() // <--- Adicionado Token
+        headers: getAuthHeaders()
       });
 
       if (!response.ok) {
@@ -267,13 +259,20 @@ function ChatPage() {
   const selectedConversation = conversations.find(c => c.id === selectedConvId);
 
   if (loading) {
-    return <div className="flex h-full w-full justify-center items-center bg-gray-50 dark:bg-background-dark text-slate-500">Carregando conversas...</div>;
+    // Atualizado com bg-page e text-text-secondary
+    return (
+      <div className="flex h-full w-full justify-center items-center bg-page text-text-secondary">
+        Carregando conversas...
+      </div>
+    );
   }
 
   return (
-    <div className="flex h-full w-full overflow-hidden bg-gray-50 dark:bg-background-light font-sans relative">
+    // Container Principal: bg-page (cor de fundo correta para light/dark)
+    <div className="flex h-full w-full overflow-hidden bg-page font-sans relative">
 
-      <div className={`${selectedConvId ? 'hidden md:flex' : 'flex w-full'} flex-col h-full border-r bg-white dark:bg-background-dark md:w-80 lg:w-96`}>
+      {/* Lista de Contatos (Sidebar Esquerda) */}
+      <div className={`${selectedConvId ? 'hidden md:flex' : 'flex w-full'} flex-col h-full border-r border-border bg-surface md:w-80 lg:w-96 transition-colors duration-200`}>
         <ContactList
           contacts={conversations}
           selectedContactId={selectedConvId}
@@ -286,7 +285,8 @@ function ChatPage() {
         />
       </div>
 
-      <div className={`${selectedConvId ? 'flex w-full' : 'hidden md:flex'} flex-col h-full flex-1`}>
+      {/* Área de Chat (Centro) */}
+      <div className={`${selectedConvId ? 'flex w-full' : 'hidden md:flex'} flex-col h-full flex-1 bg-page transition-colors duration-200`}>
         {selectedConversation ? (
           <ChatArea
             contact={selectedConversation}
@@ -296,12 +296,16 @@ function ChatPage() {
             onBack={() => setSelectedConvId(null)}
           />
         ) : (
-          <div className="hidden md:flex flex-1 flex-col items-center justify-center text-gray-400 bg-slate-50 dark:bg-[#0d1a1a]">
-            <p className="text-lg font-medium text-slate-600 dark:text-slate-400">Selecione uma conversa para começar</p>
+          // Estado Vazio (Sem conversa selecionada)
+          <div className="hidden md:flex flex-1 flex-col items-center justify-center bg-page">
+            <p className="text-lg font-medium text-text-secondary">
+              Selecione uma conversa para começar
+            </p>
           </div>
         )}
       </div>
 
+      {/* Painel de Informações (Direita) */}
       {isInfoPanelOpen && selectedConversation && (
         <ContactInfoPanel contact={selectedConversation} onClose={() => setIsInfoPanelOpen(false)} />
       )}

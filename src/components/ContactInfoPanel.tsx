@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import { X, Tag, Phone, Calendar, Plus, Trash2, Clock } from 'lucide-react';
 
-
 // Definição de tipos (se não estiver importando de types.ts)
 interface Conversation {
   id: string;
@@ -20,7 +19,6 @@ interface ContactInfoPanelProps {
   onClose: () => void;
 }
 
-
 const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
 export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onClose }) => {
@@ -28,21 +26,20 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onC
   const [isLoading, setIsLoading] = useState(false);
   
   // Estado local para atualizar as tags na tela sem precisar recarregar tudo
-  // (Inicializa com as tags do contato ou array vazio)
   const [tags, setTags] = useState<string[]>(contact.tags || []);
 
   const handleUpdateTag = async (tag: string, action: 'add' | 'remove') => {
     if (!tag.trim()) return;
     
     setIsLoading(true);
-    const token = localStorage.getItem('crm_token'); // <--- 1. PEGA O TOKEN
+    const token = localStorage.getItem('crm_token'); 
 
     try {
       const response = await fetch(`${API_URL}/bot-actions/${contact.id}/tags`, {
         method: 'POST',
         headers: { 
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}` // <--- 2. ENVIA O TOKEN
+            'Authorization': `Bearer ${token}` 
         },
         body: JSON.stringify({ tag, action }),
       });
@@ -77,33 +74,33 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onC
   };
 
   return (
-    <div className="w-80 border-l border-gray-200 dark:border-white/10 bg-white dark:bg-[#102222] flex flex-col h-full shadow-xl z-20 transition-all duration-300">
+    // Container Principal: bg-surface (branco/escuro) + borda semântica
+    <div className="w-80 border-l border-border bg-surface flex flex-col h-full shadow-xl z-20 transition-colors duration-200">
       
       {/* Header */}
-      <div className="p-4 border-b border-gray-200 dark:border-white/10 flex items-center justify-between bg-slate-50 dark:bg-white/5">
-        <h2 className="font-bold text-slate-700 dark:text-white">Dados do Contato</h2>
-        <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-full hover:bg-slate-200 dark:hover:bg-white/10 transition-colors">
+      <div className="p-4 border-b border-border flex items-center justify-between bg-page">
+        <h2 className="font-bold text-text-primary">Dados do Contato</h2>
+        <button onClick={onClose} className="text-text-secondary hover:text-text-primary p-1 rounded-full hover:bg-surface transition-colors">
           <X size={20} />
         </button>
       </div>
 
       {/* Conteúdo Scrollável */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+      <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin scrollbar-thumb-border">
         
         {/* Perfil */}
         <div className="flex flex-col items-center text-center">
-           {/* Usando uma versão simplificada da ProfilePicture se não tiver o componente importado */}
-           <div className="w-24 h-24 rounded-full mb-3 border-4 border-slate-100 dark:border-white/5 overflow-hidden">
+           <div className="w-24 h-24 rounded-full mb-3 border-4 border-page overflow-hidden shadow-sm">
               {contact.profilePic ? (
                 <img src={contact.profilePic} alt={contact.name} className="w-full h-full object-cover" />
               ) : (
-                <div className="w-full h-full bg-primary/10 flex items-center justify-center text-primary font-bold text-3xl">
+                <div className="w-full h-full bg-saas-blue/10 flex items-center justify-center text-saas-blue font-bold text-3xl">
                    {contact.name.charAt(0).toUpperCase()}
                 </div>
               )}
            </div>
-           <h3 className="text-xl font-bold text-slate-800 dark:text-white">{contact.name}</h3>
-           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{contact.waId}</p>
+           <h3 className="text-xl font-bold text-text-primary">{contact.name}</h3>
+           <p className="text-sm text-text-secondary mt-1 font-mono">{contact.waId}</p>
            
            <div className={`mt-3 px-3 py-1 rounded-full text-xs font-medium border ${
                contact.botStatus === 'ACTIVE' 
@@ -114,38 +111,40 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onC
            </div>
         </div>
 
-        <hr className="border-slate-100 dark:border-white/5" />
+        <hr className="border-border" />
 
         {/* Informações */}
         <div className="space-y-4">
-            <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-                <Phone size={16} className="text-slate-400" />
-                <span>{contact.waId}</span>
+            <div className="flex items-center gap-3 text-sm text-text-secondary">
+                <Phone size={16} className="text-text-secondary opacity-70" />
+                <span className="text-text-primary">{contact.waId}</span>
             </div>
-            {/* Exemplo de dados extras */}
-            <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-                <Calendar size={16} className="text-slate-400" />
-                <span>Criado em: {new Date().toLocaleDateString()}</span> 
+            
+            <div className="flex items-center gap-3 text-sm text-text-secondary">
+                <Calendar size={16} className="text-text-secondary opacity-70" />
+                <span className="text-text-primary">Criado em: {new Date().toLocaleDateString()}</span> 
             </div>
-             <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-                <Clock size={16} className="text-slate-400" />
-                <span>Última msg: {contact.lastMessageAt ? new Date(contact.lastMessageAt).toLocaleTimeString() : '-'}</span> 
+             <div className="flex items-center gap-3 text-sm text-text-secondary">
+                <Clock size={16} className="text-text-secondary opacity-70" />
+                <span className="text-text-primary">
+                    Última msg: {contact.lastMessageAt ? new Date(contact.lastMessageAt).toLocaleTimeString() : '-'}
+                </span> 
             </div>
         </div>
 
-        <hr className="border-slate-100 dark:border-white/5" />
+        <hr className="border-border" />
 
         {/* Tags */}
         <div>
             <div className="flex items-center justify-between mb-3">
-                <h4 className="text-sm font-bold text-slate-700 dark:text-white flex items-center gap-2">
+                <h4 className="text-sm font-bold text-text-primary flex items-center gap-2">
                     <Tag size={16} /> Tags
                 </h4>
             </div>
             
             <div className="flex flex-wrap gap-2 mb-3">
                 {tags.map((tag, idx) => (
-                    <span key={idx} className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 text-blue-600 text-xs font-medium border border-blue-100 dark:bg-blue-900/20 dark:text-blue-300 dark:border-blue-800/50">
+                    <span key={idx} className="inline-flex items-center gap-1 px-2 py-1 rounded bg-saas-blue/10 text-saas-blue text-xs font-medium border border-saas-blue/20">
                         {tag}
                         <button 
                             onClick={() => handleRemoveTag(tag)}
@@ -156,7 +155,7 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onC
                         </button>
                     </span>
                 ))}
-                {tags.length === 0 && <p className="text-xs text-slate-400 italic">Nenhuma tag adicionada.</p>}
+                {tags.length === 0 && <p className="text-xs text-text-secondary italic">Nenhuma tag adicionada.</p>}
             </div>
 
             <div className="flex gap-2">
@@ -165,14 +164,14 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onC
                     value={newTag}
                     onChange={(e) => setNewTag(e.target.value)}
                     placeholder="Nova tag..."
-                    className="flex-1 px-3 py-1.5 text-sm border border-slate-200 dark:border-white/10 rounded-lg bg-white dark:bg-black/20 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    className="flex-1 px-3 py-1.5 text-sm border border-border rounded-lg bg-input text-text-primary focus:outline-none focus:ring-1 focus:ring-saas-blue"
                     onKeyDown={(e) => e.key === 'Enter' && handleAddTag()}
                     disabled={isLoading}
                 />
                 <button 
                     onClick={handleAddTag}
                     disabled={isLoading || !newTag.trim()}
-                    className="p-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50 transition-colors"
+                    className="p-2 bg-saas-blue text-white rounded-lg hover:bg-saas-blue/90 disabled:opacity-50 transition-colors"
                 >
                     <Plus size={16} />
                 </button>
@@ -182,7 +181,7 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onC
       </div>
       
       {/* Footer Actions */}
-      <div className="p-4 border-t border-slate-100 dark:border-white/5 bg-slate-50 dark:bg-white/5">
+      <div className="p-4 border-t border-border bg-page">
           <button className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors dark:bg-red-900/10 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
               <Trash2 size={16} /> Excluir Contato
           </button>

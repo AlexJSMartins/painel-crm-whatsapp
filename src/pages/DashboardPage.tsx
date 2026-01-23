@@ -223,35 +223,35 @@ export const DashboardPage: React.FC = () => {
     );
   }, [allContacts, dateRange]);
 
-  /* =====================
-     RENDERING
-  ===================== */
+ /* =====================
+      RENDERING
+ ===================== */
   return (
-    <div className="p-6 lg:p-10 h-full overflow-y-auto bg-slate-50 dark:bg-background-dark text-slate-800 dark:text-white">
+    <div className="p-6 lg:p-10 h-full overflow-y-auto bg-page text-text-primary transition-colors duration-200">
       {/* Header & Filters */}
       <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6 mb-8">
         <div className="flex min-w-72 flex-col">
-          <h1 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-3xl font-black text-text-primary tracking-tight">
             Dashboard
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-base mt-1">
+          <p className="text-text-secondary text-base mt-1">
             Visão geral da performance.
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 bg-white dark:bg-background-dark p-2 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
-          <div className="flex gap-1 p-1 bg-slate-100 dark:bg-slate-700/50 rounded-lg">
+        <div className="flex flex-col sm:flex-row gap-3 bg-surface p-2 rounded-xl shadow-sm border border-border">
+          <div className="flex gap-1 p-1 bg-page rounded-lg">
             {[0, 7, 30].map((days) => (
               <button
                 key={days}
                 onClick={() => setQuickRange(days)}
-                className="px-3 py-1.5 rounded-md text-sm font-medium transition-all hover:bg-white dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 focus:bg-white dark:focus:bg-slate-600 shadow-sm focus:shadow"
+                className="px-3 py-1.5 rounded-md text-sm font-medium transition-all hover:bg-surface text-text-secondary hover:text-text-primary focus:bg-surface shadow-none focus:shadow-sm"
               >
                 {days === 0 ? "Hoje" : `${days} Dias`}
               </button>
             ))}
           </div>
-          <div className="w-px bg-slate-200 dark:bg-background-dark hidden sm:block"></div>
+          <div className="w-px bg-border hidden sm:block"></div>
           <div className="flex items-center gap-2">
             {["start", "end"].map((type) => (
               <div key={type} className="relative">
@@ -264,10 +264,10 @@ export const DashboardPage: React.FC = () => {
                       [type]: e.target.value,
                     }))
                   }
-                  className="pl-8 pr-2 py-1.5 bg-slate-50 dark:bg-background-dark border border-slate-200 dark:border-slate-600 rounded-lg text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="pl-8 pr-2 py-1.5 bg-input border border-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-accent transition-colors"
                 />
                 <Filter
-                  className="absolute left-2 top-1/2 -translate-y-1/2 text-primary"
+                  className="absolute left-2 top-1/2 -translate-y-1/2 text-text-secondary"
                   size={14}
                 />
               </div>
@@ -311,8 +311,8 @@ export const DashboardPage: React.FC = () => {
       {/* CHARTS AREA */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* CHART 1: Conversation Volume */}
-        <div className="lg:col-span-2 p-6 bg-white dark:bg-background-dark border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm">
-          <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-6">
+        <div className="lg:col-span-2 p-6 bg-surface border border-border rounded-2xl shadow-sm">
+          <h3 className="text-lg font-bold text-text-primary mb-6">
             Volume de Conversas
           </h3>
 
@@ -326,35 +326,40 @@ export const DashboardPage: React.FC = () => {
                 >
                   <defs>
                     <linearGradient id="colorVolume" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
+                      {/* Usando cores hardcoded para o gráfico pois SVG não lê Tailwind classes facilmente, 
+                          mas mantendo azul que combina com ambos os temas */}
+                      <stop offset="5%" stopColor="#1E88E5" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="#1E88E5" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                  {/* Usando variável CSS para a grade ficar escura no dark mode */}
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--input-border)" />
                   <XAxis
                     dataKey="date"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: "#94A3B8", fontSize: 12 }}
+                    tick={{ fill: "#8696A0", fontSize: 12 }} // text-secondary approximate
                     dy={10}
                   />
                   <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: "#94A3B8", fontSize: 12 }}
+                    tick={{ fill: "#8696A0", fontSize: 12 }}
                   />
                   <Tooltip
                     contentStyle={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--input-border)",
+                      color: "var(--text-primary)",
                       borderRadius: "8px",
-                      border: "none",
-                      boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
+                      boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
                     }}
-                    cursor={{ stroke: "#3B82F6", strokeWidth: 1 }}
+                    cursor={{ stroke: "var(--saas-primary)", strokeWidth: 1 }}
                   />
                   <Area
                     type="monotone"
                     dataKey="conversas"
-                    stroke="#3B82F6"
+                    stroke="var(--saas-primary)"
                     strokeWidth={3}
                     fillOpacity={1}
                     fill="url(#colorVolume)"
@@ -362,8 +367,8 @@ export const DashboardPage: React.FC = () => {
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full w-full flex items-center justify-center border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
-                <p className="text-slate-400 text-sm">
+              <div className="h-full w-full flex items-center justify-center border border-dashed border-border rounded-xl">
+                <p className="text-text-secondary text-sm">
                   {isLoading ? 'Carregando dados...' : 'Nenhum dado neste período'}
                 </p>
               </div>
@@ -372,8 +377,8 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* CHART 2: Lead Status */}
-        <div className="p-6 bg-white dark:bg-background-dark border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm">
-          <h3 className="text-lg font-bold text-slate-800 dark:text-white mb-6">
+        <div className="p-6 bg-surface border border-border rounded-2xl shadow-sm">
+          <h3 className="text-lg font-bold text-text-primary mb-6">
             Status dos Leads
           </h3>
 
@@ -395,7 +400,11 @@ export const DashboardPage: React.FC = () => {
                     ))}
                   </Pie>
                   <Tooltip
-                    contentStyle={{ borderRadius: "8px", border: "none" }}
+                     contentStyle={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--input-border)",
+                      borderRadius: "8px" 
+                    }}
                     formatter={(value: any) => [value, "Contatos"]}
                   />
                   <Legend
@@ -403,7 +412,7 @@ export const DashboardPage: React.FC = () => {
                     height={36}
                     iconType="circle"
                     formatter={(value) => (
-                      <span className="text-slate-600 dark:text-slate-300 ml-1">
+                      <span className="text-text-secondary ml-1">
                         {value}
                       </span>
                     )}
@@ -411,8 +420,8 @@ export const DashboardPage: React.FC = () => {
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full w-full flex items-center justify-center border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
-                <p className="text-slate-400 text-sm">
+              <div className="h-full w-full flex items-center justify-center border border-dashed border-border rounded-xl">
+                <p className="text-text-secondary text-sm">
                    {isLoading ? 'Carregando...' : 'Sem dados para exibir'}
                 </p>
               </div>
@@ -422,40 +431,40 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* Recent Activity Table */}
-      <div className="mt-6 bg-white dark:bg-background-dark border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-slate-200 dark:border-slate-700">
-          <h3 className="text-lg font-bold text-slate-800 dark:text-white">
+      <div className="mt-6 bg-surface border border-border rounded-2xl shadow-sm overflow-hidden">
+        <div className="p-6 border-b border-border">
+          <h3 className="text-lg font-bold text-text-primary">
             Atividade Recente
           </h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-slate-50 dark:bg-slate-700/30">
+            <thead className="bg-page">
               <tr>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                <th className="px-6 py-4 text-xs font-semibold text-text-secondary uppercase">
                   Contato
                 </th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                <th className="px-6 py-4 text-xs font-semibold text-text-secondary uppercase">
                   Última Mensagem
                 </th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">
+                <th className="px-6 py-4 text-xs font-semibold text-text-secondary uppercase">
                   Status
                 </th>
-                <th className="px-6 py-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase text-right">
+                <th className="px-6 py-4 text-xs font-semibold text-text-secondary uppercase text-right">
                   Horário
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-700">
+            <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr>
-                  <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
+                  <td colSpan={4} className="px-6 py-8 text-center text-text-secondary">
                     Carregando...
                   </td>
                 </tr>
               ) : recentActivity.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-6 py-8 text-center text-slate-500">
+                  <td colSpan={4} className="px-6 py-8 text-center text-text-secondary">
                     Nenhuma atividade recente.
                   </td>
                 </tr>
@@ -463,7 +472,7 @@ export const DashboardPage: React.FC = () => {
                 recentActivity.map((contact) => (
                   <tr
                     key={contact.id}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-700/20 transition-colors"
+                    className="hover:bg-page transition-colors"
                   >
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
@@ -473,17 +482,17 @@ export const DashboardPage: React.FC = () => {
                           className="w-8 h-8 rounded-full"
                         />
                         <div>
-                          <p className="font-medium text-slate-900 dark:text-white text-sm">
+                          <p className="font-medium text-text-primary text-sm">
                             {contact.name || "Sem nome"}
                           </p>
-                          <p className="text-xs text-slate-500 font-mono">
+                          <p className="text-xs text-text-secondary font-mono">
                             {contact.waId}
                           </p>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <p className="text-sm text-slate-600 dark:text-slate-300 truncate max-w-xs">
+                      <p className="text-sm text-text-secondary truncate max-w-xs">
                         {contact.lastUserMessage || "Mídia/Sistema"}
                       </p>
                     </td>
@@ -498,7 +507,7 @@ export const DashboardPage: React.FC = () => {
                         {contact.botStatus === "ACTIVE" ? "Ativo" : "Pausado"}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right text-sm text-slate-500 dark:text-slate-400">
+                    <td className="px-6 py-4 text-right text-sm text-text-secondary">
                       {(() => {
                         const d = parseISODate(contact.lastMessageAt);
                         if (!d) return "-";
@@ -529,6 +538,8 @@ const StatsCard: React.FC<{
   color: ColorKey;
   loading: boolean;
 }> = ({ icon, title, value, color, loading }) => {
+  // As cores dos cards eu mantive hardcoded mas com suporte a dark mode via Tailwind padrão
+  // pois são cores semânticas de "Status" (Azul, Roxo, etc) e não do tema da UI.
   const colorClasses: Record<string, string> = {
     blue: "bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400",
     purple:
@@ -540,14 +551,14 @@ const StatsCard: React.FC<{
   };
 
   return (
-    <div className="bg-white dark:bg-background-dark p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md transition-shadow">
+    <div className="bg-surface p-6 rounded-2xl border border-border shadow-sm hover:shadow-md transition-shadow">
       <div className="flex items-start justify-between mb-4">
         <div className={`p-2 rounded-lg ${colorClasses[color]}`}>{icon}</div>
       </div>
-      <p className="text-slate-500 dark:text-slate-400 text-sm font-medium mb-1">
+      <p className="text-text-secondary text-sm font-medium mb-1">
         {title}
       </p>
-      <h3 className="text-3xl font-bold text-slate-900 dark:text-white">
+      <h3 className="text-3xl font-bold text-text-primary">
         {loading ? "..." : value}
       </h3>
     </div>

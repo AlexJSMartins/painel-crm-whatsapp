@@ -1,139 +1,221 @@
-💻 ChatSaaS - Front-end (React + Vite + Tailwind)
+🌐 Frontend Web - Plataforma WhatsApp (React + Vite)
 
-Bem-vindo ao repositório do front-end do ChatSaaS! Este é o painel de controle visual onde você, seus clientes e atendentes irão gerenciar conversas, configurações e funis de venda.
+Este repositório contém o frontend web da plataforma de atendimento via WhatsApp, desenvolvido com React + Vite, responsável pela interface administrativa, atendimento humano, gerenciamento de contatos, mensagens, automações e integração em tempo real com o backend.
 
-Ele foi construído para ser rápido, responsivo e fácil de manter.
+A aplicação consome uma API REST multi-tenant e utiliza WebSockets para atualizações em tempo real.
 
-🛠 Tecnologias Usadas
+🧱 Arquitetura do Projeto
 
-React: A biblioteca principal para construir a interface.
+O projeto segue uma arquitetura moderna e organizada, focada em escalabilidade e manutenibilidade.
 
-Vite: A ferramenta que faz o React rodar super rápido (substituto do Create React App).
+src/
+├── components/        # Componentes reutilizáveis
+├── pages/             # Páginas da aplicação
+├── services/          # Comunicação com a API
+├── contexts/          # Context API (estado global)
+├── hooks/             # Hooks customizados
+├── utils/             # Funções utilitárias
+├── routes/            # Controle de rotas
+├── styles/            # Estilos globais
+├── App.tsx
+└── main.tsx
 
-TypeScript: JavaScript com superpoderes (tipagem) para evitar erros.
+🔐 Autenticação e Autorização
+Funcionalidades
 
-Tailwind CSS: Framework de estilos para criar layouts bonitos sem escrever CSS puro.
+Login via JWT
 
-React Router DOM: Gerencia a navegação entre páginas (sem recarregar a aba).
+Persistência do token no navegador
 
-Socket.io Client: Conecta com o back-end para receber atualizações em tempo real (mensagens chegando).
+Proteção de rotas privadas
 
-Lucide React: Nossa biblioteca de ícones moderna e leve.
+Logout automático
 
-📂 Estrutura de Pastas (Onde as coisas moram)
+Contexto global de autenticação
 
-Dentro da pasta src/, tudo está organizado por função:
+Fluxo
 
-📄 Páginas (src/pages/)
+Usuário faz login
 
-Aqui ficam as telas inteiras do sistema. Cada arquivo aqui representa uma rota (URL).
+Token JWT é salvo
 
-DashboardPage.tsx: A tela inicial com gráficos e estatísticas.
+Requisições passam pelo interceptor
 
-ChatPage.tsx: A tela principal de atendimento (lista de contatos + chat).
+Rotas privadas são liberadas
 
-ContactsPage.tsx: O CRUD de contatos (tabela, filtros, edição).
+📇 Gestão de Contatos
 
-ProductsPage.tsx: O CRUD de produtos (funis de venda).
+Interface completa para gerenciamento de contatos do WhatsApp.
 
-SettingsPage.tsx: A tela de configuração de conexões (Tenants).
+Funcionalidades
 
-🧩 Componentes (src/components/)
+Listagem de contatos em tempo real
 
-Aqui ficam os pedaços reutilizáveis da interface.
+Visualização de histórico de mensagens
 
-Layout.tsx: A "casca" do site. Contém a barra lateral (menu) e o topo. Todas as páginas são renderizadas dentro dele.
+Atualização de dados do contato
 
-ChatArea.tsx: A parte direita da tela de chat (balões de mensagem, input).
+Gerenciamento de tags
 
-ContactList.tsx: A lista lateral de conversas.
+Identificação de contatos ativos
 
-ContactInfoPanel.tsx: O painel lateral com detalhes do cliente e tags.
+💬 Atendimento e Mensagens
+Recursos
 
-ProfilePicture.tsx: Componente inteligente que mostra a foto ou as iniciais (fallback).
+Interface de chat em tempo real
 
-⚙️ Configuração e Tipos
+Envio de mensagens:
 
-App.tsx: O Roteador Principal. Define qual página aparece para qual URL.
+Texto
 
-main.tsx: O ponto de entrada do React.
+Imagem
 
-socket.ts: A configuração única da conexão WebSocket.
+Áudio
 
-types.ts: Define o formato dos dados (Interface AppContact, Message, etc.) para garantir que o front e o back falem a mesma língua.
+Documento
 
-index.css: Onde configuramos o Tailwind e fontes globais.
+Marcação de mensagens como lidas
 
-🚀 Como Rodar o Projeto
+Diferenciação entre bot e humano
 
-1. Instalação
+Status de entrega
 
-Certifique-se de ter o Node.js instalado. Na pasta do front-end, rode:
+A comunicação ocorre via:
+
+API REST (persistência)
+
+WebSocket (tempo real)
+
+🤖 Integração com Chatbot (IA)
+
+O frontend permite:
+
+Visualizar respostas automáticas do bot
+
+Alternar entre bot e atendimento humano
+
+Acompanhar o fluxo de conversas geradas por IA
+
+🔔 Notificações em Tempo Real
+
+Utiliza WebSockets (Socket.IO) para:
+
+Novas mensagens
+
+Novos contatos
+
+Atualizações de atendimento
+
+Sincronização entre múltiplos usuários
+
+🧠 Gerenciamento de Estado
+
+O estado global é controlado via:
+
+React Context API
+
+Hooks customizados para:
+
+Autenticação
+
+Contatos
+
+Mensagens
+
+Socket
+
+Isso garante:
+
+Código limpo
+
+Componentes desacoplados
+
+Facilidade de manutenção
+
+🌐 Comunicação com API
+
+A camada de serviços centraliza toda comunicação com o backend.
+
+Recursos
+
+Axios com interceptors
+
+Envio automático do token JWT
+
+Tratamento de erros global
+
+Organização por domínio
+
+Exemplo:
+
+services/
+├── auth.service.ts
+├── contact.service.ts
+├── message.service.ts
+└── bot.service.ts
+
+🎨 Interface e Experiência do Usuário
+
+Layout responsivo
+
+Interface focada em produtividade
+
+Componentização reutilizável
+
+Separação entre UI e regra de negócio
+
+🛠️ Tecnologias Utilizadas
+
+React
+
+Vite
+
+TypeScript
+
+Axios
+
+React Router
+
+Context API
+
+Socket.IO Client
+
+▶️ Executando o Projeto
+
+Instalação:
 
 npm install
-
-
-2. Configuração do Ambiente
-
-Crie um arquivo .env.development na raiz (se não existir) e aponte para o seu back-end:
-
-VITE_BACKEND_API_URL=http://localhost:3000
-
-
-3. Iniciar o Servidor de Desenvolvimento
 
 npm run dev
 
 
-O painel abrirá em http://localhost:5173.
+🔗 Integração com Backend
 
-🎓 Guia Rápido: "Como eu faço para..."
+Este frontend consome a API descrita em:
 
-"...Criar uma nova página no menu?"
+Autenticação JWT
 
-Crie o arquivo da página em src/pages/MinhaNovaPagina.tsx.
+Gestão de contatos
 
-Vá em src/App.tsx e adicione uma nova rota:
+Envio e recebimento de mensagens
 
-{
-  path: "/minha-rota",
-  element: <MinhaNovaPagina />,
-},
+Bot com IA
 
+WebSockets
 
-Vá em src/components/Layout.tsx e adicione o link na barra lateral:
+📌 Características Técnicas
 
-<NavLink to="/minha-rota" icon="star" label="Minha Página" ... />
+SPA moderna
 
+Comunicação em tempo real
 
-"...Mudar as cores ou fontes?"
+Multi-tenant
 
-Vá em tailwind.config.js. Lá definimos as cores primary, background-light, etc. Alterando lá, o site todo muda.
+Preparado para escala
 
-"...Entender como o Chat atualiza sozinho?"
+Integração Web + Mobile
 
-Olhe o arquivo src/pages/ChatPage.tsx.
+👨 Autor
 
-Lá dentro tem um useEffect que chama socket.on('newMessage', ...).
-
-Sempre que o servidor manda um evento 'newMessage', essa função roda e atualiza o estado conversations.
-
-"...Adicionar um novo ícone?"
-
-Usamos a biblioteca lucide-react.
-
-Importe o ícone no topo do arquivo: import { NovoIcone } from 'lucide-react';
-
-Use-o como um componente: <NovoIcone size={20} />
-
-Você pode ver todos os ícones disponíveis no site oficial da Lucide.
-
-⚠️ Dicas Importantes
-
-Mobile First: O layout usa classes como hidden md:flex. Isso significa "escondido no celular, visível no desktop". Sempre teste redimensionando a janela.
-
-Dark Mode: Usamos a classe dark: do Tailwind. O estado do tema fica no Layout.tsx.
-
-Datas: O backend manda datas como string. Sempre converta para new Date() antes de usar funções como .toLocaleTimeString().
-
-Bom código! 🚀
+Alex Soares
+Desenvolvedor Full Stack focado em aplicações Web modernas, integrações com WhatsApp e sistemas em tempo real.

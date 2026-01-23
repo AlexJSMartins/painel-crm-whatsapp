@@ -1,13 +1,11 @@
 // src/pages/ContactsPage.tsx
 import React, { useState, useEffect } from 'react';
 import {
-  Edit, Trash, Plus, X, Save, Users, Search, Filter, MessageCircle
+  Edit, Trash, Plus, X, Save, Users, Search, Filter, MessageCircle, AlertCircle
 } from 'lucide-react';
 import { ProfilePicture } from '../components/ProfilePicture';
-
 import { useNavigate } from 'react-router-dom';
 
-// Use a URL do seu ambiente
 const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
 interface Contact {
@@ -35,7 +33,6 @@ export const ContactsPage: React.FC = () => {
   const [formData, setFormData] = useState({
     name: '',
     waId: '',
-    tenantId: '', // Temporário até termos auth real
     tags: '', // String separada por vírgula
   });
 
@@ -45,22 +42,15 @@ export const ContactsPage: React.FC = () => {
 
   const fetchContacts = async () => {
     setIsLoading(true);
-
-    // 1. Pega o token do armazenamento local
     const token = localStorage.getItem('crm_token');
 
-    // 2. Se não houver token, para a execução (ou redireciona para login)
     if (!token) {
-      console.error("Token JWT não encontrado. Redirecionando.");
+      console.error("Token não encontrado.");
       setIsLoading(false);
-      // Opcional: Redirecionar se o token sumir
-      // window.location.href = '/login'; 
       return;
     }
 
     try {
-      // No futuro, filtrar por tenantId do usuário logado
-      // Por enquanto, pegamos todos (ou você pode filtrar no backend)
       const response = await fetch(`${API_URL}/bot-actions/contacts`, {
         method: 'GET',
         headers: {
@@ -68,22 +58,19 @@ export const ContactsPage: React.FC = () => {
           'Authorization': `Bearer ${token}`
         }
       });
-      // 4. Tratamento de erro 401 (Token inválido ou expirado)
+
       if (response.status === 401) {
-        console.error("Sessão expirada. Faça login novamente.");
-        // Força logout e limpa o token quebrado
+        // Token expirado
         localStorage.removeItem('crm_token');
-        localStorage.removeItem('crm_user');
-        // window.location.href = '/login'; 
+        navigate('/login');
         return;
       }
+
       if (response.ok) {
         const data = await response.json();
         setContacts(data);
       } else {
-        // Trata outros erros HTTP (404, 500, etc.)
-        const errorText = await response.text();
-        throw new Error(`Falha na requisição: ${response.status} ${errorText}`);
+        throw new Error('Falha ao buscar contatos');
       }
     } catch (error) {
       console.error("Erro ao buscar contatos:", error);
@@ -93,22 +80,18 @@ export const ContactsPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Tem certeza que deseja excluir este contato? O histórico de conversas será perdido.")) return;
+    if (!window.confirm("Tem certeza que deseja excluir? O histórico será perdido.")) return;
+    
+    const token = localStorage.getItem('crm_token');
     try {
       const response = await fetch(`${API_URL}/contact/${id}`, {
         method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
       });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);
         const message = errorData?.message || "Erro ao excluir contato.";
-
-        // Verifica nossa mensagem personalizada
-        if (message.includes("possui mensagens")) {
-          alert("Não é possível excluir: este contato possui mensagens.");
-          return;
-        }
-
         alert(message);
         return;
       }
@@ -116,18 +99,26 @@ export const ContactsPage: React.FC = () => {
       fetchContacts();
 
     } catch (error) {
-      alert("Erro ao excluir contato. Tente novamente.");
+      alert("Erro ao excluir contato.");
     }
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const token = localStorage.getItem('crm_token');
+    
     try {
+      // Converte tags string para array se necessário, ou deixa o backend tratar
+      // Assumindo que o backend espera { name, waId, tags: string[] } ou trata string
+      // Vamos enviar as tags como string no endpoint que criamos ou array
+      // Simplificação: enviando dados básicos
+      
       const payload = {
         name: formData.name,
         waId: formData.waId,
-        tenantId: formData.tenantId,
-
+        // Tags geralmente são salvas em outra rota ou tratadas aqui. 
+        // Se seu backend aceitar tags na criação/edição:
+        tags: formData.tags.split(',').map(t => t.trim()).filter(Boolean)
       };
 
       const url = editingId ? `${API_URL}/contact/${editingId}` : `${API_URL}/contact`;
@@ -135,20 +126,17 @@ export const ContactsPage: React.FC = () => {
 
       const response = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);
-        const message = errorData?.message || "Erro desconhecido ao salvar contato.";
-        alert(message);
+        alert(errorData?.message || "Erro ao salvar contato.");
         return;
-      }
-
-      // Se tiver tags para salvar e for edição, podemos chamar o endpoint de tags
-      if (editingId && formData.tags) {
-        // Lógica extra para salvar tags poderia vir aqui
       }
 
       setIsModalOpen(false);
@@ -157,13 +145,11 @@ export const ContactsPage: React.FC = () => {
 
     } catch (error) {
       console.error(error);
-      alert("Erro ao salvar contato. Verifique o ID do Tenant.");
+      alert("Erro de conexão ao salvar.");
     }
   };
 
   const handleStartChat = (contactId: string) => {
-    // Navega para a página de conversas passando o estado 'selectedContactId'
-    // O ChatPage precisará ler esse estado para abrir a conversa automaticamente
     navigate('/chat', { state: { selectedContactId: contactId } });
   };
 
@@ -180,7 +166,6 @@ export const ContactsPage: React.FC = () => {
     setFormData({
       name: contact.name || '',
       waId: contact.waId,
-      tenantId: contact.tenantId,
       tags: contact.tags.join(', '),
     });
     setIsModalOpen(true);
@@ -190,15 +175,13 @@ export const ContactsPage: React.FC = () => {
     setFormData({
       name: '',
       waId: '',
-      tenantId: '',
       tags: '',
     });
   };
 
-  // Filtragem local simples
   const filteredContacts = contacts.filter(c =>
-  (c.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.waId.includes(searchTerm))
+    (c.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+     c.waId.includes(searchTerm))
   );
 
   useEffect(() => {
@@ -206,19 +189,19 @@ export const ContactsPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="p-6 lg:p-10 h-full overflow-y-auto bg-gray-50 dark:bg-background-dark text-slate-800 dark:text-white">
+    <div className="p-6 lg:p-10 h-full overflow-y-auto bg-page text-text-primary transition-colors duration-200">
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2 text-slate-900 dark:text-slate-100">
-            <Users className="text-primary" /> Contatos
+          <h1 className="text-3xl font-black flex items-center gap-2 text-text-primary tracking-tight">
+            Contatos
           </h1>
-          <p className="text-slate-600 dark:text-slate-400 mt-1">Gerencie sua base de clientes e leads do WhatsApp.</p>
+          <p className="text-text-secondary mt-1">Gerencie sua base de clientes e leads.</p>
         </div>
         <button
           onClick={openNewModal}
-          className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg transition-colors shadow-md active:scale-95"
+          className="flex items-center gap-2 bg-saas-blue hover:bg-saas-blue/90 text-white px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-saas-blue/20 active:scale-95 font-medium"
         >
           <Plus size={20} />
           Novo Contato
@@ -226,29 +209,29 @@ export const ContactsPage: React.FC = () => {
       </div>
 
       {/* Barra de Ferramentas */}
-      <div className="flex flex-col sm:flex-row gap-4 mb-6  ">
-        <div className="relative flex-1 ">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+      <div className="flex flex-col sm:flex-row gap-4 mb-6">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" size={20} />
           <input
             type="text"
             placeholder="Buscar por nome ou telefone..."
-            className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-background-dark focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-input text-text-primary focus:ring-2 focus:ring-saas-blue/50 outline-none transition-all placeholder-text-secondary/50"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <button className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-background-dark border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-          <Filter size={18} className="text-slate-500" />
+        <button className="flex items-center gap-2 px-4 py-2.5 bg-surface border border-border rounded-xl hover:bg-page transition-colors text-text-secondary hover:text-text-primary">
+          <Filter size={18} />
           <span className="text-sm font-medium">Filtros</span>
         </button>
       </div>
 
       {/* Tabela de Contatos */}
-      <div className="bg-white dark:bg-background-dark border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-surface border border-border rounded-2xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse ">
+          <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50 dark:bg-slate-700/50 border-b border-slate-200 dark:border-slate-700 text-xs uppercase text-slate-500 dark:text-slate-400 font-semibold tracking-wide">
+              <tr className="bg-page border-b border-border text-xs uppercase text-text-secondary font-semibold tracking-wider">
                 <th className="px-6 py-4">Contato</th>
                 <th className="px-6 py-4">Status</th>
                 <th className="px-6 py-4">Tags</th>
@@ -256,66 +239,70 @@ export const ContactsPage: React.FC = () => {
                 <th className="px-6 py-4 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+            <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-8 text-center text-slate-500">Carregando contatos...</td>
+                  <td colSpan={5} className="px-6 py-12 text-center text-text-secondary animate-pulse">
+                    Carregando contatos...
+                  </td>
                 </tr>
               ) : filteredContacts.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-8 text-center text-slate-500">Nenhum contato encontrado.</td>
+                  <td colSpan={5} className="px-6 py-12 text-center text-text-secondary flex flex-col items-center justify-center">
+                    <Users size={48} strokeWidth={1} className="mb-2 opacity-20" />
+                    <p>Nenhum contato encontrado.</p>
+                  </td>
                 </tr>
               ) : (
                 filteredContacts.map((contact) => (
-                  <tr key={contact.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors group">
+                  <tr key={contact.id} className="hover:bg-page transition-colors group">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <ProfilePicture src={contact.profilePic} name={contact.name || contact.waId} className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-600" />
+                        <ProfilePicture src={contact.profilePic} name={contact.name || contact.waId} className="w-10 h-10 rounded-full object-cover border border-border" />
                         <div>
-                          <p className="font-medium text-slate-900 dark:text-white">{contact.name || 'Sem nome'}</p>
-                          <p className="text-sm text-slate-500 font-mono">{contact.waId}</p>
+                          <p className="font-medium text-text-primary text-sm">{contact.name || 'Sem nome'}</p>
+                          <p className="text-xs text-text-secondary font-mono">{contact.waId}</p>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${contact.botStatus === 'ACTIVE'
-                        ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                        : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
-                        }`}>
-                        {contact.botStatus === 'ACTIVE' ? 'Bot Ativo' : 'Pausado'}
-                      </span>
-                      {/* Analizar depois se deixa ou nao essa informação */}
-                      <div className="text-xs text-slate-400 mt-1 capitalize">{contact.status.replace('_', ' ').toLowerCase()}</div> 
+                      <div className="flex flex-col gap-1">
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold w-fit border ${contact.botStatus === 'ACTIVE'
+                            ? 'bg-green-100 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800/50'
+                            : 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:border-orange-800/50'
+                            }`}>
+                            {contact.botStatus === 'ACTIVE' ? 'BOT ATIVO' : 'PAUSADO'}
+                          </span>
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex flex-wrap gap-1">
-                        {contact.tags.length > 0 ? contact.tags.slice(0, 2).map(tag => (
-                          <span key={tag} className="px-2 py-1 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs rounded">
+                        {contact.tags.length > 0 ? contact.tags.slice(0, 2).map((tag, idx) => (
+                          <span key={idx} className="px-2 py-0.5 bg-saas-blue/10 text-saas-blue text-[10px] font-medium rounded border border-saas-blue/20">
                             {tag}
                           </span>
-                        )) : <span className="text-slate-400 text-xs italic">Sem tags</span>}
+                        )) : <span className="text-text-secondary text-xs italic opacity-50">-</span>}
                         {contact.tags.length > 2 && (
-                          <span className="px-2 py-1 bg-slate-100 dark:bg-slate-700 text-slate-500 text-xs rounded">+{contact.tags.length - 2}</span>
+                          <span className="px-2 py-0.5 bg-page text-text-secondary text-[10px] rounded border border-border">+{contact.tags.length - 2}</span>
                         )}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-sm text-slate-500">
-                      {new Date(contact.lastMessageAt).toLocaleDateString()} <br />
-                      <span className="text-xs opacity-70">{new Date(contact.lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    <td className="px-6 py-4 text-sm text-text-secondary">
+                      {contact.lastMessageAt ? new Date(contact.lastMessageAt).toLocaleDateString() : '-'}
                     </td>
-                    <td className="px-6 py-4 text-right ">
-                      <div className="flex justify-end gap-2 opacity-70 group-hover:opacity-100 transition-opacity">
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <button
                           onClick={() => handleStartChat(contact.id)}
-                          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-                          title="Ver Conversa"
+                          className="p-2 text-text-secondary hover:text-saas-blue hover:bg-saas-blue/10 rounded-lg transition-colors"
+                          title="Conversar"
                         >
                           <MessageCircle size={18} />
                         </button>
-                        <button onClick={() => openEditModal(contact)} className="p-2 text-slate-400 hover:text-primary hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors" title="Editar">
+                        <button onClick={() => openEditModal(contact)} className="p-2 text-text-secondary hover:text-text-primary hover:bg-page rounded-lg transition-colors" title="Editar">
                           <Edit size={18} />
                         </button>
-                        <button onClick={() => handleDelete(contact.id)} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors" title="Excluir">
+                        <button onClick={() => handleDelete(contact.id)} className="p-2 text-text-secondary hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors" title="Excluir">
                           <Trash size={18} />
                         </button>
                       </div>
@@ -327,35 +314,35 @@ export const ContactsPage: React.FC = () => {
           </table>
         </div>
 
-        {/* Paginação (Visual) */}
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
-          <span className="text-sm text-slate-500">Mostrando {filteredContacts.length} resultados</span>
+        {/* Footer da Tabela */}
+        <div className="px-6 py-4 border-t border-border bg-page/30 flex items-center justify-between">
+          <span className="text-xs text-text-secondary">Mostrando {filteredContacts.length} contatos</span>
           <div className="flex gap-2">
-            <button className="px-3 py-1 text-sm border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50" disabled>Anterior</button>
-            <button className="px-3 py-1 text-sm border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50" disabled>Próxima</button>
+            <button className="px-3 py-1.5 text-xs font-medium border border-border rounded-lg hover:bg-page disabled:opacity-50 text-text-primary" disabled>Anterior</button>
+            <button className="px-3 py-1.5 text-xs font-medium border border-border rounded-lg hover:bg-page disabled:opacity-50 text-text-primary" disabled>Próxima</button>
           </div>
         </div>
       </div>
 
       {/* MODAL */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-background-dark w-full max-w-md rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="bg-surface w-full max-w-md rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-border">
 
-            <div className="p-5 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-background-dark/50">
-              <h2 className="text-lg font-bold text-slate-800 dark:text-white">{editingId ? 'Editar Contato' : 'Novo Contato'}</h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+            <div className="p-5 border-b border-border flex justify-between items-center bg-page/50">
+              <h2 className="text-lg font-bold text-text-primary">{editingId ? 'Editar Contato' : 'Novo Contato'}</h2>
+              <button onClick={() => setIsModalOpen(false)} className="text-text-secondary hover:text-text-primary p-1 rounded-full hover:bg-page transition-colors">
                 <X size={20} />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-6 space-y-4">
+            <form onSubmit={handleSave} className="p-6 space-y-5">
 
               <div>
-                <label className="block text-sm font-medium mb-1.5 text-slate-700 dark:text-slate-300">Nome do Contato</label>
+                <label className="block text-sm font-medium mb-1.5 text-text-secondary">Nome Completo</label>
                 <input
                   type="text"
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-background-dark px-3 py-2 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none transition-all"
+                  className="w-full rounded-xl border border-border bg-input px-4 py-2.5 text-text-primary focus:ring-2 focus:ring-saas-blue/50 outline-none transition-all placeholder-text-secondary/40"
                   value={formData.name}
                   onChange={e => setFormData({ ...formData, name: e.target.value })}
                   placeholder="Ex: João Silva"
@@ -363,57 +350,50 @@ export const ContactsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1.5 text-slate-700 dark:text-slate-300">WhatsApp ID (Número)</label>
+                <label className="block text-sm font-medium mb-1.5 text-text-secondary">WhatsApp (com DDD)</label>
                 <input
                   type="text"
                   required
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-background-dark px-3 py-2 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none font-mono"
+                  className="w-full rounded-xl border border-border bg-input px-4 py-2.5 text-text-primary focus:ring-2 focus:ring-saas-blue/50 outline-none font-mono disabled:opacity-60 disabled:cursor-not-allowed"
                   value={formData.waId}
                   onChange={e => setFormData({ ...formData, waId: e.target.value })}
                   placeholder="Ex: 5511999998888"
-                  disabled={!!editingId} // Não permite mudar o ID na edição
+                  disabled={!!editingId}
                 />
-                {editingId && <p className="text-xs text-slate-400 mt-1">O número não pode ser alterado.</p>}
+                {editingId && (
+                    <div className="flex items-center gap-1.5 mt-2 text-xs text-amber-500 bg-amber-50 dark:bg-amber-900/20 px-2 py-1.5 rounded-lg border border-amber-100 dark:border-amber-900/30">
+                        <AlertCircle size={12} />
+                        O número não pode ser alterado após a criação.
+                    </div>
+                )}
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-1.5 text-slate-700 dark:text-slate-300">Tags (separadas por vírgula)</label>
+                <label className="block text-sm font-medium mb-1.5 text-text-secondary">Tags iniciais (opcional)</label>
                 <input
                   type="text"
-                  className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-background-dark px-3 py-2 text-slate-900 dark:text-white focus:ring-2 focus:ring-primary outline-none"
+                  className="w-full rounded-xl border border-border bg-input px-4 py-2.5 text-text-primary focus:ring-2 focus:ring-saas-blue/50 outline-none"
                   value={formData.tags}
                   onChange={e => setFormData({ ...formData, tags: e.target.value })}
-                  placeholder="cliente, vip, novo"
+                  placeholder="cliente, vip, lead..."
                 />
-              </div>
-
-              {/* Campo Temporário de Tenant ID */}
-              <div className="pt-2">
-                <label className="block text-xs font-mono mb-1 text-amber-600 dark:text-amber-500">Tenant ID (Debug)</label>
-                <input
-                  type="text"
-                  required
-                  className="w-full rounded border border-amber-200 bg-amber-50 dark:bg-amber-900/10 dark:border-amber-900/30 px-2 py-1 text-xs font-mono text-slate-600 dark:text-slate-400 focus:outline-none"
-                  value={formData.tenantId}
-                  onChange={e => setFormData({ ...formData, tenantId: e.target.value })}
-                  placeholder="UUID do Tenant"
-                />
+                <p className="text-[10px] text-text-secondary mt-1">Separe as tags por vírgula.</p>
               </div>
 
               <div className="pt-4 flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors font-medium text-sm"
+                  className="px-5 py-2.5 rounded-xl text-text-secondary hover:bg-page transition-colors font-medium text-sm"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white hover:bg-primary-dark transition-all shadow-lg shadow-primary/20 font-medium text-sm"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-saas-blue text-white hover:bg-saas-blue/90 transition-all shadow-lg shadow-saas-blue/20 font-medium text-sm active:scale-95"
                 >
-                  <Save size={16} />
-                  Salvar Contato
+                  <Save size={18} />
+                  Salvar
                 </button>
               </div>
 

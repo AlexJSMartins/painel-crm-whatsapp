@@ -3,7 +3,6 @@ import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader, LogIn } from 'lucide-react
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.tsx';
 
-
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
@@ -31,8 +30,7 @@ export const LoginPage: React.FC = () => {
 
     try {
       await login(formData.email, formData.password);
-      // Se passar daqui, o login funcionou (o AuthContext lança erro se falhar)
-      navigate('/dashboard'); // Ou para a rota principal do seu app
+      navigate('/dashboard'); 
     } catch (err: any) {
       setError(err.message || 'Email ou senha inválidos.');
     } finally {
@@ -41,18 +39,19 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-[#0a1616] p-4 font-sans transition-colors duration-300">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-page p-4 font-sans transition-colors duration-300">
       
-      <div className="w-full max-w-md bg-white dark:bg-[#102222] rounded-2xl shadow-xl border border-slate-200 dark:border-white/5 overflow-hidden transform transition-all mb-6">
+      <div className="w-full max-w-md bg-surface rounded-2xl shadow-xl border border-border overflow-hidden transform transition-all mb-6">
         
         {/* Header */}
-        <div className="p-8 text-center bg-slate-50 dark:bg-[#0d1a1a] border-b border-slate-100 dark:border-white/5 relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-tr from-green-500/10 to-blue-500/10 dark:from-green-500/5 dark:to-blue-500/5"></div>
-          <div className="w-16 h-16 bg-white dark:bg-white/10 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm relative z-10">
-             <LogIn className="w-8 h-8 text-green-600 dark:text-green-400" />
+        <div className="p-8 text-center bg-surface border-b border-border relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-tr from-saas-blue/5 to-transparent pointer-events-none"></div>
+          
+          <div className="w-16 h-16 bg-saas-blue/10 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm relative z-10 border border-saas-blue/20">
+             <LogIn className="w-8 h-8 text-saas-blue" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-800 dark:text-white relative z-10">Bem-vindo de volta</h2>
-          <p className="text-slate-500 dark:text-slate-400 mt-2 text-sm relative z-10">Acesse seu painel de atendimento.</p>
+          <h2 className="text-2xl font-black text-text-primary relative z-10 tracking-tight">Bem-vindo de volta</h2>
+          <p className="text-text-secondary mt-2 text-sm relative z-10">Acesse seu painel de atendimento.</p>
         </div>
 
         {/* Formulário */}
@@ -60,23 +59,23 @@ export const LoginPage: React.FC = () => {
           <form onSubmit={handleLogin} className="space-y-5">
             
             {error && (
-              <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 rounded-lg text-sm text-red-600 dark:text-red-300 text-center animate-pulse">
+              <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/50 rounded-lg text-sm text-red-600 dark:text-red-400 text-center animate-pulse">
                 {error}
               </div>
             )}
 
             {/* Email */}
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">E-mail</label>
+              <label className="text-xs font-bold text-text-secondary uppercase tracking-wide">E-mail</label>
               <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none transition-colors group-focus-within:text-green-500">
-                  <Mail className="h-5 w-5 text-slate-400 group-focus-within:text-green-500" />
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none transition-colors">
+                  <Mail className="h-5 w-5 text-text-secondary group-focus-within:text-saas-blue" />
                 </div>
                 <input
                   type="email"
                   name="email"
                   required
-                  className="block w-full pl-10 pr-3 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                  className="block w-full pl-10 pr-3 py-2.5 border border-border rounded-xl bg-input text-text-primary placeholder-text-secondary/50 focus:outline-none focus:ring-2 focus:ring-saas-blue/50 focus:border-saas-blue transition-all"
                   placeholder="seu@email.com"
                   value={formData.email}
                   onChange={handleChange}
@@ -88,18 +87,18 @@ export const LoginPage: React.FC = () => {
             {/* Senha */}
             <div className="space-y-1.5">
               <div className="flex justify-between items-center">
-                <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Senha</label>
-                <a href="#" className="text-xs text-green-600 hover:text-green-500 dark:text-green-400">Esqueceu a senha?</a>
+                <label className="text-xs font-bold text-text-secondary uppercase tracking-wide">Senha</label>
+                {/* <a href="#" className="text-xs text-saas-blue hover:underline">Esqueceu a senha?</a> */}
               </div>
               <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none transition-colors group-focus-within:text-green-500">
-                  <Lock className="h-5 w-5 text-slate-400 group-focus-within:text-green-500" />
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none transition-colors">
+                  <Lock className="h-5 w-5 text-text-secondary group-focus-within:text-saas-blue" />
                 </div>
                 <input
                   type={showPassword ? "text" : "password"}
                   name="password"
                   required
-                  className="block w-full pl-10 pr-10 py-2.5 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
+                  className="block w-full pl-10 pr-10 py-2.5 border border-border rounded-xl bg-input text-text-primary placeholder-text-secondary/50 focus:outline-none focus:ring-2 focus:ring-saas-blue/50 focus:border-saas-blue transition-all"
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={handleChange}
@@ -108,7 +107,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-text-secondary hover:text-text-primary cursor-pointer transition-colors"
                   disabled={isLoading}
                 >
                   {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
@@ -120,7 +119,7 @@ export const LoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex items-center justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all mt-6"
+              className="w-full flex items-center justify-center py-3 px-4 rounded-xl shadow-lg shadow-saas-blue/20 text-sm font-bold text-white bg-saas-blue hover:bg-saas-blue/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-saas-blue disabled:opacity-50 disabled:cursor-not-allowed transition-all mt-6 active:scale-[0.98]"
             >
               {isLoading ? (
                 <Loader className="animate-spin h-5 w-5" />
@@ -134,33 +133,33 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="px-8 py-4 bg-slate-50 dark:bg-[#0d1a1a] border-t border-slate-100 dark:border-white/5 text-center">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+        <div className="px-8 py-4 bg-page/50 border-t border-border text-center">
+          <p className="text-sm text-text-secondary">
             Não tem uma conta?{' '}
-            <Link to="/register" className="font-medium text-green-600 hover:text-green-500 dark:text-green-400 dark:hover:text-green-300 transition-colors">
+            <Link to="/register" className="font-bold text-saas-blue hover:underline transition-colors">
               Criar conta grátis
             </Link>
           </p>
         </div>
       </div>
       
-      <div className="text-center space-x-4 mt-8">
+      <div className="text-center space-x-4 mt-8 flex items-center justify-center">
         <Link 
           to="/privacy-policy" 
           target="_blank" 
           rel="noopener noreferrer"
-          className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+          className="text-xs text-text-secondary hover:text-text-primary transition-colors"
         >
           Política de Privacidade
         </Link>
         
-        <span className="text-slate-300 dark:text-slate-700">•</span>
+        <span className="text-text-secondary/30">•</span>
         
         <Link 
-          to="/terms" // Exemplo para termos de uso
+          to="/terms" 
           target="_blank"
           rel="noopener noreferrer" 
-          className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+          className="text-xs text-text-secondary hover:text-text-primary transition-colors"
         >
           Termos de Uso
         </Link>

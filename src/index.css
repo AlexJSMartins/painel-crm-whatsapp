@@ -2,51 +2,57 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Global styles */
-body {
-  font-family: "Inter", sans-serif;
+@layer base {
+  /* --- TEMA LIGHT (Padrão) --- */
+  :root {
+    /* Cores SaaS (Marca) */
+    --saas-primary: #1E88E5;
+    --saas-secondary: #FFA000;
+
+    /* Backgrounds */
+    --bg-page: #F0F2F5;       /* lightBackground */
+    --bg-surface: #FFFFFF;    /* lightSurface (Cards/Nav) */
+    --bg-header: #075E54;     /* lightPrimary (AppBar) */
+
+    /* Chat Bubbles */
+    --bubble-mine: #E7FFDB;   /* lightMyBubble */
+    --bubble-other: #FFFFFF;  /* lightOtherBubble */
+
+    /* Texto & Ícones */
+    --text-primary: #000000;
+    --text-secondary: #667781;
+    --icon-active: #075E54;   /* lightPrimary */
+    
+    /* Input */
+    --input-bg: #FFFFFF;
+    --input-border: #E9EDEF;
+  }
+
+  /* --- TEMA DARK (Ativado com a classe 'dark') --- */
+  .dark {
+    /* Backgrounds */
+    --bg-page: #1B1E23;       /* darkBackground */
+    --bg-surface: #1F2C34;    /* darkSurface / darkPrimary */
+    --bg-header: #1F2C34;     /* darkPrimary */
+
+    /* Chat Bubbles */
+    --bubble-mine: #005C4B;   /* darkMyBubble */
+    --bubble-other: #1F2C34;  /* darkOtherBubble */
+
+    /* Texto & Ícones */
+    --text-primary: #E9EDEF;
+    --text-secondary: #8696A0;
+    --icon-active: #00A884;   /* darkAccent */
+
+    /* Destaque Dark (Verde Neon) */
+    --accent: #00A884;        /* darkAccent */
+    
+    /* Input */
+    --input-bg: #2A3942;      /* darkInput */
+    --input-border: #2A3942;
+  }
 }
 
-/* Custom components */
-@layer components {
-  .message-bubble {
-    max-width: 70%;
-    border-radius: 1.125rem;
-  }
-
-  .user-message {
-    background-color: #6366f1;
-    color: #fff;
-  }
-
-  .support-message {
-    background-color: #E2E8F0;
-    color: #1e293b;
-  }
-
-  .active-contact {
-    background-color: rgba(79, 70, 229, 0.1);
-  }
-
-  .typing-indicator span {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: #64748B;
-    margin-right: 4px;
-    animation: bounce 1.4s infinite ease-in-out;
-  }
-
-  .typing-indicator span:nth-child(2) {
-    animation-delay: .2s;
-  }
-  .typing-indicator span:nth-child(3) {
-    animation-delay: .4s;
-  }
-
-  @keyframes bounce {
-    0%, 60%, 100% { transform: translateY(0); }
-    30% { transform: translateY(-5px); }
-  }
+body {
+  @apply bg-page text-text-primary transition-colors duration-200;
 }

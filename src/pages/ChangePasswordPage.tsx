@@ -1,3 +1,4 @@
+// src/pages/ChangePasswordPage.tsx
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -9,11 +10,10 @@ import {
   AlertCircle 
 } from 'lucide-react';
 
-// URL da API (mesma lógica do socket.ts)
+// URL da API
 const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
 // --- COMPONENTE DE INPUT DE SENHA REUTILIZÁVEL ---
-// Equivalente ao _buildPasswordField do Flutter
 interface PasswordInputProps {
   label: string;
   value: string;
@@ -27,21 +27,21 @@ const PasswordInput = ({ label, value, onChange, placeholder, error }: PasswordI
 
   return (
     <div className="mb-4">
-      <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+      <label className="block text-sm font-medium text-text-secondary mb-1.5">
         {label}
       </label>
       <div className="relative">
         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-          <Lock size={18} className="text-slate-400" />
+          <Lock size={18} className="text-text-secondary" />
         </div>
         
         <input
           type={showPassword ? "text" : "password"}
           className={`
-            w-full pl-10 pr-10 py-3 rounded-xl border bg-white dark:bg-[#1a2e2e] 
-            text-slate-900 dark:text-white placeholder-slate-400 
-            focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none
-            ${error ? 'border-red-500' : 'border-slate-200 dark:border-white/10'}
+            w-full pl-10 pr-10 py-3 rounded-xl border bg-input 
+            text-text-primary placeholder-text-secondary/50
+            focus:ring-2 focus:ring-saas-blue/20 focus:border-saas-blue transition-all outline-none
+            ${error ? 'border-red-500' : 'border-border'}
           `}
           placeholder={placeholder}
           value={value}
@@ -51,7 +51,7 @@ const PasswordInput = ({ label, value, onChange, placeholder, error }: PasswordI
         <button
           type="button"
           onClick={() => setShowPassword(!showPassword)}
-          className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+          className="absolute inset-y-0 right-0 pr-3 flex items-center text-text-secondary hover:text-text-primary cursor-pointer"
         >
           {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
@@ -106,7 +106,6 @@ export const ChangePasswordPage: React.FC = () => {
       const token = localStorage.getItem('crm_token');
       if (!token) throw new Error("Sessão expirada. Faça login novamente.");
 
-      // Chamada API (Equivalente ao apiService.patch('/user/change-password'))
       const response = await fetch(`${API_URL}/user/change-password`, {
         method: 'PATCH',
         headers: {
@@ -122,7 +121,6 @@ export const ChangePasswordPage: React.FC = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        // Tratamento de erro similar ao Flutter (captura mensagem do backend)
         const msg = data.message || 'Erro ao alterar senha';
         throw new Error(Array.isArray(msg) ? msg.join(', ') : msg);
       }
@@ -133,7 +131,6 @@ export const ChangePasswordPage: React.FC = () => {
       setNewPassword('');
       setConfirmPassword('');
       
-      // Delay para voltar à tela anterior (opcional, para usuário ler a mensagem)
       setTimeout(() => {
         navigate(-1);
       }, 1500);
@@ -152,29 +149,29 @@ export const ChangePasswordPage: React.FC = () => {
       <div className="flex items-center gap-4 mb-8">
         <button 
           onClick={() => navigate(-1)}
-          className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 transition-colors text-slate-600 dark:text-slate-300"
+          className="p-2 rounded-lg hover:bg-surface transition-colors text-text-secondary hover:text-text-primary"
         >
           <ArrowLeft size={24} />
         </button>
-        <h1 className="text-2xl font-bold text-slate-800 dark:text-white">
+        <h1 className="text-2xl font-bold text-text-primary">
           Alterar Senha
         </h1>
       </div>
 
       {/* Card Principal */}
-      <div className="bg-white dark:bg-[#1a2e2e] rounded-2xl shadow-sm border border-slate-100 dark:border-white/5 p-6 sm:p-8">
+      <div className="bg-surface rounded-2xl shadow-sm border border-border p-6 sm:p-8">
         
-        {/* Título da Seção (Estilo Flutter) */}
+        {/* Título da Seção */}
         <div className="mb-8">
-          <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-2">
+          <h2 className="text-xl font-bold text-text-primary mb-2">
             Segurança
           </h2>
-          <p className="text-slate-500 dark:text-slate-400">
+          <p className="text-text-secondary">
             Crie uma nova senha forte para proteger sua conta.
           </p>
         </div>
 
-        {/* Feedback de Erro/Sucesso (Equivalente ao SnackBar) */}
+        {/* Feedback de Erro/Sucesso */}
         {errorMessage && (
           <div className="mb-6 p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-900/30 flex items-start gap-3">
             <AlertCircle className="text-red-500 mt-0.5" size={20} />
@@ -226,8 +223,8 @@ export const ChangePasswordPage: React.FC = () => {
                 w-full py-3.5 px-4 rounded-xl text-white font-bold text-base
                 flex items-center justify-center gap-2 transition-all shadow-md
                 ${isLoading 
-                  ? 'bg-slate-400 cursor-not-allowed' 
-                  : 'bg-primary hover:bg-primary/90 active:scale-[0.99] shadow-primary/25'
+                  ? 'bg-gray-400 cursor-not-allowed' 
+                  : 'bg-saas-blue hover:bg-saas-blue/90 active:scale-[0.99] shadow-saas-blue/25'
                 }
               `}
             >

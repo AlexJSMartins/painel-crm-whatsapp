@@ -30,3 +30,6 @@ dist-ssr
 # Firebase
 firebase-credentials.json
 src/firebase.ts
+# Other
+bundler.py
+PROJETO_COMPLETO_REACT.txt
