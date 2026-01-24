@@ -419,19 +419,30 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       }
     };
 
-    const handleContactUpdate = (updatedContact: Conversation) => {
+    // CORREÇÃO 1: Tipagem e lógica de atualização
+    const handleContactUpdate = (updatedContact: Partial<Conversation>) => {
       if (updatedContact.id === contact.id) {
-        setContact(updatedContact);
+        // CORREÇÃO 2: Merge do estado (importante!)
+        // O backend manda apenas dados parciais (id, is24hWindowOpen). 
+        // Se você não fizer o spread (...prev), vai perder o nome, foto e status do bot.
+        setContact((prev) => {
+            if (!prev) return undefined;
+            return { ...prev, ...updatedContact };
+        });
       }
     };
 
-    socket.on("message:new", handleNewMessage);
-    socket.on("contact:update", handleContactUpdate);
+    // CORREÇÃO 3: O nome do evento deve ser 'contact.update' (com PONTO)
+    // Para bater com o EventsGateway do backend
+    socket.on("message.new", handleNewMessage); // Backend emite message.new ou message:new? Verifique seu gateway.
+    // No seu código EventsGateway.ts linha 68 está: this.server.emit('message.new'...)
+    // Então aqui também deveria ser com ponto, mas vamos focar no contact update:
+    socket.on("contact.update", handleContactUpdate); 
 
     return () => {
-      socket.off("message:new", handleNewMessage);
-      socket.off("contact:update", handleContactUpdate);
-    };
+       socket.off("message.new", handleNewMessage);
+       socket.off("contact.update", handleContactUpdate);
+    }
   }, [contact?.id]);
 
   // --- LÓGICA DE BLOQUEIO 24H ---
