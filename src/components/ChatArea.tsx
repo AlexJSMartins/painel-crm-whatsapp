@@ -397,14 +397,27 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const [isVariablesModalOpen, setIsVariablesModalOpen] = useState(false);
   const [forceUnlock, setForceUnlock] = useState(false);
 
-  // Sincroniza props com estado local quando o pai muda a seleção
+ // Sincroniza props com estado local quando o pai muda a seleção
   useEffect(() => {
     setMessages(initialMessages);
   }, [initialMessages]);
+
   useEffect(() => {
+    
+    // Só reseta o 'forceUnlock' se o ID da conversa mudou (troca de cliente).
+    // Se for apenas uma atualização do mesmo cliente (ex: janela 24h abriu), 
+    
+    if (initialContact?.id !== contact?.id) {
+      setForceUnlock(false);
+      setNewMessage(""); // Limpa o input ao trocar de chat
+    }
+
+    // Atualiza os dados do contato (AQUI entra o is24hWindowOpen = true que veio do Pai)
     setContact(initialContact);
-    setForceUnlock(false); // Reseta o desbloqueio ao mudar de conversa
-  }, [initialContact]);
+    
+   
+  }, [initialContact, contact?.id]);
+
 
   // --- SOCKET.IO (A SOLUÇÃO PARA O REALTIME) ---
   useEffect(() => {

@@ -178,15 +178,19 @@ function ChatPage() {
       await fetchInitialContacts();
     });
 
-    socket.on('contact.update', async (updatedContact: any) => {
+   
+
+    socket.on('contact.update', (updatedContact: any) => { 
       setConversations((prevConvs) =>
         prevConvs.map((conv) =>
           conv.id === updatedContact.id
-            ? { ...conv, botStatus: updatedContact.botStatus, tags: updatedContact.tags || conv.tags }
+            
+            ? { ...conv, ...updatedContact } 
             : conv,
         ),
       );
-      await fetchInitialContacts();
+
+      
     });
 
     return () => {
