@@ -397,16 +397,16 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const [isVariablesModalOpen, setIsVariablesModalOpen] = useState(false);
   const [forceUnlock, setForceUnlock] = useState(false);
 
- // Sincroniza props com estado local quando o pai muda a seleção
+  // Sincroniza props com estado local quando o pai muda a seleção
   useEffect(() => {
     setMessages(initialMessages);
   }, [initialMessages]);
 
   useEffect(() => {
-    
+
     // Só reseta o 'forceUnlock' se o ID da conversa mudou (troca de cliente).
     // Se for apenas uma atualização do mesmo cliente (ex: janela 24h abriu), 
-    
+
     if (initialContact?.id !== contact?.id) {
       setForceUnlock(false);
       setNewMessage(""); // Limpa o input ao trocar de chat
@@ -414,17 +414,24 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
     // Atualiza os dados do contato (AQUI entra o is24hWindowOpen = true que veio do Pai)
     setContact(initialContact);
-    
-   
+
+
   }, [initialContact, contact?.id]);
 
 
-  // --- SOCKET.IO (A SOLUÇÃO PARA O REALTIME) ---
-  useEffect(() => {
-    if (!contact) return;
+  const contactIdRef = useRef(contact?.id);
 
+  // Atualiza a ref sempre que o contato mudar
+  useEffect(() => {
+    contactIdRef.current = contact?.id;
+  }, [contact?.id]);
+
+  // --- SOCKET.IO ---
+  useEffect(() => {
+    // Função de tratamento de mensagens
     const handleNewMessage = (msg: Message) => {
-      if (msg.contactId === contact.id) {
+      // Verifica contra a REF, que sempre tem o valor atualizado
+      if (msg.contactId === contactIdRef.current) {
         setMessages((prev) => {
           if (prev.some((m) => m.id === msg.id)) return prev;
           return [...prev, msg];
@@ -432,31 +439,29 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       }
     };
 
-    // CORREÇÃO 1: Tipagem e lógica de atualização
-    const handleContactUpdate = (updatedContact: Partial<Conversation>) => {
-      if (updatedContact.id === contact.id) {
-        // CORREÇÃO 2: Merge do estado (importante!)
-        // O backend manda apenas dados parciais (id, is24hWindowOpen). 
-        // Se você não fizer o spread (...prev), vai perder o nome, foto e status do bot.
+    const handleContactUpdate = (updatedContact: any) => {
+      if (updatedContact.id === contactIdRef.current) {
         setContact((prev) => {
-            if (!prev) return undefined;
-            return { ...prev, ...updatedContact };
+          if (!prev) return undefined;
+          // Merge dos dados novos (incluindo is24hWindowOpen)
+          return { ...prev, ...updatedContact };
         });
       }
     };
 
-    // CORREÇÃO 3: O nome do evento deve ser 'contact.update' (com PONTO)
-    // Para bater com o EventsGateway do backend
-    socket.on("message.new", handleNewMessage); // Backend emite message.new ou message:new? Verifique seu gateway.
-    // No seu código EventsGateway.ts linha 68 está: this.server.emit('message.new'...)
-    // Então aqui também deveria ser com ponto, mas vamos focar no contact update:
-    socket.on("contact.update", handleContactUpdate); 
+    // Listeners (GARANTA QUE ESTÁ USANDO PONTO '.')
+    socket.on("message.new", handleNewMessage);
+    socket.on("contact.update", handleContactUpdate);
 
+    // Cleanup
     return () => {
-       socket.off("message.new", handleNewMessage);
-       socket.off("contact.update", handleContactUpdate);
-    }
-  }, [contact?.id]);
+      socket.off("message.new", handleNewMessage);
+      socket.off("contact.update", handleContactUpdate);
+    };
+
+    // Este useEffect só roda uma vez na montagem (ou se o socket mudar),
+    // pois usamos a REF para verificar o ID lá dentro.
+  }, []);
 
   // --- LÓGICA DE BLOQUEIO 24H ---
   const windowOpen = !!contact?.is24hWindowOpen;

@@ -63,6 +63,8 @@ function ChatPage() {
             waId: contact.waId,
             name: contact.name || contact.waId,
             lastMessage: formatLastMessagePreview(contact),
+
+            is24hWindowOpen: contact.is24hWindowOpen,
             
             unread: contact._count?.messages || 0,
             _count: contact._count,
