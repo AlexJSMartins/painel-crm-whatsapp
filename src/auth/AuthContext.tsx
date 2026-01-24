@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
-import { updateSocketToken } from './socket'; // <--- IMPORTANTE: Importar a função auxiliar
+import { updateSocketToken } from '../socket';
 
 // URL da API
 const API_URL = import.meta.env.VITE_BACKEND_API_URL;

@@ -41,6 +41,7 @@ interface Conversation {
   botStatus?: "ACTIVE" | "PAUSED";
   lastCustomerMessageAt?: string | Date | null;
   tenantId?: string; // Necessário para o Socket room
+  is24hWindowOpen?: boolean;
 }
 
 interface Template {
@@ -66,14 +67,7 @@ const getFullMediaUrl = (path: string | null | undefined) => {
   return `${MEDIA_BASE_URL}/${cleanPath}`;
 };
 
-// Verifica se a janela de 24h está aberta
-const is24hWindowOpen = (lastDate?: string | Date | null): boolean => {
-  if (!lastDate) return false;
-  const last = new Date(lastDate).getTime();
-  const now = new Date().getTime();
-  const diffHours = (now - last) / (1000 * 60 * 60);
-  return diffHours < 24;
-};
+
 
 // ===================================================================
 // SUB-COMPONENTES VISUAIS
@@ -441,9 +435,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   }, [contact?.id]);
 
   // --- LÓGICA DE BLOQUEIO 24H ---
-  const windowOpen = contact
-    ? is24hWindowOpen(contact.lastCustomerMessageAt)
-    : false;
+  const windowOpen = !!contact?.is24hWindowOpen;
+
   // Bloqueia se: Bot Pausado E Janela Fechada E Não desbloqueou manualmente
   const isInputBlocked =
     contact?.botStatus === "PAUSED" && !windowOpen && !forceUnlock;
