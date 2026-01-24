@@ -1,3 +1,4 @@
+// src/auth/socket.ts
 import { io } from 'socket.io-client';
 
 // 1. Define a URL (fallback para localhost se não houver variável de ambiente)

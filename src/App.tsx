@@ -1,3 +1,4 @@
+
 import {Route, Routes } from "react-router-dom";
 import { Suspense, lazy,} from "react"; // 1. Importar Lazy e Suspense
 import { AuthProvider } from "./auth/AuthContext.tsx";
@@ -14,7 +15,7 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage.tsx").then(module =
 const ContactsPage = lazy(() => import("./pages/ContactsPage.tsx").then(module => ({ default: module.ContactsPage })));
 const ProfilePage = lazy(() => import("./pages/Profile.tsx").then(module => ({ default: module.ProfilePage })));
 const ChangePasswordPage = lazy(() => import("./pages/ChangePasswordPage.tsx").then(module => ({ default: module.ChangePasswordPage })));
-
+const TemplatesPage = lazy(() => import("./pages/TemplatesPage.tsx").then(module => ({ default: module.TemplatesPage })));
 // Páginas leves podem ser importadas normal
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { RegisterPage } from "./pages/RegisterPage.tsx";
@@ -64,6 +65,7 @@ function App() {
               <Route path="/contacts" element={<ContactsPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/change-password" element={<ChangePasswordPage />} />
+              <Route path="/templates" element={<TemplatesPage />} />
             </Route>
           </Route>
 

@@ -188,6 +188,7 @@ export const Layout: React.FC = () => {
           
           <NavLink to="/products" icon={Package} label="Produtos" onClick={() => setIsSidebarOpen(false)} />
           <NavLink to="/funnels" icon={Filter} label="Funil de Vendas" onClick={() => setIsSidebarOpen(false)} />
+          <NavLink to="/templates" icon={MessageSquare} label="Modelos de Mensagem" onClick={() => setIsSidebarOpen(false)} />
           
           <p className="px-3 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-6">Sistema</p>
           

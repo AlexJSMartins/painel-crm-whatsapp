@@ -1,7 +1,7 @@
 // src/pages/SettingsPage.tsx
 import React, { useState, useEffect } from 'react';
 import { 
-  Edit, Trash, Plus, X, Save, Settings, MessageSquare, Shield, Link as LinkIcon, 
+  Edit, Trash, Plus, X, Save, Settings, MessageSquare, Link as LinkIcon, 
   AlertTriangle, Check, Smartphone, BrainCircuit 
 } from 'lucide-react';
 import { WhatsAppConnectButton } from '../components/WhatsAppConnectButton'; 

@@ -133,7 +133,7 @@ function ChatPage() {
 
     socket.connect();
 
-    socket.on('newMessage', async (data: { contactId: string; message: any }) => {
+    socket.on('message.new', async (data: { contactId: string; message: any }) => {
       console.log('[Socket] Nova mensagem recebida!', data);
       
       const socketMsg = data.message;
@@ -178,7 +178,7 @@ function ChatPage() {
       await fetchInitialContacts();
     });
 
-    socket.on('contactUpdate', async (updatedContact: any) => {
+    socket.on('contact.update', async (updatedContact: any) => {
       setConversations((prevConvs) =>
         prevConvs.map((conv) =>
           conv.id === updatedContact.id
@@ -190,9 +190,9 @@ function ChatPage() {
     });
 
     return () => {
-      socket.disconnect();
-      socket.off('newMessage');
-      socket.off('contactUpdate');
+      
+      socket.off('message.new');
+      socket.off('contact.update');
     };
   }, []);
 

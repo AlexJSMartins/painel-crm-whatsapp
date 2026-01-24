@@ -56,3 +56,69 @@
 body {
   @apply bg-page text-text-primary transition-colors duration-200;
 }
+
+/* --- NOVAS CLASSES PARA O FORMULÁRIO E BOTÕES --- */
+@layer components {
+  /* Botão Principal (SaaS Primary) */
+  .btn-primary {
+    @apply flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95 shadow-md;
+    background-color: var(--saas-primary);
+    color: white;
+  }
+  .btn-primary:hover {
+    filter: brightness(110%); /* Clareia levemente no hover */
+    box-shadow: 0 4px 12px rgba(30, 136, 229, 0.3);
+  }
+  .btn-primary:disabled {
+    @apply opacity-50 cursor-not-allowed shadow-none;
+    filter: grayscale(100%);
+  }
+
+  /* Botão Secundário/Cancelar */
+  .btn-secondary {
+    @apply flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors border border-transparent;
+    color: var(--text-secondary);
+  }
+  .btn-secondary:hover {
+    background-color: var(--bg-page);
+    color: var(--text-primary);
+  }
+
+  /* Botão de Ação Pequeno (Card) */
+  .btn-action {
+    @apply flex items-center justify-center gap-1.5 text-xs font-bold py-2 rounded-lg transition-colors border;
+    border-color: var(--input-border);
+    color: var(--text-secondary);
+  }
+  .btn-action:hover {
+    background-color: var(--bg-page);
+    color: var(--saas-primary);
+    border-color: var(--saas-primary);
+  }
+
+  /* Inputs e Selects */
+  .input-field {
+    @apply w-full rounded-lg p-2.5 text-sm outline-none transition-all border;
+    background-color: var(--input-bg);
+    border-color: var(--input-border);
+    color: var(--text-primary);
+  }
+  .input-field:focus {
+    border-color: var(--saas-primary);
+    box-shadow: 0 0 0 2px rgba(30, 136, 229, 0.15); /* Glow suave */
+  }
+  .input-field::placeholder {
+    @apply opacity-50;
+  }
+
+  /* Labels */
+  .input-label {
+    @apply block text-xs font-bold uppercase tracking-wide mb-1.5;
+    color: var(--text-secondary);
+  }
+
+  /* Badges de Status */
+  .badge {
+    @apply flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-md border uppercase tracking-wider;
+  }
+}
