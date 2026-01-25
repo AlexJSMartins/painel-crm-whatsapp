@@ -22,6 +22,7 @@ function ChatPage() {
   const [loading, setLoading] = useState(true);
   const [isInfoPanelOpen, setIsInfoPanelOpen] = useState(false);
   const audioRef = useRef(new Audio('/notification.mp3'));
+  const [tenantStatus, setTenantStatus] = useState<'ACTIVE' | 'TRIAL' | 'OVERDUE' | 'CANCELED' | 'BANNED'>('ACTIVE');
 
   // --- FUNÇÃO HELPER PARA HEADERS (DRY) ---
   const getAuthHeaders = () => {
@@ -30,6 +31,22 @@ function ChatPage() {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`
     };
+  };
+
+  // 2. BUSCAR STATUS REAL
+  const fetchTenantStatus = async () => {
+    try {
+      const response = await fetch(`${API_URL}/bot-actions/payment-status`, { // Ajuste a rota conforme onde criou no passo 1
+        method: 'GET',
+        headers: getAuthHeaders()
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setTenantStatus(data.status);
+      }
+    } catch (error) {
+      console.error('Erro ao buscar status do plano', error);
+    }
   };
 
   // -----------------------------------------------------------------------------------------
@@ -132,6 +149,7 @@ function ChatPage() {
 
   useEffect(() => {
     fetchInitialContacts();
+    fetchTenantStatus();
 
     socket.connect();
 
@@ -298,9 +316,9 @@ function ChatPage() {
             contact={selectedConversation}
             messages={selectedConversation.messages || []}
             onInfoClick={() => setIsInfoPanelOpen(!isInfoPanelOpen)}
-            isInfoOpen={isInfoPanelOpen} 
-            onBack={() => setSelectedConvId(null)}
-          />
+            isInfoOpen={isInfoPanelOpen}
+            onBack={() => setSelectedConvId(null)} 
+            tenantStatus={tenantStatus}          />
         ) : (
           // Estado Vazio (Sem conversa selecionada)
           <div className="hidden md:flex flex-1 flex-col items-center justify-center bg-page">

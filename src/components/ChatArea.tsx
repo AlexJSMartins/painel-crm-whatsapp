@@ -361,6 +361,7 @@ interface ChatAreaProps {
   onInfoClick: () => void;
   isInfoOpen: boolean;
   onBack: () => void;
+  tenantStatus: 'ACTIVE' | 'TRIAL' | 'OVERDUE' | 'CANCELED' | 'BANNED';
 }
 
 export const ChatArea: React.FC<ChatAreaProps> = ({
@@ -368,7 +369,12 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   messages: initialMessages,
   onInfoClick,
   isInfoOpen,
+  tenantStatus,
 }) => {
+
+  // Verifica se pode enviar mensagem
+  const isPlanActive = tenantStatus === 'ACTIVE' || tenantStatus === 'TRIAL';
+
   // --- ESTADOS LOCAIS E SOCKET ---
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [contact, setContact] = useState<Conversation | undefined>(
@@ -466,9 +472,10 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   // --- LÓGICA DE BLOQUEIO 24H ---
   const windowOpen = !!contact?.is24hWindowOpen;
 
-  // Bloqueia se: Bot Pausado E Janela Fechada E Não desbloqueou manualmente
-  const isInputBlocked =
-    contact?.botStatus === "PAUSED" && !windowOpen && !forceUnlock;
+  // Lógica de bloqueio combinada (Janela 24h + Pagamento)
+  // Se o plano não está ativo, bloqueia tudo independente da janela de 24h
+  const isInputBlocked = !isPlanActive || 
+  (contact?.botStatus === "PAUSED" && !windowOpen && !forceUnlock);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -730,48 +737,77 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
       {/* ÁREA DE INPUT */}
       <div className="p-2 bg-surface border-t border-border relative z-10">
-        {!isBotPaused && (
-          <div className="flex justify-center mb-2">
-            <div className="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 text-xs px-4 py-1.5 rounded-full shadow-sm flex items-center gap-2 border border-blue-200 dark:border-blue-800">
-              <Info size={12} />
-              <span>O Robô está no controle. Pause para intervir.</span>
-            </div>
-          </div>
-        )}
 
-        {isInputBlocked ? (
-          <div className="flex flex-col items-center justify-center p-4 bg-amber-50 dark:bg-amber-900/10 rounded-xl border border-amber-200 dark:border-amber-800/30 animate-in slide-in-from-bottom-2">
-            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-500 font-bold mb-1">
-              <Clock size={18} /> Janela de 24h Fechada
-            </div>
-            <p className="text-xs text-amber-600 dark:text-amber-400 mb-3 text-center max-w-md">
-              O cliente não interagiu nas últimas 24h.
-            </p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setIsTemplateModalOpen(true)}
-                className="flex items-center gap-2 bg-saas-blue hover:bg-saas-blue/90 text-white px-5 py-2 rounded-full shadow-lg font-medium text-xs"
-              >
-                <Zap size={14} fill="currentColor" /> Selecionar Template
-              </button>
-              <button
-                onClick={handleForceUnlock}
-                className="flex items-center gap-2 bg-transparent hover:bg-amber-100 dark:hover:bg-amber-900/40 text-amber-700 dark:text-amber-500 px-4 py-2 rounded-full border border-amber-200 dark:border-amber-800 transition-colors text-xs font-bold"
-              >
-                <Unlock size={14} /> Liberar Teclado
-              </button>
-            </div>
+      {/* 1. VERIFICAÇÃO DE PAGAMENTO (Nível Mais Alto) */}
+  {!isPlanActive ? (
+    <div className="flex flex-col items-center justify-center p-4 bg-red-50 dark:bg-red-900/10 rounded-xl border border-red-200 animate-in slide-in-from-bottom-2">
+      <div className="flex items-center gap-2 text-red-700 dark:text-red-500 font-bold mb-1">
+        <AlertTriangle size={18} />
+        {tenantStatus === 'CANCELED' ? 'Assinatura Cancelada' : 'Pagamento Pendente'}
+      </div>
+      <p className="text-xs text-red-600 dark:text-red-400 mb-3 text-center">
+        Seu acesso de envio está suspenso. Regularize para voltar a responder seus leads.
+      </p>
+      <a
+        href="LINK_DO_SEU_CHECKOUT_OU_PORTAL_DO_CLIENTE"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="bg-red-600 text-white px-6 py-2 rounded-full font-bold text-sm hover:bg-red-700 transition-colors"
+      >
+        Regularizar Agora
+      </a>
+    </div>
+
+  ) : isInputBlocked ? (
+    
+    // 2. VERIFICAÇÃO DE JANELA 24H (Nível Intermediário - Só entra se pagou)
+    <div className="flex flex-col items-center justify-center p-4 bg-amber-50 dark:bg-amber-900/10 rounded-xl border border-amber-200 dark:border-amber-800/30 animate-in slide-in-from-bottom-2">
+      <div className="flex items-center gap-2 text-amber-700 dark:text-amber-500 font-bold mb-1">
+        <Clock size={18} /> Janela de 24h Fechada
+      </div>
+      <p className="text-xs text-amber-600 dark:text-amber-400 mb-3 text-center max-w-md">
+        O cliente não interagiu nas últimas 24h.
+      </p>
+      <div className="flex gap-2">
+        <button
+          onClick={() => setIsTemplateModalOpen(true)}
+          className="flex items-center gap-2 bg-saas-blue hover:bg-saas-blue/90 text-white px-5 py-2 rounded-full shadow-lg font-medium text-xs"
+        >
+          <Zap size={14} fill="currentColor" /> Selecionar Template
+        </button>
+        <button
+          onClick={handleForceUnlock}
+          className="flex items-center gap-2 bg-transparent hover:bg-amber-100 dark:hover:bg-amber-900/40 text-amber-700 dark:text-amber-500 px-4 py-2 rounded-full border border-amber-200 dark:border-amber-800 transition-colors text-xs font-bold"
+        >
+          <Unlock size={14} /> Liberar Teclado
+        </button>
+      </div>
+    </div>
+
+  ) : (
+    
+    // 3. INPUT LIBERADO (Só chega aqui se pagou E janela está aberta)
+    <div className="flex flex-col gap-2">
+      
+      {/* Aviso de Bot Ativo (Informativo apenas) */}
+      {!isBotPaused && (
+        <div className="flex justify-center">
+          <div className="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 text-xs px-4 py-1.5 rounded-full shadow-sm flex items-center gap-2 border border-blue-200 dark:border-blue-800">
+            <Info size={12} />
+            <span>O Robô está no controle. Pause para intervir.</span>
           </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {forceUnlock && (
-              <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-[10px] px-3 py-1 rounded flex items-center justify-center gap-2 border border-red-100 dark:border-red-900/50">
-                <AlertTriangle size={10} />
-                <span>
-                  Modo de Risco Ativo: Teclado liberado fora da janela de 24h.
-                </span>
-              </div>
-            )}
+        </div>
+      )}
+
+      {/* Aviso de Force Unlock */}
+      {forceUnlock && (
+        <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-[10px] px-3 py-1 rounded flex items-center justify-center gap-2 border border-red-100 dark:border-red-900/50">
+          <AlertTriangle size={10} />
+          <span>
+            Modo de Risco Ativo: Teclado liberado fora da janela de 24h.
+          </span>
+        </div>
+      )}
             <div className="flex items-end gap-2 max-w-screen-xl mx-auto w-full">
               <div className="flex pb-2 gap-1">
                 <button
