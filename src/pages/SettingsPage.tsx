@@ -1,10 +1,11 @@
 // src/pages/SettingsPage.tsx
 import React, { useState, useEffect } from 'react';
-import { 
-  Edit, Trash, Plus, X, Save, Settings, MessageSquare, Link as LinkIcon, 
-  AlertTriangle, Check, Smartphone, BrainCircuit 
+import {
+  Edit, Trash, Plus, X, Save, Settings, MessageSquare, Link as LinkIcon,
+  AlertTriangle, Check, Smartphone, BrainCircuit, Loader, Info
 } from 'lucide-react';
-import { WhatsAppConnectButton } from '../components/WhatsAppConnectButton'; 
+import { WhatsAppConnectButton } from '../components/WhatsAppConnectButton';
+
 
 const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
@@ -24,20 +25,30 @@ interface Tenant {
   geminiApiKey: string;
   botName: string;
   geminiPromptTemplate: string;
-  whatsappSession?: WhatsappSession; 
+  whatsappSession?: WhatsappSession;
   whatsappSessionId?: string;
+}
+
+interface Notification {
+  show: boolean;
+  message: string;
+  type: 'success' | 'error';
 }
 
 export const SettingsPage: React.FC = () => {
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [availableSessions, setAvailableSessions] = useState<WhatsappSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  
+
+  // Feedback
+  const [notification, setNotification] = useState<Notification>({ show: false, message: '', type: 'success' });
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+
   // Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  
+
   // Form
   const [formData, setFormData] = useState({
     name: '',
@@ -49,45 +60,34 @@ export const SettingsPage: React.FC = () => {
     whatsappSessionId: ''
   });
 
+  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+    setNotification({ show: true, message, type });
+    setTimeout(() => setNotification({ show: false, message: '', type: 'success' }), 4000);
+  };
+
   const getAuthHeaders = () => {
     const token = localStorage.getItem('crm_token');
-    return { 
-      'Content-Type': 'application/json', 
+    return {
+      'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`,
-      'ngrok-skip-browser-warning': 'true' 
+      'ngrok-skip-browser-warning': 'true'
     };
   };
 
-  // 1. Busca Bots Criados
   const fetchTenants = async () => {
     setIsLoading(true);
     try {
       const res = await fetch(`${API_URL}/tenant`, { headers: getAuthHeaders() });
-      
-      if (res.status === 401) {
-          localStorage.removeItem('crm_token');
-          // window.location.href = '/login';
-          return;
-      }
-      
-      if (res.ok) {
-          const data = await res.json();
-          setTenants(data);
-      }
-    } catch (err) { 
-        console.error("Erro de rede ao buscar tenants:", err); 
-    } 
-    finally { setIsLoading(false); }
+      if (res.ok) setTenants(await res.json());
+    } catch (err) {
+      console.error("Erro ao buscar tenants:", err);
+    } finally { setIsLoading(false); }
   };
 
-  // 2. Busca Números Disponíveis
   const fetchAvailableSessions = async () => {
     try {
       const res = await fetch(`${API_URL}/whatsapp-session/available`, { headers: getAuthHeaders() });
-      if (res.ok) {
-          const data = await res.json();
-          setAvailableSessions(data);
-      }
+      if (res.ok) setAvailableSessions(await res.json());
     } catch (err) { console.error(err); }
   };
 
@@ -96,10 +96,10 @@ export const SettingsPage: React.FC = () => {
     fetchAvailableSessions();
   }, []);
 
-  // --- HANDLERS ---
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.whatsappSessionId) return showToast("Selecione um número de WhatsApp", "error");
+
     setIsSaving(true);
     try {
       const url = editingId ? `${API_URL}/tenant/${editingId}` : `${API_URL}/tenant`;
@@ -111,35 +111,39 @@ export const SettingsPage: React.FC = () => {
         body: JSON.stringify(formData),
       });
 
-      if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.message || "Falha ao salvar");
-      }
-      
+      if (!res.ok) throw new Error("Falha ao salvar configurações");
+
+      showToast(editingId ? "Configurações atualizadas!" : "Novo Bot criado com sucesso!");
       setIsModalOpen(false);
-      fetchTenants(); 
+      fetchTenants();
       fetchAvailableSessions();
-      
     } catch (error: any) {
-      alert(error.message);
+      showToast(error.message, "error");
     } finally {
-        setIsSaving(false);
+      setIsSaving(false);
     }
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm("Excluir este Bot? O número do WhatsApp voltará a ficar disponível.")) return;
-    try {
-      await fetch(`${API_URL}/tenant/${id}`, { 
-          method: 'DELETE', 
-          headers: getAuthHeaders() 
-      });
-      fetchTenants();
-      fetchAvailableSessions();
-    } catch (e) { alert("Erro ao excluir"); }
-  };
 
-  // --- MODAL HELPERS ---
+    setActionLoading(id + 'delete');
+    try {
+      const res = await fetch(`${API_URL}/tenant/${id}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      if (res.ok) {
+        showToast("Bot excluído com sucesso");
+        fetchTenants();
+        fetchAvailableSessions();
+      }
+    } catch (e) {
+      showToast("Erro ao excluir o bot", "error");
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
   const openNewModal = () => {
     setFormData({
@@ -148,7 +152,7 @@ export const SettingsPage: React.FC = () => {
       whatsappSessionId: ''
     });
     setEditingId(null);
-    fetchAvailableSessions(); 
+    fetchAvailableSessions();
     setIsModalOpen(true);
   };
 
@@ -161,104 +165,122 @@ export const SettingsPage: React.FC = () => {
       geminiApiKey: tenant.geminiApiKey || '',
       botName: tenant.botName || '',
       geminiPromptTemplate: tenant.geminiPromptTemplate || '',
-      whatsappSessionId: tenant.whatsappSession?.id || '' 
+      whatsappSessionId: tenant.whatsappSession?.id || ''
     });
     setIsModalOpen(true);
   };
 
   return (
-    <div className="p-6 lg:p-10 h-full overflow-y-auto bg-page text-text-primary transition-colors duration-200">
-      
+    <div className="p-6 lg:p-10 h-full overflow-y-auto bg-page">
+
+      {/* TOAST FEEDBACK */}
+      {notification.show && (
+        <div className={`fixed top-5 right-5 z-[100] flex items-center gap-3 px-5 py-3 rounded-xl shadow-2xl animate-in slide-in-from-right border ${notification.type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
+          }`}>
+          {notification.type === 'success' ? <Check size={20} /> : <AlertTriangle size={20} />}
+          <span className="font-bold">{notification.message}</span>
+        </div>
+      )}
+
       {/* HEADER DE AÇÕES */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 bg-surface p-6 rounded-2xl border border-border shadow-sm">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 bg-surface p-6 rounded-2xl border border-[var(--input-border)] shadow-sm">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2 text-text-primary">
-            <Settings className="text-saas-blue" /> Configurações de Bots
+            <Settings className="text-[var(--saas-primary)]" /> Configurações de Bots
           </h1>
           <p className="text-text-secondary text-sm mt-1">
-            Conecte números de WhatsApp e configure a inteligência artificial dos seus atendentes.
+            Conecte números e configure a IA dos seus atendentes.
           </p>
         </div>
-        
+
         <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-          {/* Botão 1: Infraestrutura (Conectar Whats) */}
           <WhatsAppConnectButton onSuccess={fetchAvailableSessions} />
-          
-          {/* Botão 2: Lógica (Criar Bot) */}
-          <button 
-            onClick={openNewModal}
-            className="flex items-center justify-center gap-2 bg-text-primary hover:bg-text-secondary text-surface px-4 py-2.5 rounded-xl transition-colors font-medium shadow-sm text-sm"
-          >
-            <Plus size={18} />
-            Novo Bot
+
+          <button onClick={openNewModal} className="btn-primary">
+            <Plus size={18} /> Novo Bot
           </button>
         </div>
       </div>
 
-      {/* LISTA DE BOTS (TENANTS) */}
+      {/* LISTA DE BOTS */}
       {isLoading ? (
-        <div className="flex justify-center py-10 text-text-secondary animate-pulse">Carregando bots...</div>
+        <div className="flex flex-col items-center justify-center py-20 text-text-secondary gap-3">
+          <Loader className="animate-spin text-[var(--saas-primary)]" size={32} />
+          <p className="animate-pulse">Carregando configurações...</p>
+        </div>
       ) : tenants.length === 0 ? (
-         <div className="text-center py-16 text-text-secondary border-2 border-dashed border-border rounded-2xl bg-surface/30">
-            <MessageSquare size={48} className="mx-auto mb-3 opacity-20" />
-            <p className="font-medium text-text-primary">Nenhum bot configurado.</p>
-            <p className="text-sm mt-2">1. Conecte um WhatsApp <br/> 2. Clique em Novo Bot para começar.</p>
-         </div>
+        <div className="text-center py-16 text-text-secondary border-2 border-dashed border-[var(--input-border)] rounded-2xl bg-surface/30">
+          <MessageSquare size={48} className="mx-auto mb-3 opacity-20" />
+          <p className="font-medium text-text-primary">Nenhum bot configurado.</p>
+          <p className="text-sm mt-2">Conecte um WhatsApp e clique em "Novo Bot".</p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           {tenants.map((tenant) => (
-            <div key={tenant.id} className="bg-surface border border-border rounded-2xl p-6 shadow-sm hover:shadow-md transition-all group relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-1 h-full bg-saas-blue opacity-0 group-hover:opacity-100 transition-opacity"></div>
-              
-              <div className="flex justify-between items-start mb-6 pb-4 border-b border-border">
+            <div key={tenant.id} className="bg-surface border border-[var(--input-border)] rounded-2xl p-6 shadow-sm hover:shadow-md transition-all group relative overflow-hidden">
+              <div className="absolute top-0 left-0 w-1 h-full bg-[var(--saas-primary)] opacity-0 group-hover:opacity-100 transition-opacity"></div>
+
+              <div className="flex justify-between items-start mb-6 pb-4 border-b border-[var(--input-border)]">
                 <div>
-                    <h3 className="font-bold text-lg text-text-primary flex items-center gap-2">
-                        {tenant.name}
-                        {tenant.internalName && <span className="text-xs font-normal px-2 py-0.5 bg-page border border-border rounded-full text-text-secondary">{tenant.internalName}</span>}
-                    </h3>
-                    <p className="text-xs mt-1 uppercase tracking-wider font-bold text-saas-blue flex items-center gap-1">
-                        <Check size={12} /> {tenant.companyName}
-                    </p>
+                  <h3 className="font-bold text-lg text-text-primary flex items-center gap-2">
+                    {tenant.name}
+                    {tenant.internalName && (
+                      <span className="text-[10px] px-2 py-0.5 bg-page border border-[var(--input-border)] rounded-full text-text-secondary uppercase">
+                        {tenant.internalName}
+                      </span>
+                    )}
+                  </h3>
+                  <p className="text-xs mt-1 uppercase tracking-wider font-bold text-[var(--saas-primary)] flex items-center gap-1">
+                    <Check size={12} /> {tenant.companyName}
+                  </p>
                 </div>
-                <div className="flex gap-1 opacity-100 lg:opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onClick={() => openEditModal(tenant)} className="p-2 hover:bg-page text-text-secondary hover:text-saas-blue rounded-lg transition-colors"><Edit size={18}/></button>
-                  <button onClick={() => handleDelete(tenant.id)} className="p-2 hover:bg-page text-text-secondary hover:text-red-500 rounded-lg transition-colors"><Trash size={18}/></button>
+                <div className="flex gap-1">
+                  <button onClick={() => openEditModal(tenant)} className="p-2 hover:bg-page text-text-secondary hover:text-[var(--saas-primary)] rounded-lg transition-colors">
+                    <Edit size={18} />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(tenant.id)}
+                    disabled={actionLoading === tenant.id + 'delete'}
+                    className="p-2 hover:bg-page text-text-secondary hover:text-red-500 rounded-lg transition-colors disabled:opacity-30"
+                  >
+                    {actionLoading === tenant.id + 'delete' ? <Loader className="animate-spin" size={18} /> : <Trash size={18} />}
+                  </button>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Dados do Whats */}
+                {/* WhatsApp Status */}
                 <div className="space-y-3">
-                    <h4 className="text-xs font-bold uppercase text-green-600 flex items-center gap-1.5 mb-2"><Smartphone size={14}/> Conexão WhatsApp</h4>
-                    {tenant.whatsappSession ? (
-                        <div className="bg-green-50 dark:bg-green-900/10 p-3 rounded-xl border border-green-100 dark:border-green-900/30">
-                            <p className="text-xs text-green-800 dark:text-green-400 font-bold flex items-center gap-2">
-                                <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                                Online • {tenant.whatsappSession.name || 'WhatsApp'}
-                            </p>
-                            <p className="text-[10px] font-mono mt-1 text-text-secondary truncate opacity-80" title={tenant.whatsappSession.phoneNumberId}>
-                                ID: {tenant.whatsappSession.phoneNumberId}
-                            </p>
-                        </div>
-                    ) : (
-                        <div className="bg-red-50 dark:bg-red-900/10 p-3 rounded-xl border border-red-100 dark:border-red-900/30 text-red-600 text-xs flex items-center gap-2">
-                            <AlertTriangle size={14}/> Sem número vinculado
-                        </div>
-                    )}
+                  <h4 className="text-[10px] font-bold uppercase text-green-600 flex items-center gap-1.5"><Smartphone size={14} /> Conexão</h4>
+                  {tenant.whatsappSession ? (
+                    <div className="bg-green-500/10 p-3 rounded-xl border border-green-500/20">
+                      <p className="text-xs text-green-600 font-bold flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                        {tenant.whatsappSession.name || 'WhatsApp'}
+                      </p>
+                      <p className="text-[10px] font-mono mt-1 text-text-secondary opacity-70">
+                        ID: {tenant.whatsappSession.phoneNumberId}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="bg-red-500/10 p-3 rounded-xl border border-red-500/20 text-red-600 text-xs flex items-center gap-2 italic">
+                      <AlertTriangle size={14} /> Sem número vinculado
+                    </div>
+                  )}
                 </div>
 
-                {/* Dados da IA */}
+                {/* AI Status */}
                 <div className="space-y-3">
-                    <h4 className="text-xs font-bold uppercase text-purple-600 flex items-center gap-1.5 mb-2"><BrainCircuit size={14}/> Agente IA</h4>
-                    <div className="bg-page p-3 rounded-xl border border-border">
-                        <div className="flex justify-between items-center">
-                            <span className="text-xs text-text-secondary">Nome do Agente</span>
-                            <span className="font-bold text-sm text-text-primary">{tenant.botName || 'Não definido'}</span>
-                        </div>
-                        <div className="mt-2 text-xs text-text-secondary truncate">
-                            API Key: {tenant.geminiApiKey ? '••••••••' + tenant.geminiApiKey.slice(-4) : 'Não configurada'}
-                        </div>
+                  <h4 className="text-[10px] font-bold uppercase text-purple-600 flex items-center gap-1.5"><BrainCircuit size={14} /> Agente IA</h4>
+                  <div className="bg-page p-3 rounded-xl border border-[var(--input-border)]">
+                    <div className="flex justify-between items-center">
+                      <span className="text-[10px] text-text-secondary uppercase">Nome</span>
+                      <span className="font-bold text-sm text-text-primary">{tenant.botName || 'MIA'}</span>
                     </div>
+                    <div className="mt-2 text-[10px] text-text-secondary truncate font-mono opacity-60">
+                      KEY: {tenant.geminiApiKey ? '••••' + tenant.geminiApiKey.slice(-4) : 'PENDENTE'}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -266,138 +288,122 @@ export const SettingsPage: React.FC = () => {
         </div>
       )}
 
-      {/* MODAL DE CRIAÇÃO/EDIÇÃO DO BOT */}
+      {/* MODAL CONFIGURAÇÃO */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-surface w-full max-w-2xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh] border border-border overflow-hidden">
-            
-            <div className="p-6 border-b border-border flex justify-between items-center bg-page/50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
+          <div className="bg-surface w-full max-w-2xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh] border border-[var(--input-border)] overflow-hidden">
+
+            <div className="p-6 border-b border-[var(--input-border)] flex justify-between items-center bg-page/50">
               <div className="flex items-center gap-3">
-                  <div className="p-2 bg-saas-blue/10 rounded-lg text-saas-blue">
-                      <Settings size={20} />
-                  </div>
-                  <h2 className="text-lg font-bold text-text-primary">
-                    {editingId ? 'Editar Bot' : 'Configurar Novo Bot'}
-                  </h2>
+                <div className="p-2 bg-[var(--saas-primary)]/10 rounded-lg text-[var(--saas-primary)]">
+                  <Settings size={20} />
+                </div>
+                <h2 className="text-lg font-bold text-text-primary">
+                  {editingId ? 'Editar Configurações' : 'Configurar Atendente'}
+                </h2>
               </div>
-              <button onClick={() => setIsModalOpen(false)} className="text-text-secondary hover:text-text-primary p-1 hover:bg-page rounded-full transition-colors">
-                <X size={20} />
+              <button onClick={() => setIsModalOpen(false)} className="text-text-secondary hover:text-red-500 transition-colors">
+                <X size={24} />
               </button>
             </div>
 
             <form onSubmit={handleSave} className="p-6 overflow-y-auto space-y-6">
-                
-                {/* SELEÇÃO DE NÚMERO */}
-                <div className="bg-page/50 p-5 rounded-xl border border-border">
-                    <label className="text-sm font-bold text-text-primary mb-2 flex items-center gap-2">
-                        <LinkIcon size={16} className="text-saas-blue" /> Vincular Número de WhatsApp
-                    </label>
-                    
-                    <div className="relative">
-                        <select 
-                            required
-                            className="w-full p-3 rounded-lg border border-border bg-input text-text-primary outline-none focus:ring-2 focus:ring-saas-blue/50 appearance-none cursor-pointer transition-all"
-                            value={formData.whatsappSessionId}
-                            onChange={e => setFormData({...formData, whatsappSessionId: e.target.value})}
-                        >
-                            <option value="">-- Selecione um número conectado --</option>
-                            
-                            {editingId && tenants.find(t => t.id === editingId)?.whatsappSession && (
-                                 <option value={tenants.find(t => t.id === editingId)?.whatsappSession!.id}>
-                                    (Atual) {tenants.find(t => t.id === editingId)?.whatsappSession!.name} - {tenants.find(t => t.id === editingId)?.whatsappSession!.phoneNumberId}
-                                 </option>
-                            )}
 
-                            {availableSessions.map(session => (
-                                <option key={session.id} value={session.id}>
-                                    {session.name || 'WhatsApp'} ({session.phoneNumberId}) - Disponível
-                                </option>
-                            ))}
-                        </select>
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-text-secondary">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                        </div>
-                    </div>
+              {/* SELEÇÃO DE NÚMERO */}
+              <div className="bg-page/50 p-5 rounded-xl border border-[var(--input-border)]">
+                <label className="input-label flex items-center gap-2 text-text-primary">
+                  <LinkIcon size={14} className="text-[var(--saas-primary)]" /> Número de WhatsApp
+                </label>
+                <select
+                  required
+                  className="input-field cursor-pointer"
+                  value={formData.whatsappSessionId}
+                  onChange={e => setFormData({ ...formData, whatsappSessionId: e.target.value })}
+                >
+                  <option value="">-- Vincule um número disponível --</option>
 
-                    <p className="text-xs text-text-secondary mt-2 flex items-center gap-1">
-                        <InfoIcon size={12}/> Não encontrou seu número? Clique em "Conectar WhatsApp" na tela anterior primeiro.
-                    </p>
+                  {/* Caso esteja editando, mostra o número atual já vinculado */}
+                  {editingId && tenants.find(t => t.id === editingId)?.whatsappSession && (
+                    <option value={tenants.find(t => t.id === editingId)?.whatsappSession!.id}>
+                      {` (Atual) ${tenants.find(t => t.id === editingId)?.whatsappSession!.name || 'WhatsApp'} - ID: ${tenants.find(t => t.id === editingId)?.whatsappSession!.phoneNumberId}`}
+                    </option>
+                  )}
+
+                  {/* Lista os números que ainda não foram usados em nenhum Bot */}
+                  {availableSessions.map(session => (
+                    <option key={session.id} value={session.id}>
+                      {`${session.name || 'WhatsApp'} - ID: ${session.phoneNumberId}`}
+                    </option>
+                  ))}
+                </select>
+
+                <p className="text-[10px] text-text-secondary mt-2 flex items-center gap-1 italic">
+                  <Info size={12} className="text-[var(--saas-primary)]" />
+                  Certifique-se de selecionar o ID correto do número configurado na Meta.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="input-label">Nome de Exibição</label>
+                  <input type="text" className="input-field" required placeholder="Ex: Suporte VIP"
+                    value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} />
                 </div>
+                <div>
+                  <label className="input-label">Identificador Interno</label>
+                  <input type="text" className="input-field" placeholder="Ex: Bot Campanha X"
+                    value={formData.internalName} onChange={e => setFormData({ ...formData, internalName: e.target.value })} />
+                </div>
+              </div>
+
+              <div>
+                <label className="input-label">Nome da Empresa</label>
+                <input type="text" className="input-field" placeholder="Nome que a IA usará"
+                  value={formData.companyName} onChange={e => setFormData({ ...formData, companyName: e.target.value })} />
+              </div>
+
+              <div className="space-y-4 pt-4 border-t border-[var(--input-border)]">
+                <h3 className="text-sm font-bold text-purple-600 flex items-center gap-2">
+                  <BrainCircuit size={18} /> Inteligência Artificial
+                </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label className="block text-xs font-bold text-text-secondary mb-1.5 uppercase tracking-wide">Nome Público (Perfil)</label>
-                        <input type="text" className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-text-primary focus:ring-2 focus:ring-saas-blue/50 outline-none transition-all" required placeholder="Ex: Atendimento Loja"
-                            value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
-                    </div>
-                    <div>
-                        <label className="block text-xs font-bold text-text-secondary mb-1.5 uppercase tracking-wide">Nome Interno (Gestão)</label>
-                        <input type="text" className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-text-primary focus:ring-2 focus:ring-saas-blue/50 outline-none transition-all" placeholder="Ex: Bot Promoção"
-                            value={formData.internalName} onChange={e => setFormData({...formData, internalName: e.target.value})} />
-                    </div>
+                  <div>
+                    <label className="input-label">Nome do Robô</label>
+                    <input type="text" className="input-field" placeholder="Ex: Bia"
+                      value={formData.botName} onChange={e => setFormData({ ...formData, botName: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="input-label">Gemini API Key</label>
+                    <input type="password" className="input-field font-mono" placeholder="AIza..."
+                      value={formData.geminiApiKey} onChange={e => setFormData({ ...formData, geminiApiKey: e.target.value })} />
+                  </div>
                 </div>
 
                 <div>
-                    <label className="block text-xs font-bold text-text-secondary mb-1.5 uppercase tracking-wide">Nome da Empresa (Para o Prompt)</label>
-                    <input type="text" className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-text-primary focus:ring-2 focus:ring-saas-blue/50 outline-none transition-all" placeholder="Ex: Minha Loja Ltda"
-                        value={formData.companyName} onChange={e => setFormData({...formData, companyName: e.target.value})} />
+                  <label className="input-label">Prompt de Sistema (Personalidade)</label>
+                  <textarea rows={5} className="input-field font-mono text-xs"
+                    placeholder="Defina como o bot deve se comportar..."
+                    value={formData.geminiPromptTemplate} onChange={e => setFormData({ ...formData, geminiPromptTemplate: e.target.value })} />
+                  <div className="flex gap-2 mt-2">
+                    <span className="text-[9px] bg-page border px-1.5 py-0.5 rounded text-text-secondary font-mono">{`\${botName}`}</span>
+                    <span className="text-[9px] bg-page border px-1.5 py-0.5 rounded text-text-secondary font-mono">{`\${companyName}`}</span>
+                  </div>
                 </div>
-
-                <hr className="border-border"/>
-
-                <div className="space-y-4">
-                    <h3 className="text-sm font-bold text-purple-600 uppercase tracking-wide flex items-center gap-2"><BrainCircuit size={16}/> Cérebro do Bot (Gemini)</h3>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-xs font-bold text-text-secondary mb-1.5 uppercase tracking-wide">Nome do Assistente</label>
-                            <input type="text" className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-text-primary focus:ring-2 focus:ring-saas-blue/50 outline-none transition-all" placeholder="Ex: Bia"
-                                value={formData.botName} onChange={e => setFormData({...formData, botName: e.target.value})} />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-bold text-text-secondary mb-1.5 uppercase tracking-wide">API Key (Google AI Studio)</label>
-                            <input type="password" className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-text-primary focus:ring-2 focus:ring-saas-blue/50 outline-none transition-all font-mono text-sm" placeholder="AIza..."
-                                value={formData.geminiApiKey} onChange={e => setFormData({...formData, geminiApiKey: e.target.value})} />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-xs font-bold text-text-secondary mb-1.5 uppercase tracking-wide">Personalidade (Prompt do Sistema)</label>
-                        <textarea rows={5} className="w-full rounded-lg border border-border bg-input px-3 py-2.5 text-text-primary focus:ring-2 focus:ring-saas-blue/50 outline-none transition-all font-mono text-sm resize-y"
-                            placeholder="Você é um assistente útil e educado..."
-                            value={formData.geminiPromptTemplate} onChange={e => setFormData({...formData, geminiPromptTemplate: e.target.value})} />
-                        <p className="text-[10px] text-text-secondary mt-1.5 bg-page p-2 rounded border border-border inline-block">
-                            Variáveis disponíveis: <code className="bg-surface px-1 rounded border border-border text-saas-blue">{'${botName}'}</code>, <code className="bg-surface px-1 rounded border border-border text-saas-blue">{'${companyName}'}</code>, <code className="bg-surface px-1 rounded border border-border text-saas-blue">{'${productData}'}</code>
-                        </p>
-                    </div>
-                </div>
-
+              </div>
             </form>
 
-            <div className="p-5 border-t border-border flex justify-end gap-3 bg-page/30">
-                <button 
-                    onClick={() => setIsModalOpen(false)} 
-                    className="px-5 py-2.5 rounded-xl text-text-secondary hover:bg-page transition-colors font-medium text-sm"
-                >
-                    Cancelar
-                </button>
-                <button 
-                    onClick={handleSave} 
-                    disabled={isSaving}
-                    className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-saas-blue text-white hover:bg-saas-blue/90 transition-all shadow-lg shadow-saas-blue/20 font-medium text-sm active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
-                >
-                    {isSaving ? 'Salvando...' : <><Save size={18}/> Salvar Bot</>}
-                </button>
+            <div className="p-5 border-t border-[var(--input-border)] flex justify-end gap-3 bg-page/30">
+              <button onClick={() => setIsModalOpen(false)} className="btn-secondary">
+                Cancelar
+              </button>
+              <button onClick={handleSave} disabled={isSaving} className="btn-primary min-w-[140px]">
+                {isSaving ? <Loader className="animate-spin" size={18} /> : <><Save size={18} /> Salvar Bot</>}
+              </button>
             </div>
-
           </div>
         </div>
       )}
     </div>
   );
 };
-
-// Pequeno Helper para o ícone de info que usei no texto
-const InfoIcon = ({size}: {size:number}) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
-)

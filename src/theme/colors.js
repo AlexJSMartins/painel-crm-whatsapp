@@ -1,6 +1,6 @@
 // src/theme/colors.js
 
-export const AppColors = {
+export default  AppColors = {
   // Cores Gerais
   saasPrimary: '#1E88E5',
   saasSecondary: '#FFA000',
