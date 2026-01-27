@@ -16,12 +16,14 @@ const ContactsPage = lazy(() => import("./pages/ContactsPage.tsx").then(module =
 const ProfilePage = lazy(() => import("./pages/Profile.tsx").then(module => ({ default: module.ProfilePage })));
 const ChangePasswordPage = lazy(() => import("./pages/ChangePasswordPage.tsx").then(module => ({ default: module.ChangePasswordPage })));
 const TemplatesPage = lazy(() => import("./pages/TemplatesPage.tsx").then(module => ({ default: module.TemplatesPage })));
+const BulkMessagePage = lazy(() => import("./pages/BulkMessagePage.tsx").then(module => ({ default: module.BulkMessagePage })));
 // Páginas leves podem ser importadas normal
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { RegisterPage } from "./pages/RegisterPage.tsx";
 import PrivacyPolicyPage from "./components/PrivacyPolicy.tsx";
 import { LandingPage } from "./pages/LandingPage.tsx";
 import { PublicOnlyRoute } from "./auth/PublicOnlyRoute.tsx";
+
 
 
 
@@ -66,6 +68,7 @@ function App() {
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/change-password" element={<ChangePasswordPage />} />
               <Route path="/templates" element={<TemplatesPage />} />
+              <Route path="/bulk-message" element={<BulkMessagePage />} />
             </Route>
           </Route>
 

@@ -1,3 +1,4 @@
+// src/components/Layout.tsx
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
@@ -17,7 +18,8 @@ import {
   LogOut,
   User,
   ChevronDown,
-  FolderLock
+  FolderLock,
+  Send
 } from 'lucide-react';
 
 /**
@@ -183,6 +185,7 @@ export const Layout: React.FC = () => {
           <NavLink to="/dashboard" icon={LayoutDashboard} label="Dashboard" onClick={() => setIsSidebarOpen(false)} />
           <NavLink to="/chat" icon={MessageSquare} label="Conversas" onClick={() => setIsSidebarOpen(false)} />
           <NavLink to="/contacts" icon={Users} label="Contatos" onClick={() => setIsSidebarOpen(false)} />
+          <NavLink to="/bulk-message" icon={Send} label="Disparos em Massa" onClick={() => setIsSidebarOpen(false)} />
           
           <p className="px-3 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-6">Gestão</p>
           
