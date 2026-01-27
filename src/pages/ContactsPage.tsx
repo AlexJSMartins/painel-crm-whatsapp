@@ -1,7 +1,6 @@
-// src/pages/ContactsPage.tsx
 import React, { useState, useEffect } from 'react';
 import {
-  Edit, Trash, Plus, X, Save, Users, Search, Filter, MessageCircle, AlertCircle
+  Edit, Trash, Plus, X, Save, Users, Search, Filter, MessageCircle, AlertCircle, Building2
 } from 'lucide-react';
 import { ProfilePicture } from '../components/ProfilePicture';
 import { useNavigate } from 'react-router-dom';
@@ -20,25 +19,73 @@ interface Contact {
   lastMessageAt: string;
 }
 
+// 
+
+// Interface for Tenant (Add this)
+interface Tenant {
+  id: string;
+  name: string;
+}
+
 export const ContactsPage: React.FC = () => {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
+  // New State for Tenant
+  const [tenant, setTenant] = useState<Tenant[]>([]);
+
   // Estado do Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  // Formulário
+  // Formulário (Updated with tenantId)
   const [formData, setFormData] = useState({
     name: '',
     waId: '',
     tags: '', // String separada por vírgula
+    tenantId: '', // <--- New field
   });
 
   const navigate = useNavigate();
 
   // --- AÇÕES DE API ---
+
+  // New function to fetch tenant
+  const fetchTenant = async () => {
+    const token = localStorage.getItem('crm_token');
+    if (!token) return;
+
+    try {
+      // CORREÇÃO 1: A URL correta é '/tenant' (baseado no seu SettingsPage) e não '/tenants'
+      // Se o seu backend usa '/bot-actions/payment-status' para pegar o tenant do usuário, use aquela.
+      // Mas seguindo o seu exemplo, vamos usar '/tenant':
+      const response = await fetch(`${API_URL}/tenant`, { 
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        
+        // Garante que seja um array
+        const tenantsList = Array.isArray(data) ? data : [data]; 
+        setTenant(tenantsList);
+
+        // MELHORIA DE UX: Se só tiver 1 tenant, seleciona automaticamente
+        if (tenantsList.length === 1) {
+            setFormData(prev => ({ ...prev, tenantId: tenantsList[0].id }));
+        }
+      } else {
+        console.error("Erro ao buscar tenants: ", response.status);
+      }
+    } catch (error) {
+      console.error("Erro de conexão ao buscar tenants:", error);
+    }
+  };
 
   const fetchContacts = async () => {
     setIsLoading(true);
@@ -108,17 +155,11 @@ export const ContactsPage: React.FC = () => {
     const token = localStorage.getItem('crm_token');
     
     try {
-      // Converte tags string para array se necessário, ou deixa o backend tratar
-      // Assumindo que o backend espera { name, waId, tags: string[] } ou trata string
-      // Vamos enviar as tags como string no endpoint que criamos ou array
-      // Simplificação: enviando dados básicos
-      
       const payload = {
         name: formData.name,
         waId: formData.waId,
-        // Tags geralmente são salvas em outra rota ou tratadas aqui. 
-        // Se seu backend aceitar tags na criação/edição:
-        tags: formData.tags.split(',').map(t => t.trim()).filter(Boolean)
+        tags: formData.tags.split(',').map(t => t.trim()).filter(Boolean),
+        tenantId: formData.tenantId // <--- Include tenantId in payload
       };
 
       const url = editingId ? `${API_URL}/contact/${editingId}` : `${API_URL}/contact`;
@@ -167,6 +208,7 @@ export const ContactsPage: React.FC = () => {
       name: contact.name || '',
       waId: contact.waId,
       tags: contact.tags.join(', '),
+      tenantId: contact.tenantId || '', // Set tenantId for editing
     });
     setIsModalOpen(true);
   };
@@ -176,6 +218,7 @@ export const ContactsPage: React.FC = () => {
       name: '',
       waId: '',
       tags: '',
+      tenantId: '',
     });
   };
 
@@ -186,6 +229,7 @@ export const ContactsPage: React.FC = () => {
 
   useEffect(() => {
     fetchContacts();
+    fetchTenant(); // Carrega os tenants ao montar o componente
   }, []);
 
   return (
@@ -338,6 +382,34 @@ export const ContactsPage: React.FC = () => {
 
             <form onSubmit={handleSave} className="p-6 space-y-5">
 
+              {/* --- DROPDOWN DE TENANT --- */}
+              <div>
+                <label className="block text-sm font-medium mb-1.5 text-text-secondary">
+                  Empresa (Tenant) <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <select
+                    required
+                    disabled={!!editingId} // Disable if editing (optional choice)
+                    className="w-full rounded-xl border border-border bg-input px-4 py-2.5 text-text-primary focus:ring-2 focus:ring-saas-blue/50 outline-none transition-all appearance-none cursor-pointer disabled:opacity-60"
+                    value={formData.tenantId}
+                    onChange={e => setFormData({ ...formData, tenantId: e.target.value })}
+                  >
+                    <option value="" disabled>Selecione uma empresa...</option>
+                    {tenant.map((tenant) => (
+                      <option key={tenant.id} value={tenant.id}>
+                        {tenant.name}
+                      </option>
+                    ))}
+                  </select>
+                  {/* Decorative Icon */}
+                  <div className="absolute right-4 top-1/2 -translate-y-1/2 text-text-secondary pointer-events-none">
+                    <Building2 size={16} />
+                  </div>
+                </div>
+              </div>
+              {/* --------------------------- */}
+
               <div>
                 <label className="block text-sm font-medium mb-1.5 text-text-secondary">Nome Completo</label>
                 <input
@@ -361,10 +433,10 @@ export const ContactsPage: React.FC = () => {
                   disabled={!!editingId}
                 />
                 {editingId && (
-                    <div className="flex items-center gap-1.5 mt-2 text-xs text-amber-500 bg-amber-50 dark:bg-amber-900/20 px-2 py-1.5 rounded-lg border border-amber-100 dark:border-amber-900/30">
-                        <AlertCircle size={12} />
-                        O número não pode ser alterado após a criação.
-                    </div>
+                  <div className="flex items-center gap-1.5 mt-2 text-xs text-amber-500 bg-amber-50 dark:bg-amber-900/20 px-2 py-1.5 rounded-lg border border-amber-100 dark:border-amber-900/30">
+                    <AlertCircle size={12} />
+                    O número não pode ser alterado após a criação.
+                  </div>
                 )}
               </div>
 
@@ -390,7 +462,9 @@ export const ContactsPage: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-saas-blue text-white hover:bg-saas-blue/90 transition-all shadow-lg shadow-saas-blue/20 font-medium text-sm active:scale-95"
+                  // Disable submit if no tenant is selected (unless editing, where it might be pre-filled or handled differently)
+                  disabled={!formData.tenantId && !editingId}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-saas-blue text-white hover:bg-saas-blue/90 transition-all shadow-lg shadow-saas-blue/20 font-medium text-sm active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Save size={18} />
                   Salvar
@@ -401,7 +475,6 @@ export const ContactsPage: React.FC = () => {
           </div>
         </div>
       )}
-
     </div>
   );
 };
