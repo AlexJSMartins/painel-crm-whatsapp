@@ -1,57 +1,108 @@
-
-import {Route, Routes } from "react-router-dom";
-import { Suspense, lazy,} from "react"; // 1. Importar Lazy e Suspense
+import { Route, Routes } from "react-router-dom";
+import { Suspense, lazy } from "react"; // 1. Importar Lazy e Suspense
 import { AuthProvider } from "./auth/AuthContext.tsx";
 import { PrivateRoute } from "./auth/PrivateRoute.tsx";
 
 // 2. Importações Dinâmicas (Lazy Loading)
 // Isso faz seu site carregar MUITO mais rápido para quem visita a Landing Page
-const Layout = lazy(() => import("./components/Layout.tsx").then(module => ({ default: module.Layout }))); 
-const DashboardPage = lazy(() => import("./pages/DashboardPage.tsx").then(module => ({ default: module.DashboardPage })));
+const Layout = lazy(() =>
+  import("./components/Layout.tsx").then((module) => ({
+    default: module.Layout,
+  })),
+);
+const DashboardPage = lazy(() =>
+  import("./pages/DashboardPage.tsx").then((module) => ({
+    default: module.DashboardPage,
+  })),
+);
 const ChatPage = lazy(() => import("./pages/ChatPage.tsx"));
-const FunnelsPage = lazy(() => import("./pages/FunnelsPage.tsx").then(module => ({ default: module.FunnelsPage })));
-const ProductsPage = lazy(() => import("./pages/ProductsPage.tsx").then(module => ({ default: module.ProductsPage })));
-const SettingsPage = lazy(() => import("./pages/SettingsPage.tsx").then(module => ({ default: module.SettingsPage })));
-const ContactsPage = lazy(() => import("./pages/ContactsPage.tsx").then(module => ({ default: module.ContactsPage })));
-const ProfilePage = lazy(() => import("./pages/Profile.tsx").then(module => ({ default: module.ProfilePage })));
-const ChangePasswordPage = lazy(() => import("./pages/ChangePasswordPage.tsx").then(module => ({ default: module.ChangePasswordPage })));
-const TemplatesPage = lazy(() => import("./pages/TemplatesPage.tsx").then(module => ({ default: module.TemplatesPage })));
-const BulkMessagePage = lazy(() => import("./pages/BulkMessagePage.tsx").then(module => ({ default: module.BulkMessagePage })));
+const FunnelsPage = lazy(() =>
+  import("./pages/FunnelsPage.tsx").then((module) => ({
+    default: module.FunnelsPage,
+  })),
+);
+const ProductsPage = lazy(() =>
+  import("./pages/ProductsPage.tsx").then((module) => ({
+    default: module.ProductsPage,
+  })),
+);
+const SettingsPage = lazy(() =>
+  import("./pages/SettingsPage.tsx").then((module) => ({
+    default: module.SettingsPage,
+  })),
+);
+const ContactsPage = lazy(() =>
+  import("./pages/ContactsPage.tsx").then((module) => ({
+    default: module.ContactsPage,
+  })),
+);
+const ProfilePage = lazy(() =>
+  import("./pages/Profile.tsx").then((module) => ({
+    default: module.ProfilePage,
+  })),
+);
+const ChangePasswordPage = lazy(() =>
+  import("./pages/ChangePasswordPage.tsx").then((module) => ({
+    default: module.ChangePasswordPage,
+  })),
+);
+const TemplatesPage = lazy(() =>
+  import("./pages/TemplatesPage.tsx").then((module) => ({
+    default: module.TemplatesPage,
+  })),
+);
+const BulkMessagePage = lazy(() =>
+  import("./pages/BulkMessagePage.tsx").then((module) => ({
+    default: module.BulkMessagePage,
+  })),
+);
 // Páginas leves podem ser importadas normal
 import { LoginPage } from "./pages/LoginPage.tsx";
 import { RegisterPage } from "./pages/RegisterPage.tsx";
 import PrivacyPolicyPage from "./components/PrivacyPolicy.tsx";
 import { LandingPage } from "./pages/LandingPage.tsx";
 import { PublicOnlyRoute } from "./auth/PublicOnlyRoute.tsx";
-
-
-
+import { Toaster } from "./ui/toast.tsx";
 
 function App() {
   return (
     <AuthProvider>
       {/* Suspense mostra algo enquanto as páginas pesadas carregam */}
-      <Suspense fallback={<div className="flex h-screen items-center justify-center">Carregando...</div>}>
+      <Suspense
+        fallback={
+          <div className="flex h-screen items-center justify-center">
+            Carregando...
+          </div>
+        }
+      >
         <Routes>
-          
           {/* --- ROTAS PÚBLICAS (Mas se tiver logado, vai pro dashboard) --- */}
-          <Route path="/" element={
-            <PublicOnlyRoute>
-              <LandingPage />
-            </PublicOnlyRoute>
-          } />
-          
-          <Route path="/login" element={
-            <PublicOnlyRoute>
-              <LoginPage />
-            </PublicOnlyRoute>
-          } />
-          
-          <Route path="/register" element={
-            <PublicOnlyRoute>
-              <RegisterPage />
-            </PublicOnlyRoute>
-          } />
+          <Route
+            path="/"
+            element={
+              <PublicOnlyRoute>
+                <LandingPage />
+              </PublicOnlyRoute>
+            }
+          />
+
+          <Route
+            path="/login"
+            element={
+              <PublicOnlyRoute>
+                <LoginPage />
+              </PublicOnlyRoute>
+            }
+          />
+
+          <Route
+            path="/register"
+            element={
+              <PublicOnlyRoute>
+                <RegisterPage />
+              </PublicOnlyRoute>
+            }
+          />
 
           {/* Rota Pública que DEVE ser acessível mesmo logado */}
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
@@ -73,8 +124,14 @@ function App() {
           </Route>
 
           {/* Rota 404 */}
-          <Route path="*" element={<p className="p-8 text-center">404: Página não encontrada</p>} />
+          <Route
+            path="*"
+            element={
+              <p className="p-8 text-center">404: Página não encontrada</p>
+            }
+          />
         </Routes>
+        <Toaster />
       </Suspense>
     </AuthProvider>
   );
