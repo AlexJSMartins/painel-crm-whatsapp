@@ -13,6 +13,7 @@ export interface Message {
 }
 
 export interface Conversation {
+  tenantId: string;
   id: string;
   waId: string;
   name: string;

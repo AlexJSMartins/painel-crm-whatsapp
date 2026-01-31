@@ -1,13 +1,24 @@
 // src/pages/ChatPage.tsx
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { ContactList } from '../components/ContactList';
 import { ChatArea } from '../components/ChatArea';
 import { ContactInfoPanel } from '../components/ContactInfoPanel';
 import type { AppContact, Message } from '../types'; 
 import { socket } from '../socket';
+import { Filter, Inbox } from 'lucide-react'; // Ícones novos
 
 // Ajuste para produção se necessário
 const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
+
+// Interface auxiliar para o Filtro
+interface TenantOption {
+  id: string;
+  name: string;
+  whatsappSession?: {
+    phoneNumberId: string;
+    name?: string;
+  }
+}
 
 function formatLastMessagePreview(contact: any): string {
   if (!contact.lastUserMessage) {
@@ -22,7 +33,11 @@ function ChatPage() {
   const [loading, setLoading] = useState(true);
   const [isInfoPanelOpen, setIsInfoPanelOpen] = useState(false);
   const audioRef = useRef(new Audio('/notification.mp3'));
+  
+  // --- NOVOS ESTADOS PARA FILTRO ---
   const [tenantStatus, setTenantStatus] = useState<'ACTIVE' | 'TRIAL' | 'OVERDUE' | 'CANCELED' | 'BANNED'>('ACTIVE');
+  const [tenants, setTenants] = useState<TenantOption[]>([]); // Lista de bots para o filtro
+  const [filterTenantId, setFilterTenantId] = useState<string>('ALL'); // O filtro selecionado
 
   // --- FUNÇÃO HELPER PARA HEADERS (DRY) ---
   const getAuthHeaders = () => {
@@ -33,25 +48,37 @@ function ChatPage() {
     };
   };
 
-  // 2. BUSCAR STATUS REAL
-  const fetchTenantStatus = async () => {
+  // 1. BUSCAR STATUS + LISTA DE TENANTS (BOTS)
+  const fetchTenantData = async () => {
     try {
-      const response = await fetch(`${API_URL}/bot-actions/payment-status`, { // Ajuste a rota conforme onde criou no passo 1
+      // Busca status do plano
+      const statusRes = await fetch(`${API_URL}/bot-actions/payment-status`, { 
         method: 'GET',
-        headers: getAuthHeaders()
+        headers: getAuthHeaders() 
       });
-      if (response.ok) {
-        const data = await response.json();
+      if (statusRes.ok) {
+        const data = await statusRes.json();
         setTenantStatus(data.status);
       }
+
+      // Busca lista de Tenants (Bots) para o filtro
+      // Se você tiver múltiplos tenants, essa rota deve retornar um array
+      const tenantsRes = await fetch(`${API_URL}/tenant`, { // Ajuste se sua rota for diferente
+        headers: getAuthHeaders() 
+      });
+      
+      if (tenantsRes.ok) {
+        const data = await tenantsRes.json();
+        // Garante que seja array
+        const list = Array.isArray(data) ? data : [data];
+        setTenants(list);
+      }
     } catch (error) {
-      console.error('Erro ao buscar status do plano', error);
+      console.error('Erro ao buscar dados do tenant', error);
     }
   };
 
-  // -----------------------------------------------------------------------------------------
-  // 1. FETCH CONTACTS (COM JWT)
-  // -----------------------------------------------------------------------------------------
+  // 2. FETCH CONTACTS
   const fetchInitialContacts = async () => {
     try {
       const response = await fetch(`${API_URL}/contact`, {
@@ -61,7 +88,6 @@ function ChatPage() {
 
       if (response.status === 401) {
          console.error("Não autorizado. Token inválido.");
-         // Opcional: window.location.href = '/login';
          return;
       }
 
@@ -80,17 +106,14 @@ function ChatPage() {
             waId: contact.waId,
             name: contact.name || contact.waId,
             lastMessage: formatLastMessagePreview(contact),
-
             is24hWindowOpen: contact.is24hWindowOpen,
-            
             unread: contact._count?.messages || 0,
             _count: contact._count,
-
             lastMessageAt: contact.lastMessageAt ? new Date(contact.lastMessageAt) : new Date(),
             botStatus: contact.botStatus || 'ACTIVE',
             tags: contact.tags || [],
             profilePic: contact.profilePic || undefined, 
-
+            tenantId: contact.tenantId, // IMPORTANTE: O backend deve retornar isso
             messages: existing?.messages || [],
           };
         });
@@ -103,9 +126,6 @@ function ChatPage() {
     }
   };
 
-  // -----------------------------------------------------------------------------------------
-  // 2. FETCH HISTORY (COM JWT)
-  // -----------------------------------------------------------------------------------------
   const fetchContactHistory = async (contactId: string) => {
     try {
       const response = await fetch(`${API_URL}/contact/${contactId}`, {
@@ -117,9 +137,7 @@ function ChatPage() {
 
       const data = await response.json();
       
-      // TRATAMENTO ROBUSTO DOS DADOS
       let rawMessages = [];
-
       if (data && data.messages && Array.isArray(data.messages)) {
           rawMessages = data.messages;
       } else if (data && data.Messages && Array.isArray(data.Messages)) {
@@ -134,7 +152,6 @@ function ChatPage() {
         timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
       }));
 
-      // Atualiza o estado
       setConversations(prevConvs =>
         prevConvs.map(conv =>
           conv.id === contactId
@@ -149,7 +166,7 @@ function ChatPage() {
 
   useEffect(() => {
     fetchInitialContacts();
-    fetchTenantStatus();
+    fetchTenantData(); // Busca dados do filtro
 
     socket.connect();
 
@@ -198,33 +215,23 @@ function ChatPage() {
       await fetchInitialContacts();
     });
 
-   
-
     socket.on('contact.update', (updatedContact: any) => { 
       setConversations((prevConvs) =>
         prevConvs.map((conv) =>
           conv.id === updatedContact.id
-            
             ? { ...conv, ...updatedContact } 
             : conv,
         ),
       );
-
-      
     });
 
     return () => {
-      
       socket.off('message.new');
       socket.off('contact.update');
     };
   }, []);
 
-  // -----------------------------------------------------------------------------------------
-  // 3. HANDLE SELECT
-  // -----------------------------------------------------------------------------------------
   const handleContactSelect = async (contactId: string) => {
-    // 1. Atualização Otimista
     setConversations(prev => prev.map(c => 
         c.id === contactId 
             ? { ...c, unread: 0, _count: { messages: 0 } } 
@@ -235,12 +242,10 @@ function ChatPage() {
     setIsInfoPanelOpen(false);
 
     const currentContact = conversations.find(c => c.id === contactId);
-    
     if (currentContact && (!currentContact.messages || currentContact.messages.length === 0)) {
       await fetchContactHistory(contactId);
     }
 
-    // 2. Marca como lido no Backend
     try {
         await fetch(`${API_URL}/bot-actions/${contactId}/read`, { 
             method: "POST",
@@ -251,9 +256,6 @@ function ChatPage() {
     }
   };
 
-  // -----------------------------------------------------------------------------------------
-  // 4. DELETE CONTACT
-  // -----------------------------------------------------------------------------------------
   const handleDeleteContact = async (id: string) => {
     if (!window.confirm("Tem certeza que deseja excluir este contato?")) return;
 
@@ -270,7 +272,6 @@ function ChatPage() {
       }
 
       setConversations(prev => prev.filter(c => c.id !== id));
-
       if (selectedConvId === id) {
         setSelectedConvId(null);
       }
@@ -280,10 +281,17 @@ function ChatPage() {
     }
   };
 
+  // 3. LÓGICA DE FILTRAGEM (MEMOIZADA)
+  const filteredConversations = useMemo(() => {
+    if (filterTenantId === 'ALL') {
+      return conversations;
+    }
+    return conversations.filter(c => c.tenantId === filterTenantId);
+  }, [conversations, filterTenantId]);
+
   const selectedConversation = conversations.find(c => c.id === selectedConvId);
 
   if (loading) {
-    // Atualizado com bg-page e text-text-secondary
     return (
       <div className="flex h-full w-full justify-center items-center bg-page text-text-secondary">
         Carregando conversas...
@@ -292,13 +300,34 @@ function ChatPage() {
   }
 
   return (
-    // Container Principal: bg-page (cor de fundo correta para light/dark)
     <div className="flex h-full w-full overflow-hidden bg-page font-sans relative">
 
-      {/* Lista de Contatos (Sidebar Esquerda) */}
+      {/* Sidebar Esquerda (Lista) */}
       <div className={`${selectedConvId ? 'hidden md:flex' : 'flex w-full'} flex-col h-full border-r border-border bg-surface md:w-80 lg:w-96 transition-colors duration-200`}>
+        
+        {/* --- NOVO: HEADER DO FILTRO --- */}
+        <div className="p-3 border-b border-border bg-page/30">
+          <div className="relative">
+            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary w-4 h-4" />
+            <select 
+              value={filterTenantId}
+              onChange={(e) => setFilterTenantId(e.target.value)}
+              className="w-full pl-9 pr-4 py-2 bg-input border border-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-saas-blue appearance-none cursor-pointer"
+            >
+              <option value="ALL">Todas as Conversas</option>
+              {tenants.map(tenant => (
+                <option key={tenant.id} value={tenant.id}>
+                  {tenant.name} {tenant.whatsappSession?.phoneNumberId ? `(${tenant.whatsappSession.phoneNumberId})` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        {/* ----------------------------- */}
+
+        {/* LISTA DE CONTATOS (Passamos a lista filtrada) */}
         <ContactList
-          contacts={conversations}
+          contacts={filteredConversations} // <--- Aqui usamos a lista filtrada
           selectedContactId={selectedConvId}
           onContactSelect={handleContactSelect}
           onDeleteContact={handleDeleteContact}
@@ -316,14 +345,20 @@ function ChatPage() {
             contact={selectedConversation}
             messages={selectedConversation.messages || []}
             onInfoClick={() => setIsInfoPanelOpen(!isInfoPanelOpen)}
-            isInfoOpen={isInfoPanelOpen}
-            onBack={() => setSelectedConvId(null)} 
-            tenantStatus={tenantStatus}          />
+            isInfoOpen={isInfoPanelOpen} 
+            onBack={() => setSelectedConvId(null)}
+            tenantStatus={tenantStatus}
+          />
         ) : (
-          // Estado Vazio (Sem conversa selecionada)
-          <div className="hidden md:flex flex-1 flex-col items-center justify-center bg-page">
+          <div className="hidden md:flex flex-1 flex-col items-center justify-center bg-page text-text-secondary/50">
+            <div className="w-24 h-24 bg-surface rounded-full flex items-center justify-center mb-4 shadow-sm">
+                <Inbox size={48} strokeWidth={1} />
+            </div>
             <p className="text-lg font-medium text-text-secondary">
               Selecione uma conversa para começar
+            </p>
+            <p className="text-sm mt-1">
+              {filteredConversations.length} conversas listadas
             </p>
           </div>
         )}

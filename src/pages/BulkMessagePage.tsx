@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
     UploadCloud,
     Send,
@@ -14,6 +14,14 @@ import {
     Search,
     User,
     Type,
+    Paperclip,
+    ImageIcon,
+    FileIcon,
+    MessageSquare,
+    Plus,
+    LinkIcon,
+    Video,
+    
 
 } from 'lucide-react';
 import { toast } from '../ui/use-toast';
@@ -44,6 +52,15 @@ interface Contact {
     waId: string;
 }
 
+// Interface para Botão Customizado (Texto Livre)
+interface CustomButton {
+    type: 'QUICK_REPLY' | 'URL' | 'PHONE_NUMBER';
+    text: string;
+    url?: string;
+    phoneNumber?: string;
+}
+
+
 export const BulkMessagePage: React.FC = () => {
     // --- States Gerais ---
     const [lists, setLists] = useState<ContactList[]>([]);
@@ -55,11 +72,17 @@ export const BulkMessagePage: React.FC = () => {
     const [messageText, setMessageText] = useState('');
     const [selectedTemplateId, setSelectedTemplateId] = useState<string | undefined>(undefined);
 
-    // Armazena os valores digitados em cada variável: { "2": "50% OFF", "3": "Amanhã" }
-    const [variableValues, setVariableValues] = useState<Record<string, string>>({});
+    // States de Botões e Variáveis
 
-    // Armazena quais variáveis o template atual possui: [1, 2]
+    const [templateButtonVars, setTemplateButtonVars] = useState<Record<string, string>>({});
+    const [variableValues, setVariableValues] = useState<Record<string, string>>({});
     const [templateVars, setTemplateVars] = useState<number[]>([]);
+    const [customButtons, setCustomButtons] = useState<CustomButton[]>([]);
+
+    // NOVO: States para Mídia
+    const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [headerMediaType, setHeaderMediaType] = useState<'IMAGE' | 'VIDEO' | 'DOCUMENT' | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     // States Importação Excel
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -144,6 +167,8 @@ export const BulkMessagePage: React.FC = () => {
         }
     };
 
+
+
     // --- Função para buscar TODOS os contatos para o seletor ---
     const handleOpenManualPicker = async () => {
         setIsManualModalOpen(true);
@@ -170,6 +195,11 @@ export const BulkMessagePage: React.FC = () => {
             return bodyComponent?.text || "";
         }
         return "";
+    };
+
+    const extractButtonsFromTemplate = (template: Template) => {
+        const btnComp = template.components?.find((c: any) => c.type === 'BUTTONS');
+        return btnComp?.buttons || [];
     };
 
     const formatMessagePreview = (text: string) => {
@@ -260,9 +290,12 @@ export const BulkMessagePage: React.FC = () => {
 
         if (!templateId) {
             setSelectedTemplateId(undefined);
-            setMessageText("");
-            setTemplateVars([]);
-            setVariableValues({});
+            setMessageText("");// Limpa a mensagem
+            setTemplateVars([]);// Limpa as variáveis
+            setVariableValues({});// Limpa os valores
+            setHeaderMediaType(null);// Limpa o tipo de mídia
+            setSelectedFile(null);// Limpa o arquivo selecionado
+            setTemplateButtonVars({});// Limpa os botões dinâmicos
             return;
         }
 
@@ -281,12 +314,32 @@ export const BulkMessagePage: React.FC = () => {
                 setTemplateVars([]);
             }
 
-            // Inicializa valores vazios
-            setVariableValues({});
+            // DETECÇÃO DE MÍDIA NO HEADER
+            const header = template.components?.find((c: any) => c.type === 'HEADER');
+            setHeaderMediaType(header && ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(header.format) ? header.format : null);
 
-            // Seta o texto inicial
             setMessageText(rawText);
+            setVariableValues({});
+            setTemplateButtonVars({});
+            setSelectedFile(null);
         }
+    };
+
+    // --- Lógica de Botões Customizados (Texto Livre) ---
+    const addCustomButton = () => {
+        if (customButtons.length >= 3) return toast({ title: "Limite atingido", description: "Máximo 3 botões permitidos." });
+        // Força type QUICK_REPLY sempre
+        setCustomButtons([...customButtons, { type: 'QUICK_REPLY', text: '' }]);
+    };
+
+    const updateCustomButton = (index: number, field: keyof CustomButton, value: string) => {
+        const updated = [...customButtons];
+        (updated[index] as any)[field] = value;
+        setCustomButtons(updated);
+    };
+
+    const removeCustomButton = (index: number) => {
+        setCustomButtons(customButtons.filter((_, i) => i !== index));
     };
 
     const handleVariableChange = (varNum: number, value: string) => {
@@ -296,98 +349,68 @@ export const BulkMessagePage: React.FC = () => {
         }));
     };
 
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files[0]) {
+            setSelectedFile(e.target.files[0]);
+        }
+    };
+
     const handleImportSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!csvFile || !importName) {
-            toast({ title: "Erro", description: "Preencha todos os campos.", variant: "destructive" });
-            return;
-        }
+        if (!csvFile || !importName) return;
         setIsUploading(true);
         setUploadProgress(10);
         const reader = new FileReader();
         reader.onload = async (evt) => {
             try {
-                const bstr = evt.target?.result;
-                const wb = XLSX.read(bstr, { type: 'binary' });
-                const wsname = wb.SheetNames[0];
-                const ws = wb.Sheets[wsname];
-                const data = XLSX.utils.sheet_to_json(ws);
-                setUploadProgress(40);
+                const wb = XLSX.read(evt.target?.result, { type: 'binary' });
+                const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
                 const contacts = data.map((row: any) => {
-                    const normalizedRow: any = {};
-                    Object.keys(row).forEach(key => normalizedRow[key.toLowerCase().trim()] = row[key]);
-                    let phone = normalizedRow.phone || normalizedRow.telefone || normalizedRow.whatsapp || normalizedRow.celular || normalizedRow.numero;
+                    const norm: any = {};
+                    Object.keys(row).forEach(key => norm[key.toLowerCase().trim()] = row[key]);
+                    let phone = norm.phone || norm.telefone || norm.whatsapp || norm.celular || norm.numero;
                     if (phone) phone = String(phone).replace(/\D/g, '');
-                    return { waId: phone, name: normalizedRow.name || normalizedRow.nome || "Sem Nome" };
+                    return { waId: phone, name: norm.name || norm.nome || "Sem Nome" };
                 }).filter((c: any) => c.waId && c.waId.length >= 10);
-                if (contacts.length === 0) throw new Error("Nenhum contato válido encontrado.");
-                setUploadProgress(60);
                 await api.post('/contact/import', { contacts, listName: importName });
-                setUploadProgress(100);
-                toast({ title: "Sucesso!", description: `${contacts.length} contatos importados.` });
+                toast({ title: "Sucesso!", description: "Contatos importados." });
                 fetchInitialData();
                 setIsImportModalOpen(false);
-                setImportName('');
-                setCsvFile(null);
-            } catch (error: any) {
-                const errorMsg = error.response?.data?.message || error.message || "Falha ao processar.";
-                toast({ title: "Erro", description: errorMsg, variant: "destructive" });
+            } catch (error) {
+                toast({ title: "Erro", description: "Falha na importação.", variant: "destructive" });
             } finally {
                 setIsUploading(false);
-                setUploadProgress(0);
             }
         };
         reader.readAsBinaryString(csvFile);
     };
 
-   const handleSendCampaign = async () => {
-        // Validação inicial
-        if (!selectedList || !messageText) {
-            toast({ 
-                title: "Campos obrigatórios", 
-                description: "Selecione uma lista e verifique a mensagem.", 
-                variant: "destructive" // Vermelho
-            });
-            return;
-        }
+    const handleSendCampaign = async () => {
+        if (!selectedList || !messageText) return toast({ title: "Atenção", description: "Selecione a lista e a mensagem." });
+        if (headerMediaType && !selectedFile) return toast({ title: "Arquivo Ausente", description: `Anexe um arquivo de ${headerMediaType}.` });
 
-        setIsSending(true); // Trava o botão
-
+        setIsSending(true);
         try {
-            await api.post('/campaign/send', {
-                listName: selectedList,
-                message: messageText,
-                templateId: selectedTemplateId 
-            });
+            const formData = new FormData();
+            formData.append('listName', selectedList);
+            formData.append('message', messageText);
+            if (selectedTemplateId) {
+                formData.append('templateId', selectedTemplateId);
+                formData.append('variables', JSON.stringify({ body: variableValues, buttons: templateButtonVars }));
+            } else {
+                formData.append('customButtons', JSON.stringify(customButtons));
+            }
+            if (selectedFile) formData.append('file', selectedFile);
 
-            // ✅ FEEDBACK VERDE DE SUCESSO
-            toast({
-                title: "Sucesso! 🚀",
-                description: `Campanha enviada para a lista "${selectedList}".`,
-                className: "bg-green-600 text-white border-none" // Força a cor Verde
-            });
-
-            // --- RESET DO FORMULÁRIO ---
-            setMessageText('');
-            setSelectedList('');
-            setSelectedTemplateId(undefined);
-            setVariableValues({});
-            setTemplateVars([]);
-
-        } catch (error: any) {
-            console.error(error);
-            
-            // ❌ FEEDBACK VERMELHO DE ERRO
-            toast({
-                title: "Erro ao enviar",
-                description: error.response?.data?.message || "Ocorreu uma falha no disparo.",
-                variant: "destructive" // Padrão vermelho do componente
-            });
-
-        } finally {
-            setIsSending(false); // Destrava o botão
-        }
+            await api.post('/campaign/send', formData);
+            toast({ title: "Disparo Iniciado!", className: "bg-green-600 text-white" });
+            setMessageText(''); setSelectedList(''); setSelectedTemplateId(undefined); setSelectedFile(null);
+        } catch (e) { toast({ title: "Falha no disparo.", variant: "destructive" }); } finally { setIsSending(false); }
     };
+
+
+    const currentTemplate = templates.find(t => t.id === selectedTemplateId);
+    const templateButtons = currentTemplate ? extractButtonsFromTemplate(currentTemplate) : [];
 
     return (
         <div className="p-6 max-w-7xl mx-auto space-y-8 pb-20">
@@ -409,7 +432,6 @@ export const BulkMessagePage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-
                 {/* ESQUERDA: Configuração */}
                 <div className="lg:col-span-2 space-y-6">
                     <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm relative overflow-hidden">
@@ -420,7 +442,6 @@ export const BulkMessagePage: React.FC = () => {
                         </h3>
 
                         <div className="space-y-6">
-
                             {/* 1. Selecionar Lista */}
                             <div>
                                 <label className="input-label">1. Para quem vamos enviar? (Lista)</label>
@@ -441,170 +462,231 @@ export const BulkMessagePage: React.FC = () => {
                             {/* 2. Selecionar Template */}
                             <div>
                                 <label className="input-label">2. Usar um modelo pronto? (Opcional)</label>
-                                <div className="relative group">
-                                    <select className="input-field appearance-none cursor-pointer" onChange={handleTemplateSelect}>
-                                        <option value="">Não, vou escrever texto livre...</option>
-                                        {templates.map(t => (
-                                            <option key={t.id} value={t.id} disabled={t.status !== 'APPROVED'} className={t.status !== 'APPROVED' ? 'text-gray-400' : ''}>
-                                                {getTemplateLabel(t)}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <FileText size={18} className="absolute right-3 top-3 text-text-secondary pointer-events-none" />
+                                <div className="relative"><select className="input-field appearance-none" onChange={handleTemplateSelect} value={selectedTemplateId || ''}>
+                                    <option value="">Não, vou escrever texto livre...</option>
+                                    {templates.map(t => (
+                                        <option key={t.id} value={t.id} disabled={t.status !== 'APPROVED'} className={t.status !== 'APPROVED' ? 'text-gray-400' : ''}>
+                                            {getTemplateLabel(t)}
+                                        </option>
+
+                                    ))}
+
+                                </select><FileText size={18} className="absolute right-3 top-3 text-text-secondary pointer-events-none" />
                                 </div>
                             </div>
 
-                            {/* 3. Área de Conteúdo (CONDICIONAL) */}
+                            {/* NOVO: SELETOR DE MÍDIA DINÂMICO */}
+                            {(headerMediaType || !selectedTemplateId) && (
+                                <div className="bg-saas-primary/5 border border-saas-primary/20 p-4 rounded-xl space-y-3 animate-in fade-in zoom-in-95 duration-300">
+                                    <label className="text-sm font-bold text-saas-primary flex items-center gap-2">
+                                        <Paperclip size={16} /> Anexar {headerMediaType === 'IMAGE' ? 'Imagem' : headerMediaType === 'VIDEO' ? 'Vídeo' : 'Mídia (Img/Video/Doc)'}
+                                    </label>
+
+                                    <div
+                                        onClick={() => fileInputRef.current?.click()}
+                                        className={`group relative border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center cursor-pointer transition-all ${selectedFile ? 'border-green-500 bg-green-50/10' : 'hover:border-saas-primary hover:bg-saas-primary/5'}`}
+                                    >
+                                        <input
+                                            type="file"
+                                            ref={fileInputRef}
+                                            onChange={handleFileChange}
+                                            className="hidden"
+                                            // Se for template, restringe. Se for livre, aceita tudo.
+                                            accept={headerMediaType === 'IMAGE' ? 'image/*' : headerMediaType === 'VIDEO' ? 'video/*' : 'image/*,video/*,.pdf,.doc,.docx'}
+                                        />
+
+                                        {selectedFile ? (
+                                            <>
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setSelectedFile(null);
+                                                        if (fileInputRef.current) fileInputRef.current.value = '';
+                                                    }}
+                                                    className="absolute top-2 right-2 p-1.5 bg-white border border-red-200 text-red-500 rounded-full hover:bg-red-50 shadow-sm z-10"
+                                                    title="Remover arquivo"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+
+                                                <CheckCircle2 size={32} className="text-green-500 mb-2" />
+                                                <p className="text-sm font-medium text-text-primary truncate w-full text-center">{selectedFile.name}</p>
+                                                <p className="text-[10px] text-text-secondary mt-1">Clique para trocar</p>
+                                            </>
+                                        ) : (
+                                            <>
+                                                {headerMediaType === 'VIDEO' ? <Video size={32} className="text-saas-primary/50 mb-2 group-hover:scale-110 transition-transform" /> : <ImageIcon size={32} className="text-saas-primary/50 mb-2 group-hover:scale-110 transition-transform" />}
+                                                <p className="text-sm font-medium text-text-secondary">Clique para carregar</p>
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* 3. Área de Conteúdo */}
                             <div>
                                 <label className="input-label">3. Conteúdo da Mensagem</label>
-
                                 {selectedTemplateId ? (
-                                    // --- MODO EDITOR DE VARIÁVEIS (Template Selecionado) ---
                                     <div className="space-y-4 bg-bg-page/50 p-4 rounded-xl border border-border">
                                         <div className="flex items-center gap-2 text-sm text-saas-primary font-bold mb-2">
-                                            <CheckCircle2 size={16} /> Template Selecionado
+                                            <CheckCircle2 size={16} /> Template Ativo
                                         </div>
-
-                                        {templateVars.length === 0 ? (
-                                            <p className="text-sm text-text-secondary italic">Este template não possui variáveis para editar. É só enviar!</p>
-                                        ) : (
-                                            <div className="grid gap-4">
+                                        <div className="grid gap-4">
+                                            <div className="bg-bg-page/50 p-4 rounded-xl border border-border space-y-4">
                                                 {templateVars.map(varNum => (
                                                     <div key={varNum}>
                                                         <label className="text-xs font-bold uppercase text-text-secondary mb-1 block">
                                                             Variável {`{{${varNum}}}`}
-                                                            {varNum === 1 && <span className="ml-2 text-saas-primary">(Nome do Cliente - Automático)</span>}
+                                                            {varNum === 1 && <span className="ml-2 text-saas-primary">(Nome Automático)</span>}
                                                         </label>
-
                                                         {varNum === 1 ? (
-                                                            // Input Bloqueado para Nome
                                                             <div className="relative">
-                                                                <input
-                                                                    type="text"
-                                                                    className="input-field bg-gray-100 dark:bg-gray-800 text-gray-500 cursor-not-allowed border-dashed"
-                                                                    value="Nome do Cliente (Preenchido automaticamente)"
-                                                                    disabled
-                                                                />
+                                                                <input type="text" className="input-field bg-gray-100 dark:bg-gray-800 text-gray-500 cursor-not-allowed border-dashed" value="Nome do Cliente (Automático)" disabled />
                                                                 <User size={16} className="absolute right-3 top-3 text-gray-400" />
                                                             </div>
                                                         ) : (
-                                                            // Input Livre para outras variáveis
                                                             <div className="relative">
-                                                                <input
-                                                                    type="text"
-                                                                    className="input-field border-saas-primary/30 focus:border-saas-primary bg-white dark:bg-input-bg"
-                                                                    placeholder={`Digite o conteúdo para {{${varNum}}}...`}
-                                                                    value={variableValues[String(varNum)] || ''}
-                                                                    onChange={(e) => handleVariableChange(varNum, e.target.value)}
-                                                                />
+                                                                <input type="text" className="input-field border-saas-primary/30 focus:border-saas-primary" placeholder="Digite o conteúdo..." value={variableValues[String(varNum)] || ''} onChange={(e) => handleVariableChange(varNum, e.target.value)} />
                                                                 <Type size={16} className="absolute right-3 top-3 text-saas-primary/50" />
                                                             </div>
                                                         )}
                                                     </div>
                                                 ))}
                                             </div>
-                                        )}
-
-                                        {/* Preview do texto bruto (Opcional, para debug visual do usuário) */}
-                                        <div className="mt-4 pt-4 border-t border-border/50">
-                                            <p className="text-[10px] uppercase text-text-secondary font-bold mb-1">Como o sistema vê a mensagem:</p>
-                                            <div className="text-xs text-text-secondary bg-bg-page p-2 rounded font-mono whitespace-pre-wrap opacity-70">
-                                                {messageText}
-                                            </div>
+                                            {templateButtons.length > 0 && (
+                                                <div className="bg-saas-primary/5 border border-saas-primary/20 p-4 rounded-xl space-y-3">
+                                                    <p className="text-xs font-bold text-saas-primary uppercase flex items-center gap-2"><Smartphone size={14} /> Links Dinâmicos</p>
+                                                    {templateButtons.map((btn: any, idx: number) => (
+                                                        <div key={idx} className="p-3 bg-white border border-border rounded-lg shadow-sm">
+                                                            <div className="flex justify-between items-center mb-2">
+                                                                <span className="text-[10px] font-bold px-2 py-0.5 bg-saas-primary/10 text-saas-primary rounded uppercase">{btn.type}</span>
+                                                                <span className="text-sm font-medium">{btn.text}</span>
+                                                            </div>
+                                                            {btn.type === 'URL' && btn.url?.includes('{{1}}') && (
+                                                                <div className="relative">
+                                                                    <LinkIcon size={14} className="absolute left-3 top-2.5 text-text-secondary" />
+                                                                    <input
+                                                                        type="text"
+                                                                        className="input-field text-sm pl-8"
+                                                                        placeholder="Final do link (ex: oferta-verao)"
+                                                                        onChange={(e) => setTemplateButtonVars(prev => ({ ...prev, [String(idx)]: e.target.value }))}
+                                                                    />
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 ) : (
-                                    // --- MODO TEXTO LIVRE (Sem Template) ---
-                                    <div className="relative">
-                                        <textarea
-                                            className="input-field min-h-[180px] resize-none p-4 leading-relaxed font-sans"
-                                            placeholder="Olá {{1}},&#10;&#10;Escreva sua mensagem aqui.&#10;Você pode usar emojis 🚀"
-                                            value={messageText}
-                                            onChange={(e) => setMessageText(e.target.value)}
-                                        />
-                                        <div className="absolute bottom-3 right-3 text-xs text-text-secondary bg-surface/50 p-1 rounded backdrop-blur-sm border border-border">
-                                            {messageText.length} caracteres
+                                    <div className="space-y-4">
+                                        <textarea className="input-field min-h-[150px] p-4" placeholder="Escreva sua mensagem aqui..." value={messageText} onChange={(e) => setMessageText(e.target.value)} />
+
+                                        {/* CRIAÇÃO DE BOTÕES PERSONALIZADOS (TEXTO LIVRE) */}
+                                        {/* CRIAÇÃO DE BOTÕES PERSONALIZADOS (TEXTO LIVRE) */}
+                                        <div className="bg-page p-4 rounded-xl border-2 border-dashed border-border">
+                                            <div className="flex justify-between items-center mb-4">
+                                                <p className="text-sm font-bold flex items-center gap-2 text-text-primary">
+                                                    <MessageSquare size={16} /> Botões de Resposta Rápida
+                                                </p>
+                                                <span className="text-[10px] text-text-secondary bg-surface border px-2 py-1 rounded-full">
+                                                    {customButtons.length}/3
+                                                </span>
+                                            </div>
+                                            
+                                            <div className="space-y-3">
+                                                {customButtons.map((btn, idx) => (
+                                                    <div key={idx} className="p-3 border border-border rounded-lg bg-surface animate-in slide-in-from-left-2 shadow-sm flex gap-2 items-center">
+                                                        
+                                                        {/* Ícone fixo indicando que é Resposta */}
+                                                        <div className="bg-saas-primary/10 p-2 rounded text-saas-primary">
+                                                            <MessageSquare size={16} />
+                                                        </div>
+
+                                                        <input 
+                                                            type="text" 
+                                                            className="input-field flex-1 text-sm h-9" 
+                                                            placeholder="Opção (ex: Sim, quero)" 
+                                                            maxLength={20} // Limite da Meta para botões
+                                                            value={btn.text} 
+                                                            onChange={(e) => updateCustomButton(idx, 'text', e.target.value)} 
+                                                        />
+
+                                                        <button 
+                                                            onClick={() => removeCustomButton(idx)} 
+                                                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-100"
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                    </div>
+                                                ))}
+
+                                                {customButtons.length < 3 && (
+                                                    <button 
+                                                        onClick={addCustomButton} 
+                                                        className="btn-secondary w-full py-3 border-dashed border-2 text-xs flex justify-center items-center gap-2 hover:bg-saas-primary/5 hover:border-saas-primary/30 transition-all"
+                                                    >
+                                                        <Plus size={16} /> Adicionar Opção
+                                                    </button>
+                                                )}
+                                                
+                                                {customButtons.length > 0 && (
+                                                    <p className="text-[10px] text-text-secondary text-center mt-2 italic">
+                                                        O cliente poderá clicar nestas opções para responder.
+                                                    </p>
+                                                )}
+                                            </div>
                                         </div>
-                                        <p className="text-xs text-text-secondary mt-2 flex gap-2 items-center">
-                                            <span className="bg-saas-primary/10 text-saas-primary px-1.5 py-0.5 rounded font-mono font-bold">{'{'}{'{'}1{'}'}{'}'}</span> substitui pelo Nome do Cliente
-                                        </p>
                                     </div>
                                 )}
                             </div>
                         </div>
 
-                        {/* Footer Botão */}
                         <div className="mt-8 pt-6 border-t border-border flex justify-end">
                             <button
                                 onClick={handleSendCampaign}
-                                className="btn-primary w-full md:w-auto text-base py-3 px-8 shadow-lg shadow-saas-primary/20 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-70 disabled:cursor-not-allowed"
-                                disabled={!selectedList || !messageText || isSending} // Desabilita se estiver enviando
+                                className="btn-primary w-full md:w-auto text-base py-3 px-8 shadow-lg transition-all"
+                                disabled={!selectedList || !messageText || isSending}
                             >
-                                {isSending ? (
-                                    <>
-                                        <Loader2 size={18} className="animate-spin mr-2" />
-                                        Enviando...
-                                    </>
-                                ) : (
-                                    <>
-                                        <Send size={18} className="mr-2" />
-                                        Confirmar e Disparar
-                                    </>
-                                )}
+                                {isSending ? <><Loader2 size={18} className="animate-spin mr-2" /> Enviando...</> : <><Send size={18} className="mr-2" /> Confirmar e Disparar</>}
                             </button>
                         </div>
                     </div>
                 </div>
 
-                {/* DIREITA: Preview Mobile (Sticky) */}
+                {/* DIREITA: Preview Mobile */}
                 <div className="lg:col-span-1">
                     <div className="sticky top-24">
                         <div className="flex items-center justify-between mb-4 px-2">
-                            <span className="text-xs font-bold uppercase text-text-secondary tracking-widest">Preview em Tempo Real</span>
+                            <span className="text-xs font-bold uppercase text-text-secondary tracking-widest">Previsão Real</span>
                             <Smartphone size={18} className="text-text-secondary" />
                         </div>
-
-                        {/* PHONE MOCKUP */}
-                        <div className="relative mx-auto border-gray-800 dark:border-gray-900 bg-gray-800 border-[12px] rounded-[2.5rem] h-[600px] w-[300px] shadow-2xl ring-1 ring-white/10">
-                            <div className="h-[32px] w-[3px] bg-gray-800 absolute -left-[15px] top-[72px] rounded-l-lg"></div>
-                            <div className="h-[46px] w-[3px] bg-gray-800 absolute -left-[15px] top-[124px] rounded-l-lg"></div>
-                            <div className="h-[64px] w-[3px] bg-gray-800 absolute -right-[15px] top-[142px] rounded-r-lg"></div>
-
-                            <div className="rounded-[2rem] overflow-hidden w-full h-full bg-[#e5ddd5] dark:bg-[#0b141a] relative flex flex-col">
-                                <div className="bg-[#075E54] dark:bg-[#1F2C34] p-3 flex items-center gap-3 text-white shadow-md z-10">
-                                    <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-xs border border-white/10">L</div>
-                                    <div className="flex flex-col">
-                                        <span className="text-sm font-bold leading-tight">Sua Empresa</span>
-                                        <span className="text-[10px] opacity-80">visto por último hoje às 10:00</span>
-                                    </div>
+                        <div className="relative mx-auto border-gray-900 bg-gray-900 border-[12px] rounded-[2.5rem] h-[600px] w-[300px] shadow-2xl overflow-hidden">
+                            <div className="w-full h-full bg-[#e5ddd5] dark:bg-[#0b141a] flex flex-col relative">
+                                <div className="bg-[#075E54] p-3 flex items-center gap-3 text-white">
+                                    <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-xs text-gray-600"><User size={16} /></div>
+                                    <div className="flex flex-col"><span className="text-sm font-bold">Sua Empresa</span><span className="text-[10px]">online</span></div>
                                 </div>
-
-                                <div className="flex-1 p-4 overflow-y-auto flex flex-col gap-3"
-                                    style={{ backgroundImage: 'url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png")', backgroundSize: '300px', backgroundBlendMode: 'overlay' }}>
-
-                                    <div className="self-center bg-[#e1f3fb] dark:bg-[#1F2C34] text-text-secondary text-[10px] font-bold px-2 py-1 rounded-lg shadow-sm uppercase mb-2 border border-black/5">Hoje</div>
-
-                                    {messageText ? (
-                                        <div className="self-end bg-[#E7FFDB] dark:bg-[#005C4B] p-2.5 rounded-lg rounded-tr-none shadow-sm max-w-[90%] text-[14px] text-black dark:text-gray-100 break-words whitespace-pre-wrap leading-snug animate-in fade-in slide-in-from-bottom-2 duration-300">
-                                            {/* Formatação Visual do Preview */}
-                                            <span dangerouslySetInnerHTML={{ __html: formatMessagePreview(messageText) }} />
-                                            <div className="text-[10px] text-right opacity-60 mt-1 flex justify-end gap-1 items-center">
-                                                10:42 <CheckCircle2 size={12} className="text-[#53bdeb]" />
+                                <div className="flex-1 p-4 overflow-y-auto flex flex-col gap-2" style={{ backgroundImage: 'url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png")', backgroundSize: '300px' }}>
+                                    {(messageText || selectedFile) && (
+                                        <div className="flex flex-col self-end max-w-[95%] animate-in fade-in slide-in-from-bottom-2">
+                                            <div className="bg-[#E7FFDB] dark:bg-[#056162] p-2 rounded-lg rounded-tr-none shadow-sm text-[13px] text-black">
+                                                {selectedFile && (
+                                                    <div className="mb-2 rounded overflow-hidden">
+                                                        {selectedFile.type.includes('image') ? <img src={URL.createObjectURL(selectedFile)} alt="P" className="w-full" /> : <div className="p-2 bg-black/5 flex gap-2"><FileIcon size={16} /><span className="text-[10px] truncate">{selectedFile.name}</span></div>}
+                                                    </div>
+                                                )}
+                                                <span dangerouslySetInnerHTML={{ __html: formatMessagePreview(messageText) }} />
+                                                <div className="text-[9px] text-right opacity-40 mt-1 flex justify-end gap-1">12:00 <CheckCircle2 size={10} className="text-[#53bdeb]" /></div>
                                             </div>
-                                        </div>
-                                    ) : (
-                                        <div className="flex flex-col items-center justify-center h-full opacity-60 gap-2">
-                                            <Smartphone size={32} className="text-gray-400" />
-                                            <p className="text-xs text-center bg-white/60 dark:bg-black/40 p-2 rounded-lg text-gray-600 dark:text-gray-300">
-                                                Selecione um template para ver o preview.
-                                            </p>
+                                            {(selectedTemplateId ? templateButtons : customButtons).map((btn: any, idx: number) => (
+                                                <div key={idx} className="mt-1 bg-white py-2 text-center rounded-lg text-[13px] text-[#00a884] font-bold shadow-sm border border-black/5 flex items-center justify-center gap-2">
+                                                    {btn.type === 'URL' ? <LinkIcon size={12} /> : <MessageSquare size={12} />} {btn.text || 'Botão'}
+                                                </div>
+                                            ))}
                                         </div>
                                     )}
-                                </div>
-
-                                <div className="bg-[#f0f2f5] dark:bg-[#1F2C34] p-2 flex items-center gap-2 pb-6">
-                                    <div className="w-full h-9 bg-white dark:bg-[#2A3942] rounded-full px-4 text-sm flex items-center text-gray-400 shadow-sm">Mensagem</div>
-                                    <div className="w-10 h-10 bg-[#00A884] rounded-full flex items-center justify-center text-white shadow-md"><Send size={18} /></div>
                                 </div>
                             </div>
                         </div>
@@ -675,6 +757,36 @@ export const BulkMessagePage: React.FC = () => {
                     </div>
                 </div>
             </div>
+
+            {/* MODAIS */}
+            {isManualModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                    <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-2xl flex flex-col max-h-[90vh]">
+                        <div className="flex items-center justify-between p-5 border-b border-border">
+                            <h3 className="font-bold flex items-center gap-2"><CheckSquare size={18} /> Selecionar Contatos</h3>
+                            <button onClick={() => setIsManualModalOpen(false)}><X size={20} /></button>
+                        </div>
+                        <div className="p-6 flex-1 overflow-y-auto">
+                            <div className="relative mb-4"><Search size={16} className="absolute left-3 top-3 text-text-secondary" /><input type="text" className="input-field pl-9" placeholder="Pesquisar por nome ou número..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} /></div>
+                            <table className="w-full text-sm">
+                                <thead className="text-xs uppercase text-text-secondary"><tr className="border-b border-border"><th className="pb-2 text-left"><input type="checkbox" className="rounded" onChange={toggleSelectAll} checked={filteredContacts.length > 0 && selectedContactIds.length === filteredContacts.length} /></th><th className="pb-2 text-left">Nome</th><th className="pb-2 text-left">WhatsApp</th></tr></thead>
+                                <tbody>
+                                    {filteredContacts.map(c => (
+                                        <tr key={c.id} className="border-b border-border last:border-0 cursor-pointer hover:bg-page/50" onClick={() => toggleSelectContact(c.id)}>
+                                            <td className="py-3"><input type="checkbox" className="rounded" checked={selectedContactIds.includes(c.id)} readOnly /></td>
+                                            <td className="py-3 font-medium">{c.name || 'Sem Nome'}</td><td className="py-3 text-text-secondary">{c.waId}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div className="p-5 border-t border-border flex justify-between items-center bg-page/30">
+                            <span className="text-sm font-bold text-saas-primary">{selectedContactIds.length} selecionados</span>
+                            <div className="flex gap-2"><input type="text" className="input-field py-1 text-sm w-48" placeholder="Nome da lista..." value={newListName} onChange={(e) => setNewListName(e.target.value)} /><button onClick={handleSaveManualList} className="btn-primary px-4 py-2" disabled={isSavingList || selectedContactIds.length === 0 || !newListName}>Salvar</button></div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* --- MODAL DE IMPORTAÇÃO (Fica igual, sem alterações lógicas, apenas o visual) --- */}
             {isImportModalOpen && (
