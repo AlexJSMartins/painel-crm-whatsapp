@@ -132,15 +132,7 @@ export const LoginPage: React.FC = () => {
           </form>
         </div>
 
-        {/* Footer */}
-        <div className="px-8 py-4 bg-page/50 border-t border-border text-center">
-          <p className="text-sm text-text-secondary">
-            Não tem uma conta?{' '}
-            <Link to="/register" className="font-bold text-saas-blue hover:underline transition-colors">
-              Criar conta grátis
-            </Link>
-          </p>
-        </div>
+       
       </div>
       
       <div className="text-center space-x-4 mt-8 flex items-center justify-center">

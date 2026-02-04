@@ -58,7 +58,7 @@ const BulkMessagePage = lazy(() =>
 );
 // Páginas leves podem ser importadas normal
 import { LoginPage } from "./pages/LoginPage.tsx";
-import { RegisterPage } from "./pages/RegisterPage.tsx";
+
 import PrivacyPolicyPage from "./components/PrivacyPolicy.tsx";
 import { LandingPage } from "./pages/LandingPage.tsx";
 import { PublicOnlyRoute } from "./auth/PublicOnlyRoute.tsx";
@@ -95,14 +95,7 @@ function App() {
             }
           />
 
-          <Route
-            path="/register"
-            element={
-              <PublicOnlyRoute>
-                <RegisterPage />
-              </PublicOnlyRoute>
-            }
-          />
+          
 
           {/* Rota Pública que DEVE ser acessível mesmo logado */}
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
