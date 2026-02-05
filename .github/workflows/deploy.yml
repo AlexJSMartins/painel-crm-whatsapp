@@ -15,8 +15,14 @@ jobs:
           username: ${{ secrets.USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
-            cd /home/superfacilita/painel-crm-whatsapp
-            git pull origin main
-            npm install
-            npm run build
+
+            # 1. FAZ O BACKUP DE SEGURANÇA
+            /home/superfacilita/backup.sh && \
+        
+            # 2. PROSSEGUE COM O DEPLOY
+            cd /home/superfacilita/painel-crm-whatsapp && \
+            git fetch --all && \
+            git reset --hard origin/main && \  # Força a VPS a aceitar o que vem do GitHub
+            npm install && \
+            npm run build && \
             # O Nginx já aponta para a pasta dist, então não precisa reiniciar o Nginx
