@@ -1,3 +1,4 @@
+// src/pages/LoginPage.tsx
 import React, { useState } from 'react';
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader, LogIn } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -134,6 +135,7 @@ export const LoginPage: React.FC = () => {
 
        
       </div>
+
       
       <div className="text-center space-x-4 mt-8 flex items-center justify-center">
         <Link 
