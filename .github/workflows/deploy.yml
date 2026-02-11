@@ -30,6 +30,8 @@ jobs:
             # Instala e gera o build
             npm install
             npm run build
+
+            sudo systemctl restart nginx
             
             # Log de sucesso
             echo "✅ Deploy do Frontend concluído com sucesso!"
