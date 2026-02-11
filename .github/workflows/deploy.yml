@@ -26,6 +26,7 @@ jobs:
             
             # Busca novidades e força a sincronização total
             git fetch --all
+            
             git reset --hard origin/main
             
             # Garante que todas as bibliotecas (novas ou velhas) estejam lá
