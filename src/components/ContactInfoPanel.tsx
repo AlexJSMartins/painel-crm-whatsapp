@@ -1,4 +1,3 @@
-// src/components/ContactInfoPanel.tsx
 import React, { useState } from 'react';
 import { X, Tag, Phone, Calendar, Plus, Trash2, Clock } from 'lucide-react';
 
@@ -74,11 +73,14 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onC
   };
 
   return (
-    // Container Principal: bg-surface (branco/escuro) + borda semântica
-    <div className="w-80 border-l border-border bg-surface flex flex-col h-full shadow-xl z-20 transition-colors duration-200">
+    // ALTERAÇÃO AQUI:
+    // Mobile: fixed inset-0 z-50 (Cobre a tela toda)
+    // Desktop (md): relative, w-80, removemos o mt-16 para ele se alinhar ao flex pai
+    <div className="fixed inset-0 z-100 mt-16 bg-surface flex flex-col h-full shadow-xl transition-all duration-200 
+                    md:relative md:inset-auto md:z-auto md:w-80 md:border-l md:border-border">
       
       {/* Header */}
-      <div className="p-4 border-b border-border flex items-center justify-between bg-page">
+      <div className="p-4 border-b border-border flex items-center justify-between bg-page shrink-0">
         <h2 className="font-bold text-text-primary">Dados do Contato</h2>
         <button onClick={onClose} className="text-text-secondary hover:text-text-primary p-1 rounded-full hover:bg-surface transition-colors">
           <X size={20} />
@@ -181,7 +183,7 @@ export const ContactInfoPanel: React.FC<ContactInfoPanelProps> = ({ contact, onC
       </div>
       
       {/* Footer Actions */}
-      <div className="p-4 border-t border-border bg-page">
+      <div className="p-4 border-t border-border bg-page shrink-0">
           <button className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors dark:bg-red-900/10 dark:border-red-900/30 dark:text-red-400 dark:hover:bg-red-900/20">
               <Trash2 size={16} /> Excluir Contato
           </button>

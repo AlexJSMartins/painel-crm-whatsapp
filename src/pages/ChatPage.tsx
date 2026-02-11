@@ -32,7 +32,7 @@ function ChatPage() {
   const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [isInfoPanelOpen, setIsInfoPanelOpen] = useState(false);
-  const audioRef = useRef(new Audio('/notification.mp3'));
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   
   // --- NOVOS ESTADOS PARA FILTRO ---
   const [tenantStatus, setTenantStatus] = useState<'ACTIVE' | 'TRIAL' | 'OVERDUE' | 'CANCELED' | 'BANNED'>('ACTIVE');
@@ -78,7 +78,8 @@ function ChatPage() {
     }
   };
 
-  // 2. FETCH CONTACTS
+  
+ // 2. FETCH CONTACTS (COM ORDENAÇÃO FORÇADA)
   const fetchInitialContacts = async () => {
     try {
       const response = await fetch(`${API_URL}/contact`, {
@@ -90,17 +91,16 @@ function ChatPage() {
          console.error("Não autorizado. Token inválido.");
          return;
       }
-
       if (!response.ok) throw new Error('Falha ao buscar contatos');
 
       const contactsData = await response.json();
 
       setConversations(prevConvs => {
         const prevMap = new Map(prevConvs.map(c => [c.id, c]));
-
-        return contactsData.map((contact: any) => {
+        
+        // 1. Mapeia os dados
+        const formattedContacts = contactsData.map((contact: any) => {
           const existing = prevMap.get(contact.id);
-
           return {
             id: contact.id,
             waId: contact.waId,
@@ -109,13 +109,20 @@ function ChatPage() {
             is24hWindowOpen: contact.is24hWindowOpen,
             unread: contact._count?.messages || 0,
             _count: contact._count,
-            lastMessageAt: contact.lastMessageAt ? new Date(contact.lastMessageAt) : new Date(),
+            // Garante que seja um objeto Date válido
+            lastMessageAt: contact.lastMessageAt ? new Date(contact.lastMessageAt) : new Date(0), 
             botStatus: contact.botStatus || 'ACTIVE',
             tags: contact.tags || [],
             profilePic: contact.profilePic || undefined, 
-            tenantId: contact.tenantId, // IMPORTANTE: O backend deve retornar isso
+            tenantId: contact.tenantId,
             messages: existing?.messages || [],
           };
+        });
+
+        // 2. ORDENAÇÃO FORÇADA (O mais recente fica no topo)
+        // Isso resolve o problema visual caso o backend falhe na ordenação
+        return formattedContacts.sort((a: any, b: any) => {
+            return b.lastMessageAt.getTime() - a.lastMessageAt.getTime();
         });
       });
       
@@ -166,69 +173,101 @@ function ChatPage() {
 
   useEffect(() => {
     fetchInitialContacts();
-    fetchTenantData(); // Busca dados do filtro
-
+    fetchTenantData();
     socket.connect();
 
-    socket.on('message.new', async (data: { contactId: string; message: any }) => {
-      console.log('[Socket] Nova mensagem recebida!', data);
-      
-      const socketMsg = data.message;
-      const newMessage: Message = { 
-          ...socketMsg, 
-          role: socketMsg.role === 'BOT' ? 'MODEL' : socketMsg.role,
-          timestamp: new Date(socketMsg.timestamp) 
-      };
+    // Listener de Nova Mensagem
+    socket.on('message:new', (data: { contactId: string; message: any }) => {
+      console.log('[Socket] Nova mensagem:', data);
 
-      if (newMessage.role === 'USER') {
-        audioRef.current.play().catch(_e => console.warn("Audio play failed"));
+      // --- CORREÇÃO DO ÁUDIO ---
+      if (data.message.role === 'USER') {
+        try {
+          // Tenta tocar usando a ref, se falhar, cria uma nova instância
+          if (audioRef.current) {
+            const playPromise = audioRef.current.play();
+            if (playPromise !== undefined) {
+              playPromise.catch((error) => {
+                console.warn("Autoplay bloqueado pelo navegador:", error);
+              });
+            }
+          } else {
+            new Audio('/notification.mp3').play().catch(() => {});
+          }
+        } catch (e) {
+          console.error("Erro ao tocar som:", e);
+        }
       }
 
+      // --- ATUALIZAÇÃO DA LISTA ---
       setConversations((prevConvs) => {
         const convIndex = prevConvs.findIndex(c => c.id === data.contactId);
-        
+
+        // Se o contato não existe na lista (novo lead), recarrega tudo
         if (convIndex === -1) {
           fetchInitialContacts();
           return prevConvs;
         }
 
+        // Cria uma cópia segura do contato
         const updatedConv = { ...prevConvs[convIndex] };
+        const newMessage = data.message;
 
-        if (updatedConv.messages) {
+        // Atualiza o preview e horário
+        updatedConv.lastMessage = newMessage.body || (newMessage.type === 'audio' ? 'Áudio' : 'Mídia');
+        updatedConv.lastMessageAt = newMessage.timestamp;
+        
+        // Incrementa contador se não for o chat aberto
+        if (selectedConvId !== data.contactId) {
+            updatedConv.unread = (updatedConv.unread || 0) + 1;
+            updatedConv._count = { 
+                messages: (updatedConv._count?.messages || 0) + 1 
+            };
+        }
+
+        // Se as mensagens já foram carregadas em memória, adiciona a nova
+        // Isso evita erros se 'messages' for undefined
+        if (updatedConv.messages && Array.isArray(updatedConv.messages)) {
           updatedConv.messages = [...updatedConv.messages, newMessage];
         }
 
-        updatedConv.lastMessage =
-          newMessage.body.startsWith('[')
-            ? newMessage.body
-            : (newMessage.role === 'USER' ? 'Você: ' : '') + newMessage.body;
-
-        updatedConv.lastMessageAt = newMessage.timestamp;
-
+        // Reordena: Remove da posição atual e coloca no topo
         const newConvs = [...prevConvs];
         newConvs.splice(convIndex, 1);
         newConvs.unshift(updatedConv);
-
+        
         return newConvs;
       });
-
-      await fetchInitialContacts();
     });
 
-    socket.on('contact.update', (updatedContact: any) => { 
-      setConversations((prevConvs) =>
-        prevConvs.map((conv) =>
-          conv.id === updatedContact.id
-            ? { ...conv, ...updatedContact } 
-            : conv,
-        ),
-      );
+    socket.on('contact:update', (updatedContact: any) => {
+      setConversations(prev => prev.map(conv =>
+        conv.id === updatedContact.id ? { ...conv, ...updatedContact } : conv
+      ));
     });
 
     return () => {
-      socket.off('message.new');
-      socket.off('contact.update');
+      socket.off('message:new');
+      socket.off('contact:update');
+      socket.disconnect(); // Boa prática desconectar ao desmontar
     };
+  }, [selectedConvId]); // Adicione selectedConvId nas dependências para o contador funcionar certo
+
+  useEffect(() => {
+    // Inicializa o objeto de áudio
+    audioRef.current = new Audio('/notification.mp3');
+    
+    // Pequeno truque: Carregar o áudio na primeira interação do usuário
+    const unlockAudio = () => {
+      if (audioRef.current) {
+        audioRef.current.play().then(() => {
+          audioRef.current?.pause();
+          audioRef.current!.currentTime = 0;
+        }).catch(() => {});
+      }
+      document.removeEventListener('click', unlockAudio);
+    };
+    document.addEventListener('click', unlockAudio);
   }, []);
 
   const handleContactSelect = async (contactId: string) => {
@@ -303,10 +342,13 @@ function ChatPage() {
     <div className="flex h-full w-full overflow-hidden bg-page font-sans relative">
 
       {/* Sidebar Esquerda (Lista) */}
-      <div className={`${selectedConvId ? 'hidden md:flex' : 'flex w-full'} flex-col h-full border-r border-border bg-surface md:w-80 lg:w-96 transition-colors duration-200`}>
-        
+      <div className={`
+          flex-col border-r border-border bg-surface md:w-80 lg:w-96 transition-all duration-200
+          ${selectedConvId ? 'hidden md:flex mt-16 h-[calc(100%-4rem)]' : 'flex w-full'} 
+          ${isInfoPanelOpen ? 'md:hidden' : ''} 
+      `}>
         {/* --- NOVO: HEADER DO FILTRO --- */}
-        <div className="p-3 border-b border-border bg-page/30">
+        <div className="p-3 border-b border-border bg-page/30 sticky top-0 z-10">
           <div className="relative">
             <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary w-4 h-4" />
             <select 
@@ -365,6 +407,7 @@ function ChatPage() {
       </div>
 
       {/* Painel de Informações (Direita) */}
+      {/* Ele será renderizado ao lado do chat no desktop, ou por cima no mobile (controlado pelo CSS do próprio componente) */}
       {isInfoPanelOpen && selectedConversation && (
         <ContactInfoPanel contact={selectedConversation} onClose={() => setIsInfoPanelOpen(false)} />
       )}

@@ -1,3 +1,4 @@
+// src/components/ChatArea.tsx
 import React, { useState, useEffect, useRef } from "react";
 import {
   Info,
@@ -370,6 +371,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   onInfoClick,
   isInfoOpen,
   tenantStatus,
+  onBack,
 }) => {
 
   // Verifica se pode enviar mensagem
@@ -434,13 +436,16 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
   // --- SOCKET.IO ---
   useEffect(() => {
-    // Função de tratamento de mensagens
-    const handleNewMessage = (msg: Message) => {
-      // Verifica contra a REF, que sempre tem o valor atualizado
-      if (msg.contactId === contactIdRef.current) {
+    // Listener corrigido para pegar a estrutura { contactId, message }
+    const handleNewMessage = (data: { contactId: string; message: Message }) => {
+      // 1. Verifica se a mensagem pertence ao chat aberto atualmente
+      if (data.contactId === contactIdRef.current) {
         setMessages((prev) => {
-          if (prev.some((m) => m.id === msg.id)) return prev;
-          return [...prev, msg];
+          // Evita duplicação verificando se o ID já existe
+          if (prev.some((m) => m.id === data.message.id)) return prev;
+          
+          // Adiciona a mensagem real (data.message) e não o payload inteiro (data)
+          return [...prev, data.message]; 
         });
       }
     };
@@ -449,24 +454,18 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       if (updatedContact.id === contactIdRef.current) {
         setContact((prev) => {
           if (!prev) return undefined;
-          // Merge dos dados novos (incluindo is24hWindowOpen)
           return { ...prev, ...updatedContact };
         });
       }
     };
 
-    // Listeners (GARANTA QUE ESTÁ USANDO PONTO '.')
-    socket.on("message.new", handleNewMessage);
-    socket.on("contact.update", handleContactUpdate);
+    socket.on("message:new", handleNewMessage);
+    socket.on("contact:update", handleContactUpdate);
 
-    // Cleanup
     return () => {
-      socket.off("message.new", handleNewMessage);
-      socket.off("contact.update", handleContactUpdate);
+      socket.off("message:new", handleNewMessage);
+      socket.off("contact:update", handleContactUpdate);
     };
-
-    // Este useEffect só roda uma vez na montagem (ou se o socket mudar),
-    // pois usamos a REF para verificar o ID lá dentro.
   }, []);
 
   // --- LÓGICA DE BLOQUEIO 24H ---
@@ -678,15 +677,19 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       .padStart(2, "0")}:${(s % 60).toString().padStart(2, "0")}`;
 
   return (
-    <div className="flex flex-col h-full bg-[#EFE7DD] dark:bg-[#0b141a] w-full relative">
-      <div className="absolute inset-0 opacity-[0.06] dark:opacity-[0.04] pointer-events-none bg-[url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')]"></div>
+    <div className="flex flex-col min-h-screen w-full bg-[#EFE7DD] dark:bg-[#0b141a] ">
+      <div className="absolute inset-0 z-0 opacity-[0.06] dark:opacity-[0.04] pointer-events-none bg-[url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')]"></div>
 
       {/* HEADER */}
-      <div className="relative z-10 px-4 py-2 border-b border-border flex items-center justify-between bg-surface h-[64px] shadow-sm">
+      <div className="shrink-0 h-[64px] mt-16 px-4 py-2 bg-surface border-b border-border flex items-center justify-between">
         <div
-          className={`flex items-center space-x-3 cursor-pointer overflow-hidden mr-4`}
+          className={`flex items-center  space-x-3 cursor-pointer overflow-hidden mr-4`}
           onClick={onInfoClick}
         >
+          {/* Botão voltar para Mobile */}
+          <button onClick={(e) => { e.stopPropagation(); onBack(); }} className="md:hidden p-2 -ml-2 text-text-secondary">
+            <X size={20} />
+          </button>
           <ProfilePicture
             src={contact.profilePic}
             name={contact.name}
@@ -728,7 +731,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       </div>
 
       {/* LISTA DE MENSAGENS */}
-      <div className="flex-1 overflow-y-auto p-4 relative z-10 space-y-2 scrollbar-thin scrollbar-thumb-black/20 dark:scrollbar-thumb-white/20">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 relative space-y-2 scrollbar-thin scrollbar-thumb-black/20 dark:scrollbar-thumb-white/20">
         {messages.map((msg, index) => (
           <MessageBubble key={msg.id || index} message={msg} />
         ))}
@@ -736,7 +739,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       </div>
 
       {/* ÁREA DE INPUT */}
-      <div className="p-2 bg-surface border-t border-border relative z-10">
+      <div className="shrink-0 px-3 py-0 bg-surface border-t border-border ">
 
         {/* 1. VERIFICAÇÃO DE PAGAMENTO (Nível Mais Alto) */}
         {!isPlanActive ? (
@@ -761,7 +764,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         ) : isInputBlocked ? (
 
           // 2. VERIFICAÇÃO DE JANELA 24H (Nível Intermediário - Só entra se pagou)
-          <div className="flex flex-col items-center justify-center p-4 bg-amber-50 dark:bg-amber-900/10 rounded-xl border border-amber-200 dark:border-amber-800/30 animate-in slide-in-from-bottom-2">
+          <div className=" shrink-0 py-20 flex flex-col items-center justify-center p-4 bg-amber-50 dark:bg-amber-900/10 rounded-xl border border-amber-200 dark:border-amber-800/30 animate-in slide-in-from-bottom-2">
             <div className="flex items-center gap-2 text-amber-700 dark:text-amber-500 font-bold mb-1">
               <Clock size={18} /> Janela de 24h Fechada
             </div>
@@ -787,13 +790,13 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         ) : (
 
           // 3. INPUT LIBERADO (Só chega aqui se pagou E janela está aberta)
-          <div className="flex flex-col gap-2">
+          <div className=" shrink-0 px-3 py-2 bg-surface border-t border-border">
 
             {/* Aviso de Bot Ativo (Informativo apenas) */}
             {!isBotPaused && (
-              <div className="flex justify-center">
-                <div className="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 text-xs px-4 py-1.5 rounded-full shadow-sm flex items-center gap-2 border border-blue-200 dark:border-blue-800">
-                  <Info size={12} />
+              <div className="flex justify-center mb-1 ">
+                <div className="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 text-[10px] px-3 py-0.5 rounded-full shadow-sm flex items-center gap-2 border border-blue-200 dark:border-blue-800">
+                  <Info size={10} />
                   <span>O Robô está no controle. Pause para intervir.</span>
                 </div>
               </div>
@@ -801,14 +804,14 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
             {/* Aviso de Force Unlock */}
             {forceUnlock && (
-              <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-[10px] px-3 py-1 rounded flex items-center justify-center gap-2 border border-red-100 dark:border-red-900/50">
+              <div className="  bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-[10px] px-3 py-1 rounded flex items-center justify-center gap-2 border border-red-100 dark:border-red-900/50">
                 <AlertTriangle size={10} />
                 <span>
                   Modo de Risco Ativo: Teclado liberado fora da janela de 24h.
                 </span>
               </div>
             )}
-            <div className="flex items-end gap-2 max-w-screen-xl mx-auto w-full">
+            <div className=" flex items-end gap-2 max-w-screen-xl mx-auto w-full">
               <div className="flex pb-1 gap-1">
                 <button
                   onClick={() => fileInputRef.current?.click()}
