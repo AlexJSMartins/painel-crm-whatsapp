@@ -43,6 +43,6 @@ export default {
     },
   },
   plugins: [
-    require('tailwind-scrollbar'), // Se tiver instalado, senão remova
+    
   ],
 }

@@ -21,17 +21,20 @@ jobs:
             # 2. PROSSEGUE COM O DEPLOY
             cd /home/superfacilita/painel-crm-whatsapp
             
-            # Garante que o git não peça senha (usando a Deploy Key que você vai configurar)
-            git fetch --all
+            # Limpa arquivos que não existem no Git (evita lixo na VPS)
+            git clean -fd
             
-            # Força a VPS a aceitar o que vem do GitHub
+            # Busca novidades e força a sincronização total
+            git fetch --all
             git reset --hard origin/main
             
-            # Instala e gera o build
+            # Garante que todas as bibliotecas (novas ou velhas) estejam lá
             npm install
+            
+            # Gera a versão final do site
             npm run build
-
+            
+            # Reinicia o servidor de páginas para aplicar mudanças de cache
             sudo systemctl restart nginx
             
-            # Log de sucesso
-            echo "✅ Deploy do Frontend concluído com sucesso!"
+            echo "✅ Deploy do Frontend concluído com sucesso e Nginx reiniciado!"
