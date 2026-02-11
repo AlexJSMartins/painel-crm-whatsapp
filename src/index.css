@@ -3,122 +3,154 @@
 @tailwind utilities;
 
 @layer base {
-  /* --- TEMA LIGHT (Padrão) --- */
+  /* --- TEMA LIGHT: "Modern Slate" (Equilíbrio Sofisticado) --- */
   :root {
-    /* Cores SaaS (Marca) */
-    --saas-primary: #1E88E5;
-    --saas-secondary: #FFA000;
+    /* Marca & Ações */
+    --saas-primary: #0F172A;   /* Sky Blue 500 - Vibrante e confiável */
+    --saas-primary-hover: #0284C7;
+    --saas-secondary: #64748B; /* Slate 500 - Neutro elegante */
 
-    /* Backgrounds */
-    --bg-page: #F0F2F5;       /* lightBackground */
-    --bg-surface: #FFFFFF;    /* lightSurface (Cards/Nav) */
-    --bg-header: #075E54;     /* lightPrimary (AppBar) */
+    /* Estrutura */
+    --bg-page: #F1F5F9;       /* Slate 100 - Fundo muito suave */
+    --bg-surface: #FFFFFF;    /* Branco puro para cards */
+    --bg-header: #0F172A;     /* Slate 900 - Sidebar escura (Contraste Premium) */
+    
+    /* Bordas e Divisórias */
+    --border-color: #E2E8F0;  /* Slate 200 */
 
     /* Chat Bubbles */
-    --bubble-mine: #E7FFDB;   /* lightMyBubble */
-    --bubble-other: #FFFFFF;  /* lightOtherBubble */
+    --bubble-mine: #E0F2FE;   /* Sky 100 - Muito suave */
+    --bubble-other: #FFFFFF;  /* Branco com sombra suave */
 
     /* Texto & Ícones */
-    --text-primary: #000000;
-    --text-secondary: #667781;
-    --icon-active: #075E54;   /* lightPrimary */
+    --text-primary: #0F172A;  /* Slate 900 - Quase preto, mais confortável */
+    --text-secondary: #64748B;/* Slate 500 */
+    --icon-active: #0F172A;   
     
     /* Input */
     --input-bg: #FFFFFF;
-    --input-border: #E9EDEF;
+    --input-border: #d1e1cb;  /* Slate 300 */
   }
 
-  /* --- TEMA DARK (Ativado com a classe 'dark') --- */
+  /* --- TEMA DARK: "Deep Space Focus" (Imersão Total) --- */
   .dark {
-    /* Backgrounds */
-    --bg-page: #1B1E23;       /* darkBackground */
-    --bg-surface: #1F2C34;    /* darkSurface / darkPrimary */
-    --bg-header: #1F2C34;     /* darkPrimary */
+    /* Marca & Ações */
+    --saas-primary: #6366F1;  /* Indigo 500 - Neon Tecnológico */
+    --saas-primary-hover: #818CF8;
+    --saas-secondary: #94A3B8;
+
+    /* Estrutura */
+    --bg-page: #15191E;       /* Gunmetal - Fundo principal (frio e profundo) */
+    --bg-surface: #1E2329;    /* Surface - Levemente mais claro que o fundo */
+    --bg-header: #0B0E11;     /* Deep Black - Menu lateral quase preto */
+
+    /* Bordas e Divisórias (Sutil) */
+    --border-color: #2A3038;  
 
     /* Chat Bubbles */
-    --bubble-mine: #005C4B;   /* darkMyBubble */
-    --bubble-other: #1F2C34;  /* darkOtherBubble */
+    --bubble-mine: #312E81;   /* Indigo 900 - Escuro e saturado */
+    --bubble-other: #272E36;  /* Cinza azulado */
 
     /* Texto & Ícones */
-    --text-primary: #E9EDEF;
-    --text-secondary: #8696A0;
-    --icon-active: #00A884;   /* darkAccent */
+    --text-primary: #E2E8F0;  /* Slate 200 - Branco gelo */
+    --text-secondary: #94A3B8;/* Slate 400 */
+    --icon-active: #6366F1;   
 
-    /* Destaque Dark (Verde Neon) */
-    --accent: #00A884;        /* darkAccent */
-    
     /* Input */
-    --input-bg: #2A3942;      /* darkInput */
-    --input-border: #2A3942;
+    --input-bg: #111418;      /* Muito escuro para foco no texto */
+    --input-border: #2A3038;
   }
 }
 
 body {
-  @apply bg-page text-text-primary transition-colors duration-200;
+  @apply bg-page text-text-primary transition-colors duration-300 antialiased;
+  /* Scrollbar Personalizada para ficar PRO */
+  scrollbar-width: thin;
+  scrollbar-color: var(--text-secondary) transparent;
 }
 
-/* --- NOVAS CLASSES PARA O FORMULÁRIO E BOTÕES --- */
+/* Scrollbar Webkit (Chrome/Edge/Safari) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--border-color);
+  border-radius: 20px;
+}
+
 @layer components {
-  /* Botão Principal (SaaS Primary) */
+  /* Botão Principal com Glow */
   .btn-primary {
-    @apply flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95 shadow-md;
+    /* Estilo base do botão */
+    @apply flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95 shadow-lg;
+    
     background-color: var(--saas-primary);
     color: white;
+    
+    /* Sombra colorida feita via CSS padrão para evitar erro do Tailwind */
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   }
+  
+  /* Hover com efeito de glow e leve elevação */
   .btn-primary:hover {
-    filter: brightness(110%); /* Clareia levemente no hover */
-    box-shadow: 0 4px 12px rgba(30, 136, 229, 0.3);
+    background-color: var(--saas-primary-hover);
+    transform: translateY(-1px);
+    /* Glow no hover */
+    filter: brightness(110%);
   }
+  
+  /* Estado desabilitado com opacidade e sem sombra */
   .btn-primary:disabled {
-    @apply opacity-50 cursor-not-allowed shadow-none;
-    filter: grayscale(100%);
+    @apply opacity-50 cursor-not-allowed shadow-none transform-none;
+    filter: grayscale(80%);
   }
 
-  /* Botão Secundário/Cancelar */
+  /* Botão Secundário */
   .btn-secondary {
-    @apply flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-colors border border-transparent;
+    @apply flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all border;
+    background-color: transparent;
+    border-color: var(--border-color);
     color: var(--text-secondary);
   }
+  /* Hover para botão secundário */
   .btn-secondary:hover {
-    background-color: var(--bg-page);
+    background-color: var(--bg-surface);
     color: var(--text-primary);
+    border-color: var(--text-secondary);
   }
 
-  /* Botão de Ação Pequeno (Card) */
-  .btn-action {
-    @apply flex items-center justify-center gap-1.5 text-xs font-bold py-2 rounded-lg transition-colors border;
-    border-color: var(--input-border);
-    color: var(--text-secondary);
-  }
-  .btn-action:hover {
-    background-color: var(--bg-page);
-    color: var(--saas-primary);
-    border-color: var(--saas-primary);
-  }
-
-  /* Inputs e Selects */
+  /* Inputs Modernos */
   .input-field {
-    @apply w-full rounded-lg p-2.5 text-sm outline-none transition-all border;
+    /* Estilo base do input */
+    @apply w-full rounded-xl px-4 py-3 text-sm outline-none transition-all border;
     background-color: var(--input-bg);
     border-color: var(--input-border);
     color: var(--text-primary);
   }
+  
   .input-field:focus {
+    /* Foco usando cor da borda em vez de ring com opacidade para evitar erro */
     border-color: var(--saas-primary);
-    box-shadow: 0 0 0 2px rgba(30, 136, 229, 0.15); /* Glow suave */
+    box-shadow: 0 0 0 1px var(--saas-primary);
   }
+  /* Placeholder com opacidade para ficar mais suave */
   .input-field::placeholder {
-    @apply opacity-50;
+    @apply opacity-40;
   }
 
-  /* Labels */
-  .input-label {
-    @apply block text-xs font-bold uppercase tracking-wide mb-1.5;
-    color: var(--text-secondary);
+  /* Cards e Superfícies */
+  .card {
+    @apply rounded-2xl border p-4 transition-all;
+    background-color: var(--bg-surface);
+    border-color: var(--border-color);
   }
-
-  /* Badges de Status */
-  .badge {
-    @apply flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-md border uppercase tracking-wider;
+  
+  /* Glassmorphism */
+  .glass {
+    @apply backdrop-blur-md bg-surface/80 border-b border-border;
   }
 }

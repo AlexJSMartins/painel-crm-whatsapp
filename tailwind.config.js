@@ -1,41 +1,48 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ["./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",],
-  darkMode: "class",
+  darkMode: 'class', // Importante para o switch funcionar
+  content: [
+    "./index.html",
+    "./src/**/*.{js,ts,jsx,tsx}",
+  ],
   theme: {
     extend: {
       colors: {
-        // Mapeando as variáveis CSS
-        saas: {
-          blue: 'var(--saas-primary)',
-          orange: 'var(--saas-secondary)',
-        },
-        // Cores semânticas (mudam sozinhas light/dark)
+        // Mapeando as variáveis CSS para classes Tailwind
+        'saas-primary': 'var(--saas-primary)',
+        'saas-secondary': 'var(--saas-secondary)',
+        
         page: 'var(--bg-page)',
         surface: 'var(--bg-surface)',
         header: 'var(--bg-header)',
-
-        // Cores do Chat
-        bubble: {
-          mine: 'var(--bubble-mine)',
-          other: 'var(--bubble-other)',
-        },
-
-        // Inputs e Textos
-        input: 'var(--input-bg)',
-        border: 'var(--input-border)',
-        'text-primary': 'var(--text-primary)',     
+        border: 'var(--border-color)',
+        
+        'text-primary': 'var(--text-primary)',
         'text-secondary': 'var(--text-secondary)',
-
-        // O Accent (Verde Neon no Dark, Teal no Light)
-        accent: 'var(--icon-active)',
+        
+        'bubble-mine': 'var(--bubble-mine)',
+        'bubble-other': 'var(--bubble-other)',
+        
+        input: 'var(--input-bg)',
       },
-      fontFamily: {
-        display: ["Inter", "sans-serif"],
+      // Animações sutis
+      animation: {
+        'fade-in': 'fadeIn 0.2s ease-out',
+        'slide-up': 'slideUp 0.3s ease-out',
       },
+      keyframes: {
+        fadeIn: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        slideUp: {
+          '0%': { transform: 'translateY(10px)', opacity: '0' },
+          '100%': { transform: 'translateY(0)', opacity: '1' },
+        }
+      }
     },
   },
-  plugins: [],
+  plugins: [
+    require('tailwind-scrollbar'), // Se tiver instalado, senão remova
+  ],
 }
-

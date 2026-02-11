@@ -199,7 +199,7 @@ export const Layout: React.FC = () => {
 
         {/* TopNavBar */}
         <header
-          className="flex items-center justify-between whitespace-nowrap border-b border-border px-4 lg:px-8 py-1 bg-surface/80 backdrop-blur-md sticky top-0 z-30"
+          className="flex items-center justify-between whitespace-nowrap border-b border-border px-4 lg:px-8 py-1 bg-surface/80 backdrop-blur-md sticky top-0 z-10"
         >
           <div className="flex items-center gap-4 text-text-primary">
             <button
@@ -285,7 +285,7 @@ export const Layout: React.FC = () => {
 
         {/* Content Area */}
 
-        <div className="flex-1 overflow-y-auto py-0 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent z-0 relative">
+        <div className="flex-1 overflow-y-auto py-0 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent relative">
           <Outlet />
         </div>
       </main>
