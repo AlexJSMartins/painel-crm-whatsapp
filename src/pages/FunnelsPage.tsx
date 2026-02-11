@@ -608,7 +608,7 @@ export const FunnelsPage: React.FC = () => {
                   
                   {/* --- SELEÇÃO DE PRODUTO --- */}
                   <div>
-                    <label className="block text-sm font-medium text-text-primary mb-1.5 flex items-center gap-1.5">
+                    <label className=" text-sm font-medium text-text-primary mb-1.5 flex items-center gap-1.5">
                         <ShoppingBag size={14} className="text-saas-blue" /> Produto Vinculado
                     </label>
                     <div className="relative">
@@ -769,7 +769,7 @@ export const FunnelsPage: React.FC = () => {
                                 />
                               </div>
                               <div>
-                                <label className="block text-xs font-bold text-saas-blue mb-1.5 uppercase flex items-center gap-1"><Zap size={12}/> Palavras-Chave</label>
+                                <label className=" text-xs font-bold text-saas-blue mb-1.5 uppercase flex items-center gap-1"><Zap size={12}/> Palavras-Chave</label>
                                 <input type="text" className="w-full border border-saas-blue/30 bg-saas-blue/5 rounded-lg p-2.5 text-sm text-text-primary outline-none focus:ring-1 focus:ring-saas-blue"
                                   placeholder="ex: garantia, funciona mesmo"
                                   value={triggeredFunnelsList.find(t => t.id === editingTriggerId)?.keywords}
