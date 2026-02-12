@@ -49,18 +49,17 @@ const NavLink = ({
   const location = useLocation();
   const isActive = location.pathname === to || (to !== '/' && location.pathname.startsWith(to));
 
+
   return (
     <Link
       to={to}
       onClick={onClick}
-      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 group ${isActive
-          ? 'bg-white/10 text-white font-semibold shadow-sm'
-          : 'text-gray-300 hover:bg-white/5 hover:text-white'
-        }`}
+      className={`nav-item group ${isActive ? 'nav-item-active' : ''}`}
+
     >
       <Icon
         size={20}
-        className={isActive ? 'text-accent' : 'text-gray-400 group-hover:text-white'}
+        className={isActive ? 'text-menu-active' : 'text-gray-400 group-hover:text-white'}
       />
       <span className="text-sm">{label}</span>
     </Link>
@@ -142,7 +141,7 @@ export const Layout: React.FC = () => {
           lg:z-auto
         `}
       >
-        <div className="p-4 border-b border-white/10">
+        <div className="p-4 border-b border-text-secondary">
           <div className="flex items-center gap-3 px-2 py-2">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-saas-blue to-blue-600 flex items-center justify-center text-white font-bold shadow-lg shadow-saas-blue/20">
               AB
@@ -177,21 +176,22 @@ export const Layout: React.FC = () => {
 
           <p className="px-3 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2 mt-6">Sistema</p>
           <NavLink to="/settings" icon={Settings} label="Configurações" onClick={() => setIsSidebarOpen(false)} />
-        </nav>
 
-        <div className="p-4 border-t border-white/10">
+          <NavLink to="/privacy-policy" icon={FolderLock} label="Privacidade" onClick={() => setIsSidebarOpen(false)} />
+
           <a
             href="https://wa.me/5517992060347"
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => setIsSidebarOpen(false)}
-            className="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors group text-gray-300 hover:bg-white/5 cursor-pointer"
+            className="flex items-center gap-3 px-3 py-2  group text-gray-300 hover:text-orange-400 cursor-pointer"
           >
             <HelpCircle size={20} className="text-gray-400 group-hover:text-white" />
             <p className="text-sm font-medium leading-normal">Suporte e Ajuda</p>
           </a>
-          <NavLink to="/privacy-policy" icon={FolderLock} label="Privacidade" onClick={() => setIsSidebarOpen(false)} />
-        </div>
+
+        </nav>
+
       </aside>
 
       {/* Main Content */}

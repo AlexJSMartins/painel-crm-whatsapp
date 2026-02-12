@@ -21,6 +21,7 @@ import {
     Plus,
     LinkIcon,
     Video,
+    Phone,
     
 
 } from 'lucide-react';
@@ -71,6 +72,7 @@ export const BulkMessagePage: React.FC = () => {
     const [selectedList, setSelectedList] = useState('');
     const [messageText, setMessageText] = useState('');
     const [selectedTemplateId, setSelectedTemplateId] = useState<string | undefined>(undefined);
+    const [headerText, setHeaderText] = useState('');
 
     // States de Botões e Variáveis
 
@@ -291,6 +293,7 @@ export const BulkMessagePage: React.FC = () => {
         if (!templateId) {
             setSelectedTemplateId(undefined);
             setMessageText("");// Limpa a mensagem
+            setHeaderText(""); // Limpa o header
             setTemplateVars([]);// Limpa as variáveis
             setVariableValues({});// Limpa os valores
             setHeaderMediaType(null);// Limpa o tipo de mídia
@@ -303,21 +306,22 @@ export const BulkMessagePage: React.FC = () => {
         if (template) {
             setSelectedTemplateId(template.id);
             const rawText = extractBodyFromTemplate(template);
-
-            // NOVO: Detecta variáveis {{1}}, {{2}}... usando Regex
             const matches = rawText.match(/{{\d+}}/g);
-            if (matches) {
-                // Extrai apenas os números únicos: [1, 2]
-                const vars = Array.from(new Set(matches.map(m => parseInt(m.replace(/\D/g, ''))))).sort((a, b) => a - b);
-                setTemplateVars(vars);
-            } else {
-                setTemplateVars([]);
-            }
-
-            // DETECÇÃO DE MÍDIA NO HEADER
+            setTemplateVars(matches ? Array.from(new Set(matches.map(m => parseInt(m.replace(/\D/g, ''))))).sort((a, b) => a - b) : []);
+            
+            // Detecta Header do Template (Texto ou Mídia)
             const header = template.components?.find((c: any) => c.type === 'HEADER');
-            setHeaderMediaType(header && ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(header.format) ? header.format : null);
-
+            if (header?.format === 'TEXT') {
+                setHeaderText(header.text); // Preenche se for texto fixo
+                setHeaderMediaType(null);
+            } else if (header && ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(header.format)) {
+                setHeaderMediaType(header.format);
+                setHeaderText('');
+            } else {
+                setHeaderMediaType(null);
+                setHeaderText('');
+            }
+            
             setMessageText(rawText);
             setVariableValues({});
             setTemplateButtonVars({});
@@ -349,65 +353,96 @@ export const BulkMessagePage: React.FC = () => {
         }));
     };
 
-    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
-            setSelectedFile(e.target.files[0]);
+            const file = e.target.files[0];
+            setSelectedFile(file);
+            if (!selectedTemplateId) {
+                if (file.type.startsWith('image/')) setHeaderMediaType('IMAGE');
+                else if (file.type.startsWith('video/')) setHeaderMediaType('VIDEO');
+                else setHeaderMediaType('DOCUMENT');
+                // Se adicionar mídia, remove o header de texto (regra da Meta)
+                setHeaderText('');
+            }
         }
     };
 
-    const handleImportSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!csvFile || !importName) return;
-        setIsUploading(true);
-        setUploadProgress(10);
-        const reader = new FileReader();
-        reader.onload = async (evt) => {
-            try {
-                const wb = XLSX.read(evt.target?.result, { type: 'binary' });
-                const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-                const contacts = data.map((row: any) => {
-                    const norm: any = {};
-                    Object.keys(row).forEach(key => norm[key.toLowerCase().trim()] = row[key]);
-                    let phone = norm.phone || norm.telefone || norm.whatsapp || norm.celular || norm.numero;
-                    if (phone) phone = String(phone).replace(/\D/g, '');
-                    return { waId: phone, name: norm.name || norm.nome || "Sem Nome" };
-                }).filter((c: any) => c.waId && c.waId.length >= 10);
-                await api.post('/contact/import', { contacts, listName: importName });
-                toast({ title: "Sucesso!", description: "Contatos importados." });
-                fetchInitialData();
-                setIsImportModalOpen(false);
-            } catch (error) {
-                toast({ title: "Erro", description: "Falha na importação.", variant: "destructive" });
-            } finally {
-                setIsUploading(false);
-            }
-        };
-        reader.readAsBinaryString(csvFile);
+    // Handler para remover a mídia e reabilitar o texto
+    const handleRemoveFile = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setSelectedFile(null);
+        if (!selectedTemplateId) setHeaderMediaType(null);
+        if (fileInputRef.current) fileInputRef.current.value = '';
     };
 
+    const handleImportSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!csvFile || !importName) return;
+    setIsUploading(true);
+    setUploadProgress(10);
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+        try {
+            // 1. ALTERADO: Agora é um 'array' em vez de 'binary'
+            const wb = XLSX.read(evt.target?.result, { type: 'array' }); 
+            
+            const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+            const contacts = data.map((row: any) => {
+                const norm: any = {};
+                Object.keys(row).forEach(key => norm[key.toLowerCase().trim()] = row[key]);
+                let phone = norm.phone || norm.telefone || norm.whatsapp || norm.celular || norm.numero;
+                if (phone) phone = String(phone).replace(/\D/g, '');
+                return { waId: phone, name: norm.name || norm.nome || "Sem Nome" };
+            }).filter((c: any) => c.waId && c.waId.length >= 10);
+
+            await api.post('/contact/import', { contacts, listName: importName });
+            toast({ title: "Sucesso!", description: "Contatos importados." });
+            fetchInitialData();
+            setIsImportModalOpen(false);
+        } catch (error) {
+            toast({ title: "Erro", description: "Falha na importação.", variant: "destructive" });
+        } finally {
+            setIsUploading(false);
+        }
+    };
+
+    // 2. ALTERADO: Usando o readAsArrayBuffer para evitar o aviso de deprecated
+    reader.readAsArrayBuffer(csvFile); 
+};
+
     const handleSendCampaign = async () => {
-        if (!selectedList || !messageText) return toast({ title: "Atenção", description: "Selecione a lista e a mensagem." });
-        if (headerMediaType && !selectedFile) return toast({ title: "Arquivo Ausente", description: `Anexe um arquivo de ${headerMediaType}.` });
+        if (!selectedList || !messageText) return toast({ title: "Atenção", description: "Selecione lista e mensagem." });
+        if (selectedTemplateId && headerMediaType && !selectedFile) return toast({ title: "Arquivo Ausente", description: `Anexe um arquivo de ${headerMediaType}.` });
 
         setIsSending(true);
         try {
             const formData = new FormData();
             formData.append('listName', selectedList);
             formData.append('message', messageText);
+            
+            // Envia o cabeçalho APENAS se não houver mídia selecionada
+            // A API não aceita Header Texto + Header Mídia ao mesmo tempo
+            if (headerText && !selectedFile && !headerMediaType) {
+                formData.append('headerText', headerText);
+            }
+
             if (selectedTemplateId) {
                 formData.append('templateId', selectedTemplateId);
                 formData.append('variables', JSON.stringify({ body: variableValues, buttons: templateButtonVars }));
             } else {
                 formData.append('customButtons', JSON.stringify(customButtons));
+                if (headerMediaType) formData.append('mediaType', headerMediaType);
             }
             if (selectedFile) formData.append('file', selectedFile);
 
             await api.post('/campaign/send', formData);
             toast({ title: "Disparo Iniciado!", className: "bg-green-600 text-white" });
-            setMessageText(''); setSelectedList(''); setSelectedTemplateId(undefined); setSelectedFile(null);
+            
+            setMessageText(''); setHeaderText(''); setSelectedList(''); setSelectedTemplateId(undefined); 
+            setSelectedFile(null); setHeaderMediaType(null); setCustomButtons([]);
         } catch (e) { toast({ title: "Falha no disparo.", variant: "destructive" }); } finally { setIsSending(false); }
     };
-
 
     const currentTemplate = templates.find(t => t.id === selectedTemplateId);
     const templateButtons = currentTemplate ? extractButtonsFromTemplate(currentTemplate) : [];
@@ -497,25 +532,12 @@ export const BulkMessagePage: React.FC = () => {
 
                                         {selectedFile ? (
                                             <>
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setSelectedFile(null);
-                                                        if (fileInputRef.current) fileInputRef.current.value = '';
-                                                    }}
-                                                    className="absolute top-2 right-2 p-1.5 bg-white border border-red-200 text-red-500 rounded-full hover:bg-red-50 shadow-sm z-10"
-                                                    title="Remover arquivo"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
-
-                                                <CheckCircle2 size={32} className="text-green-500 mb-2" />
-                                                <p className="text-sm font-medium text-text-primary truncate w-full text-center">{selectedFile.name}</p>
-                                                <p className="text-[10px] text-text-secondary mt-1">Clique para trocar</p>
+                                                <button onClick={handleRemoveFile} className="absolute top-2 right-2 p-1.5 bg-white border border-red-200 text-red-500 rounded-full hover:bg-red-50 shadow-sm z-10"><Trash2 size={16} /></button>
+                                                <CheckCircle2 size={32} className="text-green-500 mb-2" /><p className="text-sm font-medium text-center truncate w-full">{selectedFile.name}</p>
                                             </>
                                         ) : (
                                             <>
-                                                {headerMediaType === 'VIDEO' ? <Video size={32} className="text-saas-primary/50 mb-2 group-hover:scale-110 transition-transform" /> : <ImageIcon size={32} className="text-saas-primary/50 mb-2 group-hover:scale-110 transition-transform" />}
+                                                {headerMediaType === 'VIDEO' ? <Video size={32} className="text-saas-primary/50 mb-2 group-hover:scale-110" /> : <ImageIcon size={32} className="text-saas-primary/50 mb-2 group-hover:scale-110" />}
                                                 <p className="text-sm font-medium text-text-secondary">Clique para carregar</p>
                                             </>
                                         )}
@@ -524,8 +546,31 @@ export const BulkMessagePage: React.FC = () => {
                             )}
 
                             {/* 3. Área de Conteúdo */}
-                            <div>
-                                <label className="input-label">3. Conteúdo da Mensagem</label>
+                            <div className="space-y-4">
+                                <label className="input-label font-bold text-xs uppercase tracking-wider">3. Conteúdo da Mensagem</label>
+                                
+                                 {/* NOVO: CAMPO DE TÍTULO (HEADER EM TEXTO) */}
+                                {!selectedTemplateId && !headerMediaType && (
+                                    <div className="space-y-1">
+                                        <label className="text-xs font-bold text-text-secondary mb-1 block">Título da Mensagem (Opcional)</label>
+                                        <input 
+                                            type="text" 
+                                            className="input-field font-bold" 
+                                            placeholder="Ex: Oferta Relâmpago" 
+                                            value={headerText} 
+                                            onChange={(e) => setHeaderText(e.target.value)} 
+                                        />
+                                    </div>
+                                )}
+                                {selectedTemplateId && !headerMediaType && headerText && (
+                                     <div className="space-y-1 opacity-70 pointer-events-none">
+                                        <label className="text-xs font-bold text-text-secondary mb-1 block">Título (Fixo do Template)</label>
+                                        <input type="text" className="input-field font-bold bg-gray-50" value={headerText} readOnly />
+                                    </div>
+                                )}
+                                
+                                
+                                
                                 {selectedTemplateId ? (
                                     <div className="space-y-4 bg-bg-page/50 p-4 rounded-xl border border-border">
                                         <div className="flex items-center gap-2 text-sm text-saas-primary font-bold mb-2">
@@ -583,7 +628,7 @@ export const BulkMessagePage: React.FC = () => {
                                     <div className="space-y-4">
                                         <textarea className="input-field min-h-[150px] p-4" placeholder="Escreva sua mensagem aqui..." value={messageText} onChange={(e) => setMessageText(e.target.value)} />
 
-                                        {/* CRIAÇÃO DE BOTÕES PERSONALIZADOS (TEXTO LIVRE) */}
+                                        
                                         {/* CRIAÇÃO DE BOTÕES PERSONALIZADOS (TEXTO LIVRE) */}
                                         <div className="bg-page p-4 rounded-xl border-2 border-dashed border-border">
                                             <div className="flex justify-between items-center mb-4">
@@ -659,30 +704,38 @@ export const BulkMessagePage: React.FC = () => {
                 <div className="lg:col-span-1">
                     <div className="sticky top-24">
                         <div className="flex items-center justify-between mb-4 px-2">
-                            <span className="text-xs font-bold uppercase text-text-secondary tracking-widest">Previsão Real</span>
+                            <span className="text-xs font-bold uppercase text-text-secondary tracking-widest">Preview Real</span>
                             <Smartphone size={18} className="text-text-secondary" />
                         </div>
                         <div className="relative mx-auto border-gray-900 bg-gray-900 border-[12px] rounded-[2.5rem] h-[600px] w-[300px] shadow-2xl overflow-hidden">
                             <div className="w-full h-full bg-[#e5ddd5] dark:bg-[#0b141a] flex flex-col relative">
                                 <div className="bg-[#075E54] p-3 flex items-center gap-3 text-white">
-                                    <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-xs text-gray-600"><User size={16} /></div>
+                                    <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center font-bold text-xs text-gray-600">S</div>
                                     <div className="flex flex-col"><span className="text-sm font-bold">Sua Empresa</span><span className="text-[10px]">online</span></div>
                                 </div>
                                 <div className="flex-1 p-4 overflow-y-auto flex flex-col gap-2" style={{ backgroundImage: 'url("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png")', backgroundSize: '300px' }}>
-                                    {(messageText || selectedFile) && (
+                                    {(messageText || selectedFile || headerText) && (
                                         <div className="flex flex-col self-end max-w-[95%] animate-in fade-in slide-in-from-bottom-2">
-                                            <div className="bg-[#E7FFDB] dark:bg-[#056162] p-2 rounded-lg rounded-tr-none shadow-sm text-[13px] text-black">
+                                            <div className="bg-[#E7FFDB] dark:bg-[#056162] p-2 rounded-lg rounded-tr-none shadow-sm text-[13px] text-black dark:text-white">
+                                                {/* PREVIEW MÍDIA */}
                                                 {selectedFile && (
                                                     <div className="mb-2 rounded overflow-hidden">
-                                                        {selectedFile.type.includes('image') ? <img src={URL.createObjectURL(selectedFile)} alt="P" className="w-full" /> : <div className="p-2 bg-black/5 flex gap-2"><FileIcon size={16} /><span className="text-[10px] truncate">{selectedFile.name}</span></div>}
+                                                        {selectedFile.type.includes('image') ? <img src={URL.createObjectURL(selectedFile)} alt="P" className="w-full h-32 object-cover" /> : <div className="p-3 flex items-center gap-3 bg-white/50 rounded"><FileIcon size={24} className="text-saas-primary"/><span className="text-[11px] truncate">{selectedFile.name}</span></div>}
                                                     </div>
                                                 )}
+                                                
+                                                {/* PREVIEW TÍTULO (HEADER TEXT) */}
+                                                {headerText && <p className="font-bold text-sm mb-1">{headerText}</p>}
+
+                                                {/* PREVIEW CORPO */}
                                                 <span dangerouslySetInnerHTML={{ __html: formatMessagePreview(messageText) }} />
                                                 <div className="text-[9px] text-right opacity-40 mt-1 flex justify-end gap-1">12:00 <CheckCircle2 size={10} className="text-[#53bdeb]" /></div>
                                             </div>
+                                            
+                                            {/* PREVIEW BOTÕES */}
                                             {(selectedTemplateId ? templateButtons : customButtons).map((btn: any, idx: number) => (
-                                                <div key={idx} className="mt-1 bg-white py-2 text-center rounded-lg text-[13px] text-[#00a884] font-bold shadow-sm border border-black/5 flex items-center justify-center gap-2">
-                                                    {btn.type === 'URL' ? <LinkIcon size={12} /> : <MessageSquare size={12} />} {btn.text || 'Botão'}
+                                                <div key={idx} className="mt-1 bg-white dark:bg-[#202c33] py-2.5 text-center rounded-lg text-[13px] text-[#00a884] font-bold shadow-sm border border-black/5 flex items-center justify-center gap-2">
+                                                    {btn.type === 'URL' ? <LinkIcon size={14} /> : btn.type === 'PHONE_NUMBER' ? <Phone size={14}/> : <MessageSquare size={14} />} {btn.text || 'Botão'}
                                                 </div>
                                             ))}
                                         </div>

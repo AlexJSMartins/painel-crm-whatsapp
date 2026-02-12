@@ -7,7 +7,7 @@
   :root {
     /* Marca & Ações */
     --saas-primary: #0F172A;   /* Sky Blue 500 - Vibrante e confiável */
-    --saas-primary-hover: #0284C7;
+    --saas-primary-hover: #f7b485;
     --saas-secondary: #64748B; /* Slate 500 - Neutro elegante */
 
     /* Estrutura */
@@ -24,12 +24,18 @@
 
     /* Texto & Ícones */
     --text-primary: #0F172A;  /* Slate 900 - Quase preto, mais confortável */
-    --text-secondary: #64748B;/* Slate 500 */
+    --text-secondary: #F97316;/* Slate 500 */
     --icon-active: #0F172A;   
     
     /* Input */
     --input-bg: #FFFFFF;
     --input-border: #d1e1cb;  /* Slate 300 */
+
+    /* Variáveis específicas para o Menu */
+    --menu-text: #94A3B8;           /* Cinza padrão */
+    --menu-text-active: #FB923C;    /* Laranja (Destaque) */
+    --menu-bg-hover: rgba(249, 115, 22, 0.1);
+    --menu-bg-active: rgba(249, 115, 22, 0.15);
   }
 
   /* --- TEMA DARK: "Deep Space Focus" (Imersão Total) --- */
@@ -83,13 +89,17 @@ body {
 }
 
 @layer components {
+  
+}
+
+@layer components {
   /* Botão Principal com Glow */
   .btn-primary {
     /* Estilo base do botão */
     @apply flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95 shadow-lg;
     
     background-color: var(--saas-primary);
-    color: white;
+    color: var(--text-secondary);
     
     /* Sombra colorida feita via CSS padrão para evitar erro do Tailwind */
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
@@ -152,5 +162,24 @@ body {
   /* Glassmorphism */
   .glass {
     @apply backdrop-blur-md bg-surface/80 border-b border-border;
+  }
+
+  /* Classe única para o item do menu */
+  .nav-item {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-300;
+    color: var(--menu-text);
+  }
+
+  /* Efeito de passar o mouse */
+  .nav-item:hover {
+    background-color: var(--menu-bg-hover);
+    color: var(--menu-text-active);
+  }
+
+  /* Quando a rota está selecionada */
+  .nav-item-active {
+    background-color: var(--menu-bg-active);
+    color: var(--menu-text-active);
+    @apply font-bold shadow-sm;
   }
 }

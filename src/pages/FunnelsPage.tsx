@@ -478,7 +478,7 @@ export const FunnelsPage: React.FC = () => {
             <h1 className="text-3xl font-black text-text-primary tracking-tight">Funis de Venda</h1>
             <p className="text-text-secondary mt-1">Crie fluxos automáticos e gatilhos de resposta.</p>
         </div>
-        <button onClick={openNewModal} className="flex items-center gap-2 bg-saas-blue hover:bg-saas-blue/90 text-white px-5 py-2.5 rounded-xl shadow-lg shadow-saas-blue/20 transition-all active:scale-95 font-medium">
+        <button onClick={openNewModal} className="flex items-center gap-2 bg-saas-blue hover:bg-saas-blue/90 btn-primary px-5 py-2.5 rounded-xl shadow-lg shadow-saas-blue/20 transition-all active:scale-95 font-medium">
             <Plus size={20} /> Novo Funil
         </button>
       </div>

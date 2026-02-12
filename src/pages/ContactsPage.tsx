@@ -245,7 +245,7 @@ export const ContactsPage: React.FC = () => {
         </div>
         <button
           onClick={openNewModal}
-          className="flex items-center gap-2 bg-saas-blue hover:bg-saas-blue/90 text-white px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-saas-blue/20 active:scale-95 font-medium"
+          className="flex items-center gap-2 bg-saas-blue hover:btn-primary btn-primary px-5 py-2.5 rounded-xl transition-all shadow-lg shadow-saas-blue/20 active:scale-95 font-medium"
         >
           <Plus size={20} />
           Novo Contato
