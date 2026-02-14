@@ -2,21 +2,19 @@
 
 export default function PrivacyPolicy() {
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#102222] px-4 py-10">
-      <div className="mx-auto max-w-4xl rounded-xl bg-white dark:bg-[#193535] p-6 sm:p-10 shadow-lg">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 py-12 px-4 sm:px-6 lg:px-8 font-sans">
+      <div className="mx-auto max-w-4xl bg-white dark:bg-slate-800 rounded-2xl shadow-xl overflow-hidden">
         
         {/* Header */}
-        <header className="mb-10 border-b border-slate-200 dark:border-white/10 pb-6 text-center">
-          <h1 className="text-3xl sm:text-4xl font-bold text-blue-600">
+        <header className="bg-blue-600 px-8 py-10 text-white text-center">
+          <h1 className="text-3xl font-extrabold tracking-tight mb-2">
             Política de Privacidade
           </h1>
-          <p className="mt-2 text-slate-600 dark:text-slate-400">
-            <strong>AJSDigital</strong> • Soluções em Automação e IA
-          </p>
+          <p className="text-blue-100 font-medium">Super Facilita Chat by AJSDigital</p>
         </header>
 
         {/* Conteúdo */}
-        <main className="space-y-6 text-slate-700 dark:text-slate-300  text-justify leading-relaxed">
+        <main className="px-8 py-10 space-y-8 text-slate-700 dark:text-slate-300 leading-relaxed">
 
           <p>
             Esta Política de Privacidade descreve como a{" "}
@@ -29,113 +27,128 @@ export default function PrivacyPolicy() {
 
           <p>
             Estamos comprometidos com a{" "}
-            <strong>Lei Geral de Proteção de Dados (LGPD – Lei nº 13.709/2018)</strong>{" "}
+            <strong>Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018)</strong>{" "}
             e com as políticas da Meta Platforms, Inc.
           </p>
 
-          {/* Seção */}
-          <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white">
-            1. Informações Coletadas
-          </h2>
+          {/* Seção 1 */}
+          <section>
+            <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white mb-4">
+              1. Informações Coletadas
+            </h2>
 
-          <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200">
-            1.1 Informações fornecidas pelo usuário
-          </h3>
-
-          <ul className="list-disc pl-6 space-y-1">
-            <li>Nome completo e informações de contato</li>
-            <li>E-mail e número de telefone</li>
-            <li>Dados da empresa e faturamento</li>
-            <li>Credenciais de autenticação (criptografadas)</li>
-          </ul>
-
-          <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200">
-            1.2 Informações coletadas automaticamente
-          </h3>
-
-          <ul className="list-disc pl-6 space-y-1">
-            <li>Endereço IP e tipo de navegador</li>
-            <li>Logs de acesso, data e horário</li>
-            <li>Métricas de uso da plataforma</li>
-          </ul>
-
-          {/* Highlight */}
-          <div className="rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950 p-4 text-blue-800 dark:text-blue-300">
-            <p className="mb-2 font-medium">
-              Integração com Meta (Facebook / WhatsApp)
-            </p>
-            <ul className="list-disc pl-6 space-y-1 text-sm">
-              <li>Business Manager ID</li>
-              <li>WABA ID</li>
-              <li>Phone Number ID</li>
-              <li>Tokens de acesso</li>
+            <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200 mb-2 mt-4">
+              1.1 Informações fornecidas pelo usuário (Contratante)
+            </h3>
+            <ul className="list-disc pl-6 space-y-1">
+              <li>Nome completo e informações de contato</li>
+              <li>E-mail e número de telefone</li>
+              <li>Dados da empresa e faturamento</li>
+              <li>Credenciais de autenticação (senhas criptografadas)</li>
             </ul>
-          </div>
 
-          {/* IA */}
-          <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white">
-            2. Processamento por Inteligência Artificial
-          </h2>
+            <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200 mb-2 mt-4">
+              1.2 Informações coletadas automaticamente
+            </h3>
+            <ul className="list-disc pl-6 space-y-1">
+              <li>Endereço IP, tipo de navegador e sistema operacional</li>
+              <li>Logs de acesso, data e horário das interações na plataforma</li>
+              <li>Métricas de uso do Dashboard e do Aplicativo Android</li>
+            </ul>
 
-          <p>
-            Utilizamos a tecnologia <strong>Google Gemini (Google AI)</strong>{" "}
-            para processamento de respostas automáticas, em conformidade com os
-            termos das APIs da Google.
-          </p>
+            {/* Highlight Meta */}
+            <div className="mt-6 rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30 p-5 text-blue-800 dark:text-blue-300">
+              <p className="mb-2 font-bold flex items-center gap-2">
+                Integração Oficial com a Meta (WhatsApp Cloud API)
+              </p>
+              <p className="text-sm mb-3">Para o funcionamento do serviço, armazenamos de forma segura os dados da sua conexão oficial:</p>
+              <ul className="list-disc pl-6 space-y-1 text-sm font-medium">
+                <li>Business Manager ID (BM)</li>
+                <li>WhatsApp Business Account ID (WABA ID)</li>
+                <li>Phone Number ID</li>
+                <li>Tokens de acesso (User Access Tokens)</li>
+              </ul>
+            </div>
+          </section>
 
-          {/* Uso */}
-          <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white">
-            3. Uso das Informações
-          </h2>
+          {/* Seção 2 - IA e ÁUDIOS (MUITO IMPORTANTE) */}
+          <section>
+            <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white mb-4">
+              2. Processamento por Inteligência Artificial e Mídias
+            </h2>
+            <div className="space-y-4">
+              <p>
+                <strong>Processamento de Textos e Áudios:</strong> Utilizamos a tecnologia <strong>Google Gemini (Google AI)</strong> para transcrição de áudios enviados pelos clientes finais e para geração de respostas automáticas no chat.
+              </p>
+              <p>
+                <strong>Privacidade na IA:</strong> Os dados (textos e áudios) transitados pela nossa plataforma são enviados para as APIs de IA de forma criptografada exclusivamente para gerar a resposta. Nós <strong>não autorizamos</strong> o uso dos dados de seus clientes para treinamento de modelos públicos de inteligência artificial de terceiros.
+              </p>
+              <p>
+                <strong>Armazenamento de Mídia:</strong> Arquivos enviados através de Campanhas de Disparo em Massa (Imagens, Vídeos ou PDFs) são temporariamente hospedados em nossos servidores em nuvem para viabilizar o envio via API da Meta, sendo submetidos a rotinas de exclusão programadas.
+              </p>
+            </div>
+          </section>
 
-          <ul className="list-disc pl-6 space-y-1">
-            <li>Operação do serviço</li>
-            <li>Automação de mensagens</li>
-            <li>Gestão de funis e atendimentos</li>
-            <li>Melhorias da plataforma</li>
-            <li>Cumprimento legal</li>
-          </ul>
+          {/* Seção 3 */}
+          <section>
+            <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white mb-4">
+              3. Uso das Informações
+            </h2>
+            <p className="mb-3">Os dados coletados são utilizados exclusivamente para:</p>
+            <ul className="list-disc pl-6 space-y-1">
+              <li>Operação, manutenção e fornecimento do serviço contratado</li>
+              <li>Automação de mensagens e disparos em massa solicitados pelo usuário</li>
+              <li>Gestão de funis, atendimento e faturamento</li>
+              <li>Suporte técnico e melhorias contínuas da plataforma</li>
+              <li>Cumprimento de obrigações legais e regulatórias</li>
+            </ul>
+          </section>
 
-          {/* Responsabilidade */}
-          <div className="rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950 p-4 text-blue-800 dark:text-blue-300">
-            <p>
-              A AJSDigital atua como <strong>provedora de tecnologia</strong>.
-              O cliente é o único responsável pelo conteúdo das mensagens e pelo
-              consentimento (opt-in) dos destinatários.
-            </p>
-          </div>
+          {/* Seção 4 - RESPONSABILIDADE (LGPD) */}
+          <section>
+            <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white mb-4">
+              4. Papéis na LGPD (Controlador e Operador)
+            </h2>
+            <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-5">
+              <p className="mb-3">
+                Para fins da Lei Geral de Proteção de Dados, a <strong>AJSDigital atua estritamente como Operadora de Dados</strong>. Nós apenas processamos informações sob as instruções da sua empresa.
+              </p>
+              <p>
+                <strong>Você (O Contratante) é o Controlador dos Dados</strong> dos seus clientes finais. Você é o único responsável legal por garantir que possui o consentimento (Opt-in) adequado para inserir o contato na plataforma, coletar seus áudios/mensagens e realizar disparos de marketing em massa.
+              </p>
+            </div>
+          </section>
 
           {/* Contato */}
-          <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white">
-            Contato
-          </h2>
+          <section>
+            <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white mb-4">
+              5. Contato e Encarregado de Dados
+            </h2>
+            <p className="mb-2">Para solicitações de exclusão de conta, dúvidas ou exercício de direitos sob a LGPD, entre em contato:</p>
+            <div className="bg-slate-50 dark:bg-slate-900 p-4 rounded-lg inline-block border border-slate-200 dark:border-slate-700">
+              <p>
+                📧 E-mail:{" "}
+                <a href="mailto:suporte@superfacilita.com" className="text-blue-600 dark:text-blue-400 font-medium hover:underline">
+                  suporte@superfacilita.com
+                </a>
+              </p>
+              <p className="mt-2">
+                🌐 Website:{" "}
+                <a href="https://superfacilita.com" target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 font-medium hover:underline">
+                  https://superfacilita.com
+                </a>
+              </p>
+            </div>
+          </section>
 
-          <p>
-            📧{" "}
-            <a
-              href="mailto:suporte@ajsdigital.com.br"
-              className="text-blue-600 hover:underline"
-            >
-              suporte@ajsdigital.com.br
-            </a>
-            <br />
-            🌐{" "}
-            <a
-              href="https://portfolioalex.com.br/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-600 hover:underline"
-            >
-              https://portfolioalex.com.br/
-            </a>
-          </p>
         </main>
 
         {/* Footer */}
-        <footer className="mt-12 border-t border-slate-200 dark:border-white/10 pt-6 text-center text-sm text-slate-500">
+        <footer className="bg-slate-100 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700/50 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
           <p>© 2026 AJSDigital. Todos os direitos reservados.</p>
-          <p>Última atualização: <strong>09/01/2026</strong></p>
+          <p className="mt-1">Última atualização: <strong>13 de Fevereiro de 2026</strong></p>
         </footer>
+
       </div>
     </div>
   );

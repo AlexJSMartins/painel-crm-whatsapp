@@ -60,6 +60,7 @@ const BulkMessagePage = lazy(() =>
 import { LoginPage } from "./pages/LoginPage.tsx";
 
 import PrivacyPolicyPage from "./components/PrivacyPolicy.tsx";
+import { TermsOfUse } from "./components/termOfUse.tsx";
 import { LandingPage } from "./pages/LandingPage.tsx";
 import { PublicOnlyRoute } from "./auth/PublicOnlyRoute.tsx";
 import { Toaster } from "./ui/toast.tsx";
@@ -99,6 +100,7 @@ function App() {
 
           {/* Rota Pública que DEVE ser acessível mesmo logado */}
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+          <Route path="/terms-of-use" element={<TermsOfUse />} />
 
           {/* --- ROTAS PRIVADAS --- */}
           <Route element={<PrivateRoute />}>
