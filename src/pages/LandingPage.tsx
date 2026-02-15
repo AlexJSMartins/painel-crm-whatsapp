@@ -35,7 +35,7 @@ export const LandingPage = () => {
   const [showFloatButton, setShowFloatButton] = useState(true);
 
   // 2. Adicionar o observador (Isso detecta quando o footer aparece)
-  
+
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -68,12 +68,20 @@ export const LandingPage = () => {
       <header className="fixed w-full top-0 z-50 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-gradient-to-tr from-violet-600 to-indigo-600 rounded-lg flex items-center justify-center shadow-lg shadow-violet-500/30">
-                <Bot className="text-white w-5 h-5" />
-              </div>
-              <span className="font-bold text-xl tracking-tight text-white">Super Facilita Chat</span>
-            </div>
+            <div className="flex items-center gap-3">
+  {/* Aumentamos o contêiner pai para w-12 ou w-14 */}
+  <div className="w-12 h-12 flex items-center justify-center">
+    <img
+      src="/logo.svg"
+      alt="Logo Super Facilita"
+      /* w-full garante que a imagem use todo o espaço do pai expanded */
+      className="w-full h-full object-contain transform scale-125" 
+    />
+  </div>
+  <span className="font-bold text-xl tracking-tight text-white">
+    Super Facilita Chat
+  </span>
+</div>
 
             {/* Desktop Menu */}
             <nav className="hidden md:flex items-center gap-8">
@@ -102,7 +110,7 @@ export const LandingPage = () => {
               <a href="#funcionalidades" className="text-slate-300 font-medium" onClick={() => setIsMenuOpen(false)}>Recursos</a>
               <a href="#precos" className="text-slate-300 font-medium" onClick={() => setIsMenuOpen(false)}>Planos</a>
               <Link to="/login" className="text-white font-semibold">Entrar</Link>
-              <a href="#precos" className="bg-orange-500 text-white text-center py-3 rounded-lg font-bold"onClick={() => setIsMenuOpen(false)}>Começar Agora</a>
+              <a href="#precos" className="bg-orange-500 text-white text-center py-3 rounded-lg font-bold" onClick={() => setIsMenuOpen(false)}>Começar Agora</a>
             </div>
           </div>
         )}
@@ -432,7 +440,7 @@ export const LandingPage = () => {
         <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-violet-900/40 via-slate-900 to-slate-900"></div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          
+
           {/* Header da Seção */}
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-5xl font-bold mb-4">Escolha seu plano</h2>
@@ -448,7 +456,7 @@ export const LandingPage = () => {
                 <h3 className="text-xl font-bold mb-2 text-slate-200">Mensal</h3>
                 <div className="text-4xl font-bold mb-2">R$ 119<span className="text-lg text-slate-500 font-normal">/mês</span></div>
                 <p className="text-sm text-slate-500 mb-8 pb-6 border-b border-slate-700/50">Flexibilidade total para testar</p>
-                
+
                 <ul className="space-y-4 mb-8 text-slate-300 text-sm">
                   <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-violet-400" /> Acesso total a plataforma</li>
                   <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-violet-400" /> IA Gemini & Áudios liberados</li>
@@ -457,9 +465,9 @@ export const LandingPage = () => {
                   <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-slate-500 opacity-50" /> Tutoriais Passo a Passo</li>
                 </ul>
               </div>
-              
-              <a 
-                href={checkoutMensal} 
+
+              <a
+                href={checkoutMensal}
                 target="_blank" rel="noopener noreferrer"
                 className="block w-full py-4 rounded-xl border-2 border-slate-600 text-center font-bold text-slate-300 hover:text-white hover:bg-slate-700 hover:border-slate-500 transition-all"
               >
@@ -472,17 +480,17 @@ export const LandingPage = () => {
               <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-orange-500 to-pink-500 text-white text-xs font-bold px-4 py-1.5 rounded-full tracking-widest shadow-lg uppercase whitespace-nowrap">
                 A Escolha dos Profissionais
               </div>
-              
+
               <div className="flex-1 mt-2">
                 <h3 className="text-2xl font-bold mb-2 text-white">Anual</h3>
                 <p className="text-violet-200 text-sm mb-6">Maior economia + Implementação</p>
-                
+
                 <div className="flex items-end gap-2 mb-1">
                   <div className="text-6xl font-extrabold text-white tracking-tight">R$ 69</div>
                   <span className="text-xl text-violet-200 font-medium mb-2">/mês</span>
                 </div>
                 <p className="text-xs text-violet-300/80 mb-6">Pago à vista ou em 12x no cartão (R$ 838)</p>
-                
+
                 <div className="bg-black/20 p-3 rounded-xl mb-8 border border-white/10 backdrop-blur-sm">
                   <p className="text-sm font-bold text-orange-400 text-center flex items-center justify-center gap-2">
                     <Zap className="w-4 h-4 fill-orange-400" /> Economia de R$ 600 no ano
@@ -493,15 +501,15 @@ export const LandingPage = () => {
                   <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0" /> Todos os recursos do Mensal</li>
                   <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0" /> <strong>Setup VIP Assistido (Call 1h)</strong></li>
                   <li className="flex items-start gap-3">
-                      <CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0 mt-0.5" /> 
-                      <span className="leading-snug text-violet-100">Ajudamos você a aprovar seu número na Meta sem dores de cabeça.</span>
+                    <CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0 mt-0.5" />
+                    <span className="leading-snug text-violet-100">Ajudamos você a aprovar seu número na Meta sem dores de cabeça.</span>
                   </li>
                   <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0" /> Suporte Prioritário no WhatsApp</li>
                 </ul>
               </div>
-              
-              <a 
-                href={checkoutAnual} 
+
+              <a
+                href={checkoutAnual}
                 target="_blank" rel="noopener noreferrer"
                 className="block w-full py-4 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white text-center font-bold transition-all shadow-[0_0_20px_rgba(249,115,22,0.4)] hover:shadow-[0_0_30px_rgba(249,115,22,0.6)] text-lg hover:-translate-y-1"
               >
@@ -515,17 +523,17 @@ export const LandingPage = () => {
           {/* ZONA DE CONFIANÇA (BYOK + GARANTIA) ALINHADA EM GRID        */}
           {/* ========================================================= */}
           <div className="max-w-5xl mx-auto mt-20 grid md:grid-cols-2 gap-6">
-            
+
             {/* Bloco 1: Transparência (BYOK) */}
             <div className="p-8 rounded-3xl border border-slate-700 bg-slate-800/30 backdrop-blur-sm flex gap-5 items-start">
               <div className="w-12 h-12 bg-blue-500/10 rounded-full flex items-center justify-center shrink-0 border border-blue-500/20">
-                  <ShieldCheck className="w-6 h-6 text-blue-400" />
+                <ShieldCheck className="w-6 h-6 text-blue-400" />
               </div>
               <div>
-                  <h4 className="text-lg font-bold text-white mb-2">Zero taxas escondidas</h4>
-                  <p className="text-sm text-slate-400 leading-relaxed">
-                      Concorrentes cobram "ágio" por cada mensagem. Aqui, você conecta o seu cartão direto na Meta e paga o <strong>preço de custo real</strong> sem marcações abusivas. Liberdade total.
-                  </p>
+                <h4 className="text-lg font-bold text-white mb-2">Zero taxas escondidas</h4>
+                <p className="text-sm text-slate-400 leading-relaxed">
+                  Concorrentes cobram "ágio" por cada mensagem. Aqui, você conecta o seu cartão direto na Meta e paga o <strong>preço de custo real</strong> sem marcações abusivas. Liberdade total.
+                </p>
               </div>
             </div>
 
@@ -552,7 +560,7 @@ export const LandingPage = () => {
               <Lock className="w-4 h-4 text-slate-500" />
               <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Transação 100% Segura via Kiwify</span>
             </div>
-            
+
             <div className="flex flex-wrap justify-center gap-3 mb-4">
               <div className="px-4 py-2 bg-slate-900/80 border border-slate-700/50 rounded-lg flex items-center justify-center shadow-inner">
                 <span className="text-[#32BCAD] font-black text-xs tracking-wider">PIX</span>
@@ -576,12 +584,12 @@ export const LandingPage = () => {
         </div>
       </section>
 
-      
+
 
       {/* --- FAQ --- */}
       <section id="faq" className="py-24 bg-slate-50 relative">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          
+
           <div className="text-center mb-12">
             <div className="inline-flex items-center gap-2 bg-violet-100 text-violet-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mb-4 shadow-sm border border-violet-200">
               Tira Dúvidas
@@ -592,56 +600,56 @@ export const LandingPage = () => {
 
           <div className="space-y-4">
             {[
-              { 
-                q: 'Existem taxas ocultas ou cobrança "por mensagem" no plano?', 
-                a: 'Não! Aqui nós jogamos limpo. A maioria das plataformas cobra um "ágio" absurdo em cima de cada mensagem. No Super Facilita Chat, você paga apenas a assinatura do nosso software. O custo das mensagens é cobrado a preço de custo (centavos) diretamente no seu cartão cadastrado na Meta (Facebook). Zero taxas ocultas, liberdade total para escalar.' 
+              {
+                q: 'Existem taxas ocultas ou cobrança "por mensagem" no plano?',
+                a: 'Não! Aqui nós jogamos limpo. A maioria das plataformas cobra um "ágio" absurdo em cima de cada mensagem. No Super Facilita Chat, você paga apenas a assinatura do nosso software. O custo das mensagens é cobrado a preço de custo (centavos) diretamente no seu cartão cadastrado na Meta (Facebook). Zero taxas ocultas, liberdade total para escalar.'
               },
 
-              { 
-                q: 'O bot consegue vender e enviar link de Pix?', 
-                a: 'Sim! A função principal dele é converter leads em vendas. Basta inserir seus links de checkout ou sua chave Pix Copia e Cola no treinamento do bot. Quando o cliente quiser comprar, a IA faz a oferta e envia os dados de pagamento automaticamente.' 
+              {
+                q: 'O bot consegue vender e enviar link de Pix?',
+                a: 'Sim! A função principal dele é converter leads em vendas. Basta inserir seus links de checkout ou sua chave Pix Copia e Cola no treinamento do bot. Quando o cliente quiser comprar, a IA faz a oferta e envia os dados de pagamento automaticamente.'
               },
 
-              { 
-                q: 'Não sei nada sobre a Api da Meta. Vou conseguir configurar?', 
-                a: 'Com certeza. Se você optar pelo Plano Anual, você ganha o nosso Setup VIP. Nós vamos entrar em uma call com você, aprovar sua empresa no Facebook e plugar a IA. Se optar pelo plano Mensal, temos tutoriais passo a passo super simples.' 
+              {
+                q: 'Não sei nada sobre a Api da Meta. Vou conseguir configurar?',
+                a: 'Com certeza. Se você optar pelo Plano Anual, você ganha o nosso Setup VIP. Nós vamos entrar em uma call com você, aprovar sua empresa no Facebook e plugar a IA. Se optar pelo plano Mensal, temos tutoriais passo a passo super simples.'
               },
 
-              { 
-                q: 'Como o robô aprende sobre o meu negócio? Ele vai inventar respostas?', 
-                a: 'Você terá um espaço simples no sistema para colar as informações da sua empresa (preços, links, regras e produtos). A Inteligência Artificial (Gemini) será treinada na hora, usando apenas o que você forneceu para responder os clientes de forma humanizada, sem inventar dados.' 
+              {
+                q: 'Como o robô aprende sobre o meu negócio? Ele vai inventar respostas?',
+                a: 'Você terá um espaço simples no sistema para colar as informações da sua empresa (preços, links, regras e produtos). A Inteligência Artificial (Gemini) será treinada na hora, usando apenas o que você forneceu para responder os clientes de forma humanizada, sem inventar dados.'
               },
 
-              { 
-                q: 'E se o cliente quiser falar com um humano?', 
-                a: 'Sem problemas! Pelo nosso painel no computador ou pelo App no seu celular, você vê a conversa em tempo real. Com um clique, você pausa o robô para aquele cliente e assume o atendimento humano. Quando terminar, basta reativar a IA.' 
+              {
+                q: 'E se o cliente quiser falar com um humano?',
+                a: 'Sem problemas! Pelo nosso painel no computador ou pelo App no seu celular, você vê a conversa em tempo real. Com um clique, você pausa o robô para aquele cliente e assume o atendimento humano. Quando terminar, basta reativar a IA.'
               },
-              { 
-                q: 'Posso usar o meu número atual do WhatsApp?', 
-                a: 'Sim! Você pode migrar o seu número atual para a API Oficial (ele sairá do aplicativo normal do WhatsApp e rodará direto no nosso painel/app). Porém, muitos clientes preferem comprar um chip novo apenas para a automação e manter o pessoal separado. A escolha é sua!' 
-              },
-
-              { 
-                q: 'Existe risco de bloqueio ou banimento do meu número?', 
-                a: 'O risco é praticamente zero. Diferente de robôs "piratas" (QR Code) que simulam um celular e são banidos toda semana, nós utilizamos a API Oficial da Meta (Cloud API). Trabalhando de forma oficial, seu número fica blindado e extremamente seguro.' 
-              },
-              { 
-                q: 'O bot realmente ouve e entende os áudios?', 
-                a: 'Sim, e esse é nosso maior diferencial. Utilizamos a tecnologia do Google Gemini. Quando seu cliente manda um áudio de 1 minuto, nosso sistema transcreve para texto em segundos, a IA lê a transcrição, entende a dúvida e responde (em texto) imediatamente. Você nunca mais perde venda por falta de tempo de ouvir áudio.' 
+              {
+                q: 'Posso usar o meu número atual do WhatsApp?',
+                a: 'Sim! Você pode migrar o seu número atual para a API Oficial (ele sairá do aplicativo normal do WhatsApp e rodará direto no nosso painel/app). Porém, muitos clientes preferem comprar um chip novo apenas para a automação e manter o pessoal separado. A escolha é sua!'
               },
 
-              { 
-                q: 'Posso disparar campanhas para 10 mil contatos no primeiro dia?', 
-                a: 'Para garantir a segurança do seu número, a Meta (dona do WhatsApp) exige um "aquecimento". Novos números começam podendo enviar campanhas para 250 contatos por dia. Mantendo uma boa qualidade, a Meta aumenta esse limite rapidamente para 1.000, 10.000 e até 100.000 envios diários.' 
+              {
+                q: 'Existe risco de bloqueio ou banimento do meu número?',
+                a: 'O risco é praticamente zero. Diferente de robôs "piratas" (QR Code) que simulam um celular e são banidos toda semana, nós utilizamos a API Oficial da Meta (Cloud API). Trabalhando de forma oficial, seu número fica blindado e extremamente seguro.'
+              },
+              {
+                q: 'O bot realmente ouve e entende os áudios?',
+                a: 'Sim, e esse é nosso maior diferencial. Utilizamos a tecnologia do Google Gemini. Quando seu cliente manda um áudio de 1 minuto, nosso sistema transcreve para texto em segundos, a IA lê a transcrição, entende a dúvida e responde (em texto) imediatamente. Você nunca mais perde venda por falta de tempo de ouvir áudio.'
               },
 
-              { 
-                q: 'Preciso deixar o computador ou celular ligado na internet?', 
-                a: 'Não! O Super Facilita Chat é 100% hospedado em nuvem. Uma vez configurado, você pode desligar seu computador, ficar sem bateria no celular, ou viajar. O robô continuará atendendo, vendendo e disparando campanhas 24 horas por dia.' 
+              {
+                q: 'Posso disparar campanhas para 10 mil contatos no primeiro dia?',
+                a: 'Para garantir a segurança do seu número, a Meta (dona do WhatsApp) exige um "aquecimento". Novos números começam podendo enviar campanhas para 250 contatos por dia. Mantendo uma boa qualidade, a Meta aumenta esse limite rapidamente para 1.000, 10.000 e até 100.000 envios diários.'
               },
-              { 
-                q: 'O aplicativo funciona em iPhone (iOS)?', 
-                a: 'No momento, nosso App nativo com notificações push é exclusivo para Android. No entanto, o painel do sistema é totalmente responsivo e pode ser acessado pelo navegador Safari de qualquer iPhone ou iPad com a mesma eficiência.' 
+
+              {
+                q: 'Preciso deixar o computador ou celular ligado na internet?',
+                a: 'Não! O Super Facilita Chat é 100% hospedado em nuvem. Uma vez configurado, você pode desligar seu computador, ficar sem bateria no celular, ou viajar. O robô continuará atendendo, vendendo e disparando campanhas 24 horas por dia.'
+              },
+              {
+                q: 'O aplicativo funciona em iPhone (iOS)?',
+                a: 'No momento, nosso App nativo com notificações push é exclusivo para Android. No entanto, o painel do sistema é totalmente responsivo e pode ser acessado pelo navegador Safari de qualquer iPhone ou iPad com a mesma eficiência.'
               },
             ].map((faq, idx) => (
               <details key={idx} className="group bg-white rounded-2xl border border-slate-200 overflow-hidden open:shadow-lg open:border-violet-300 transition-all duration-300">
@@ -665,11 +673,10 @@ export const LandingPage = () => {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Falar no WhatsApp"
-        className={`fixed right-6 flex items-center justify-center p-4 rounded-full shadow-2xl bg-[#25D366] text-white group transition-all duration-300 ease-in-out hover:bg-[#20ba5a] hover:scale-110 ${
-          showFloatButton 
-            ? 'bottom-6 opacity-100 z-50' 
+        className={`fixed right-6 flex items-center justify-center p-4 rounded-full shadow-2xl bg-[#25D366] text-white group transition-all duration-300 ease-in-out hover:bg-[#20ba5a] hover:scale-110 ${showFloatButton
+            ? 'bottom-6 opacity-100 z-50'
             : '-bottom-20 opacity-0 -z-10 pointer-events-none'
-        }`}
+          }`}
       >
         {/* Ícone SVG Oficial do WhatsApp  */}
         <svg viewBox="0 0 24 24" className="w-8 h-8 fill-current" xmlns="http://www.w3.org/2000/svg">

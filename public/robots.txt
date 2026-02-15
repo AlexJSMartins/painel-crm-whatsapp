@@ -1,0 +1,23 @@
+# https://www.robotstxt.org/robotstxt.html
+User-agent: *
+Allow: /
+Allow: /privacy-policy
+Allow: /terms
+
+
+# --- PÁGINAS PRIVADAS (Bloquear todas as telas do sistema) ---
+
+Disallow: /dashboard
+Disallow: /chat
+Disallow: /contacts
+Disallow: /bulk-message
+Disallow: /products
+Disallow: /funnels
+Disallow: /templates
+Disallow: /settings
+Disallow: /api/
+Disallow: /login
+Disallow: /Register
+
+# Mapa do site para o Google
+Sitemap: https://superfacilita.com/sitemap.xml

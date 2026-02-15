@@ -1,6 +1,6 @@
 // src/pages/LoginPage.tsx
 import React, { useState } from 'react';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader, LogIn } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader } from 'lucide-react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.tsx';
 
@@ -40,23 +40,35 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-page p-4 font-sans transition-colors duration-300">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-tr from-orange-400 to-blue-900 p-4 font-sans transition-colors duration-300">
       
       <div className="w-full max-w-md bg-surface rounded-2xl shadow-xl border border-border overflow-hidden transform transition-all mb-6">
         
         {/* Header */}
         <div className="p-8 text-center bg-surface border-b border-border relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-tr from-saas-blue/5 to-transparent pointer-events-none"></div>
-          
-          <div className="w-16 h-16 bg-saas-blue/10 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm relative z-10 border border-saas-blue/20">
-             <LogIn className="w-8 h-8 text-saas-blue" />
-          </div>
-          <h2 className="text-2xl font-black text-text-primary relative z-10 tracking-tight">Bem-vindo de volta</h2>
-          <p className="text-text-secondary mt-2 text-sm relative z-10">Acesse seu painel de atendimento.</p>
-        </div>
+  {/* Gradiente sutil usando o seu novo Laranja de destaque */}
+  <div className="absolute inset-0 bg-gradient-to-tr from-blue-800 to-orange-300 pointer-events-none"></div>
+  
+  {/* Contêiner da Logo - Aumentamos o brilho para destacar o logo sem fundo */}
+  <div className="w-18 h-18 bg-gradient-to-tr from-white to-orange-200 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm relative z-10 border border-orange-500/20">
+      <img 
+        src="/logo.svg" 
+        alt="Logo Super Facilita" 
+        className="w-28 h-28 object-contain transform hover:scale-110 transition-transform duration-300" 
+      />
+      <h1 className="text-xl font-bold text-text-primary relative z-10">Super Facilita Chat</h1>
+  </div>
+  
+  <h2 className="text-2xl font-black text-text-primary relative z-10 tracking-tight">
+    Bem-vindo de volta
+  </h2>
+  <p className="text-slate-50 mt-2 text-sm relative z-10">
+    Acesse seu painel de atendimento.
+  </p>
+</div>
 
         {/* Formulário */}
-        <div className="p-8">
+        <div className="p-8 bg-orange-300/40">
           <form onSubmit={handleLogin} className="space-y-5">
             
             {error && (
@@ -89,7 +101,7 @@ export const LoginPage: React.FC = () => {
             <div className="space-y-1.5">
               <div className="flex justify-between items-center">
                 <label className="text-xs font-bold text-text-secondary uppercase tracking-wide">Senha</label>
-                {/* <a href="#" className="text-xs text-saas-blue hover:underline">Esqueceu a senha?</a> */}
+                 <a href="#" className="text-xs text-saas-blue hover:underline">Esqueceu a senha?</a>
               </div>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none transition-colors">
