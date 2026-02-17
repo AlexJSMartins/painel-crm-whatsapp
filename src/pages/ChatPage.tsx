@@ -35,7 +35,7 @@ function ChatPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   
   // --- NOVOS ESTADOS PARA FILTRO ---
-  const [tenantStatus, setTenantStatus] = useState<'ACTIVE' | 'TRIAL' | 'OVERDUE' | 'CANCELED' | 'BANNED'>('ACTIVE');
+  const [tenantStatus, setTenantStatus] = useState<'ACTIVE' | 'TRIAL' | 'OVERDUE' | 'CANCELED' | 'BANNED' | 'INACTIVE'>('INACTIVE'); // Começa bloqueado!
   const [tenants, setTenants] = useState<TenantOption[]>([]); // Lista de bots para o filtro
   const [filterTenantId, setFilterTenantId] = useState<string>('ALL'); // O filtro selecionado
 
@@ -49,32 +49,35 @@ function ChatPage() {
   };
 
   // 1. BUSCAR STATUS + LISTA DE TENANTS (BOTS)
-  const fetchTenantData = async () => {
+ const fetchTenantData = async () => {
     try {
-      // Busca status do plano
       const statusRes = await fetch(`${API_URL}/bot-actions/payment-status`, { 
         method: 'GET',
         headers: getAuthHeaders() 
       });
+      
       if (statusRes.ok) {
         const data = await statusRes.json();
-        setTenantStatus(data.status);
+        // Se a API retornar sucesso, define o status real (ou INACTIVE se vier vazio)
+        setTenantStatus(data.status || 'INACTIVE');
+      } else {
+        // Se a API der erro (401, 500, etc), bloqueia por segurança
+        setTenantStatus('INACTIVE');
       }
 
-      // Busca lista de Tenants (Bots) para o filtro
-      // Se você tiver múltiplos tenants, essa rota deve retornar um array
-      const tenantsRes = await fetch(`${API_URL}/tenant`, { // Ajuste se sua rota for diferente
+      const tenantsRes = await fetch(`${API_URL}/tenant`, {
         headers: getAuthHeaders() 
       });
       
       if (tenantsRes.ok) {
         const data = await tenantsRes.json();
-        // Garante que seja array
         const list = Array.isArray(data) ? data : [data];
         setTenants(list);
       }
     } catch (error) {
       console.error('Erro ao buscar dados do tenant', error);
+      // Se a internet cair ou der crash, bloqueia!
+      setTenantStatus('INACTIVE');
     }
   };
 

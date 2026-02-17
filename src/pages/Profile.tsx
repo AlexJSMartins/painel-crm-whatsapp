@@ -158,7 +158,7 @@ export const ProfilePage: React.FC = () => {
         {/* Versão */}
         <div className="mt-8 text-center">
             <p className="text-xs text-text-secondary opacity-60">
-            ABDigital Workspace v1.0.0
+            Super Facilita Chat Workspace v1.0.0
             </p>
         </div>
 

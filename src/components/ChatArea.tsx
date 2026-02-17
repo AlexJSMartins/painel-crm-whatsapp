@@ -362,7 +362,7 @@ interface ChatAreaProps {
   onInfoClick: () => void;
   isInfoOpen: boolean;
   onBack: () => void;
-  tenantStatus: 'ACTIVE' | 'TRIAL' | 'OVERDUE' | 'CANCELED' | 'BANNED';
+  tenantStatus: 'ACTIVE' | 'TRIAL' | 'OVERDUE' | 'CANCELED' | 'BANNED' | 'INACTIVE';
 }
 
 export const ChatArea: React.FC<ChatAreaProps> = ({
@@ -443,9 +443,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         setMessages((prev) => {
           // Evita duplicação verificando se o ID já existe
           if (prev.some((m) => m.id === data.message.id)) return prev;
-          
+
           // Adiciona a mensagem real (data.message) e não o payload inteiro (data)
-          return [...prev, data.message]; 
+          return [...prev, data.message];
         });
       }
     };
@@ -746,19 +746,25 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           <div className="flex flex-col items-center justify-center p-4 bg-red-50 dark:bg-red-900/10 rounded-xl border border-red-200 animate-in slide-in-from-bottom-2">
             <div className="flex items-center gap-2 text-red-700 dark:text-red-500 font-bold mb-1">
               <AlertTriangle size={18} />
-              {tenantStatus === 'CANCELED' ? 'Assinatura Cancelada' : 'Pagamento Pendente'}
+              {tenantStatus === 'CANCELED' ? 'Assinatura Cancelada' :
+                tenantStatus === 'INACTIVE' ? 'Conta Inativa' : 'Pagamento Pendente'}
             </div>
             <p className="text-xs text-red-600 dark:text-red-400 mb-3 text-center">
-              Seu acesso de envio está suspenso. Regularize para voltar a responder seus leads.
+              {tenantStatus === 'INACTIVE'
+                ? 'Sua conta ainda não foi ativada. Contate o suporte para liberar o sistema.'
+                : 'Seu acesso de envio está suspenso. Regularize para voltar a responder seus leads.'}
             </p>
-            <a
-              href="LINK_DO_SEU_CHECKOUT_OU_PORTAL_DO_CLIENTE"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-red-600 text-white px-6 py-2 rounded-full font-bold text-sm hover:bg-red-700 transition-colors"
-            >
-              Regularizar Agora
-            </a>
+            {/* Esconde o botão de pagar se ele for apenas Inativo manual */}
+            {tenantStatus !== 'INACTIVE' && (
+              <a
+                href="http://superfacilita.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-red-600 text-white px-6 py-2 rounded-full font-bold text-sm hover:bg-red-700 transition-colors"
+              >
+                Regularizar Agora
+              </a>
+            )}
           </div>
 
         ) : isInputBlocked ? (
