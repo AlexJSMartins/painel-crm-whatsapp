@@ -61,6 +61,13 @@ export const AdminPlansPage = () => {
     const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
     const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
 
+    // --- ESTADOS DE CRIAÇÃO DE CLIENTE ---
+    const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+    const [isCreatingUser, setIsCreatingUser] = useState(false);
+    const [newUserData, setNewUserData] = useState({
+        name: '', email: '', tenantName: '', password: ''
+    });
+
     const getHeaders = () => ({ 'painel-adm': adminSecret });
 
     useEffect(() => {
@@ -94,6 +101,31 @@ export const AdminPlansPage = () => {
         setAdminSecret('');
         setPlans([]);
     };
+
+    const handleCreateCustomer = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (newUserData.password.length < 6) return toast({ title: 'Senha muito curta', variant: 'destructive' });
+
+        setIsCreatingUser(true);
+        try {
+            // Bate na rota de signup passando a chave mestra no header
+            await api.post('/auth/signup', newUserData, { headers: getHeaders() });
+
+            toast({ title: 'Cliente criado com sucesso!', className: 'bg-green-600 text-white' });
+            setIsUserModalOpen(false);
+            setNewUserData({ name: '', email: '', tenantName: '', password: '' });
+            fetchCustomers(); // Atualiza a tabela na hora
+        } catch (error: any) {
+            toast({
+                title: 'Erro ao criar',
+                description: error.response?.data?.message || 'Erro desconhecido',
+                variant: 'destructive'
+            });
+        } finally {
+            setIsCreatingUser(false);
+        }
+    };
+
 
     const fetchPlans = async () => {
         setIsLoading(true);
@@ -148,7 +180,7 @@ export const AdminPlansPage = () => {
     // =========================================================
     // NOVAS FUNÇÕES DE AÇÃO DO CLIENTE
     // =========================================================
-    
+
     // Função 1: Mudar Status (Bloquear / Desbloquear)
     const changeCustomerStatus = async (tenantId: string, newStatus: string) => {
         setActionLoadingId(tenantId);
@@ -367,6 +399,14 @@ export const AdminPlansPage = () => {
                             <span className="bg-violet-100 text-violet-800 text-xs font-bold px-3 py-1 rounded-full">
                                 Total: {customers.length}
                             </span>
+                            {/* ⬅️ NOVO BOTÃO AQUI */}
+                            <button
+                                onClick={() => setIsUserModalOpen(true)}
+                                className="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-colors shadow-sm"
+                            >
+                                <Plus size={16} /> Novo Cliente
+                            </button>
+
                         </div>
 
                         <div className="overflow-visible relative">
@@ -403,9 +443,9 @@ export const AdminPlansPage = () => {
                                                     </div>
                                                 </td>
                                                 <td className="p-4 text-right relative">
-                                                    
+
                                                     {/* BOTÃO QUE ABRE O MENU DE AÇÕES */}
-                                                    <button 
+                                                    <button
                                                         onClick={(e) => {
                                                             e.stopPropagation(); // Evita fechar o menu ao clicar
                                                             setOpenDropdownId(openDropdownId === customer.id ? null : customer.id);
@@ -419,25 +459,25 @@ export const AdminPlansPage = () => {
                                                     {/* DROPDOWN DE AÇÕES (Flutuante) */}
                                                     {openDropdownId === customer.id && customer.tenant && (
                                                         <div className="absolute right-8 top-10 w-48 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden text-left animate-in fade-in zoom-in-95">
-                                                            
-                                                            <button 
+
+                                                            <button
                                                                 onClick={(e) => { e.stopPropagation(); addDaysToCustomer(customer.tenant!.id); }}
                                                                 className="w-full flex items-center gap-2 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 hover:text-violet-600 transition-colors"
                                                             >
                                                                 <PlusCircle size={16} /> Dar Dias de Cortesia
                                                             </button>
-                                                            
+
                                                             <div className="h-px bg-slate-100"></div>
-                                                            
+
                                                             {customer.tenant.status !== 'BANNED' ? (
-                                                                <button 
+                                                                <button
                                                                     onClick={(e) => { e.stopPropagation(); changeCustomerStatus(customer.tenant!.id, 'BANNED'); }}
                                                                     className="w-full flex items-center gap-2 px-4 py-3 text-sm text-red-600 hover:bg-red-50 transition-colors"
                                                                 >
                                                                     <Lock size={16} /> Bloquear Acesso
                                                                 </button>
                                                             ) : (
-                                                                <button 
+                                                                <button
                                                                     onClick={(e) => { e.stopPropagation(); changeCustomerStatus(customer.tenant!.id, 'ACTIVE'); }}
                                                                     className="w-full flex items-center gap-2 px-4 py-3 text-sm text-green-600 hover:bg-green-50 transition-colors"
                                                                 >
@@ -453,7 +493,48 @@ export const AdminPlansPage = () => {
                                 </tbody>
                             </table>
                         </div>
+                        {/* ⬅️ NOVO MODAL (Coloque no final, antes de fechar a div da aba customers) */}
+                        {isUserModalOpen && (
+                            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
+                                <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+                                    <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+                                        <h3 className="font-bold text-slate-900 text-lg">Cadastrar Novo Cliente</h3>
+                                        <button onClick={() => setIsUserModalOpen(false)} className="text-slate-400 hover:text-red-500">
+                                            <Trash2 size={20} className="hidden" /> {/* gambiarra visual pro X */}
+                                            <span className="text-xl leading-none">&times;</span>
+                                        </button>
+                                    </div>
+
+                                    <form onSubmit={handleCreateCustomer} className="p-6 space-y-4">
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Nome da Empresa</label>
+                                            <input required type="text" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none" placeholder="Ex: Pizzaria do Mario" value={newUserData.tenantName} onChange={e => setNewUserData({ ...newUserData, tenantName: e.target.value })} />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Nome do Proprietário</label>
+                                            <input required type="text" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none" placeholder="Ex: Mario Bros" value={newUserData.name} onChange={e => setNewUserData({ ...newUserData, name: e.target.value })} />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">E-mail de Login</label>
+                                            <input required type="email" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none" placeholder="mario@pizzaria.com" value={newUserData.email} onChange={e => setNewUserData({ ...newUserData, email: e.target.value })} />
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Senha Inicial</label>
+                                            <input required type="text" minLength={6} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none font-mono" placeholder="Senha provisória" value={newUserData.password} onChange={e => setNewUserData({ ...newUserData, password: e.target.value })} />
+                                        </div>
+
+                                        <div className="pt-4 flex gap-3">
+                                            <button type="button" onClick={() => setIsUserModalOpen(false)} className="flex-1 py-2.5 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Cancelar</button>
+                                            <button type="submit" disabled={isCreatingUser} className="flex-1 py-2.5 rounded-xl font-bold text-white bg-violet-600 hover:bg-violet-700 transition-colors flex justify-center items-center">
+                                                {isCreatingUser ? <Loader2 className="animate-spin" size={20} /> : 'Salvar Cliente'}
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        )}
                     </div>
+
                 )}
 
             </div>
