@@ -56,6 +56,12 @@ const BulkMessagePage = lazy(() =>
     default: module.BulkMessagePage,
   })),
 );
+
+const AdminPlansPage = lazy(() =>
+  import("./pages/AdminPlansPage.tsx").then((module) => ({
+    default: module.AdminPlansPage,
+  })),
+);
 // Páginas leves podem ser importadas normal
 import { LoginPage } from "./pages/LoginPage.tsx";
 
@@ -64,6 +70,8 @@ import { TermsOfUse } from "./components/termOfUse.tsx";
 import { LandingPage } from "./pages/LandingPage.tsx";
 import { PublicOnlyRoute } from "./auth/PublicOnlyRoute.tsx";
 import { Toaster } from "./ui/toast.tsx";
+import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.tsx";
+import { ResetPasswordPage } from "./pages/ResetPasswordPage.tsx";
 
 function App() {
   return (
@@ -96,11 +104,28 @@ function App() {
             }
           />
 
+          <Route 
+            path="/forgot-password" 
+            element={
+              <PublicOnlyRoute>
+                <ForgotPasswordPage />
+              </PublicOnlyRoute>} />
           
+          <Route 
+            path="/reset-password" 
+            element={
+              <PublicOnlyRoute>
+                <ResetPasswordPage />
+              </PublicOnlyRoute>} />
+
+
 
           {/* Rota Pública que DEVE ser acessível mesmo logado */}
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/terms-of-use" element={<TermsOfUse />} />
+
+          {/* Rota de administração de planos, acessível mesmo para usuários logados, mas só para super admin */}
+          <Route path="/super-admin-plans" element={<AdminPlansPage />} />
 
           {/* --- ROTAS PRIVADAS --- */}
           <Route element={<PrivateRoute />}>

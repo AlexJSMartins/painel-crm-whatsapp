@@ -2,7 +2,7 @@
 User-agent: *
 Allow: /
 Allow: /privacy-policy
-Allow: /terms
+Allow: /terms-of-use
 
 
 # --- PÁGINAS PRIVADAS (Bloquear todas as telas do sistema) ---
@@ -17,7 +17,10 @@ Disallow: /templates
 Disallow: /settings
 Disallow: /api/
 Disallow: /login
-Disallow: /Register
+Disallow: /profile
+Disallow: /change-password
+
+
 
 # Mapa do site para o Google
 Sitemap: https://superfacilita.com/sitemap.xml
