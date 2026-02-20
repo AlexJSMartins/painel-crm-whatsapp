@@ -18,18 +18,22 @@ export function loadFacebookSdk(appId: string): Promise<void> {
   if (sdkPromise) return sdkPromise;
 
   sdkPromise = new Promise((resolve, reject) => {
-    // Se o FB já foi carregado no window (ex: por cache do navegador)
-    if (window.FB) {
+    window.fbAsyncInit = () => {
+      if (!window.FB) {
+        reject(new Error('Facebook SDK não carregou corretamente'));
+        return;
+      }
+
       window.FB.init({
         appId,
         cookie: true,
         xfbml: false,
         version: 'v21.0',
       });
+
       sdkLoaded = true;
       resolve();
-      return;
-    }
+    };
 
     // Evita carregar duas vezes
     if (!document.getElementById('facebook-jssdk')) {
