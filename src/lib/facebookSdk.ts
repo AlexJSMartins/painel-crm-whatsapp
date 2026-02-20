@@ -1,6 +1,5 @@
 // frontend/src/lib/facebookSdk.ts
 
-/* 1️⃣ Declaração global para o TypeScript */
 declare global {
   interface Window {
     FB: any;
@@ -8,33 +7,22 @@ declare global {
   }
 }
 
-/* 2️⃣ Controle de carregamento */
-let sdkLoaded = false;
 let sdkPromise: Promise<void> | null = null;
 
-/* 3️⃣ Função reutilizável */
 export function loadFacebookSdk(appId: string): Promise<void> {
-  if (sdkLoaded) return Promise.resolve();
   if (sdkPromise) return sdkPromise;
 
   sdkPromise = new Promise((resolve, reject) => {
-    // 🚀 CORREÇÃO 1: Se o FB já foi carregado no window (ex: por cache do navegador)
-    if (window.FB) {
-      window.FB.init({
-        appId,
-        cookie: true,
-        xfbml: false,
-        version: 'v21.0',
-      });
-      sdkLoaded = true;
+
+    // Se já existe FB e já foi inicializado
+    if (window.FB && window.FB.getLoginStatus) {
       resolve();
       return;
     }
 
-    // Caso o script ainda não tenha carregado, preparamos a função de callback
-    window.fbAsyncInit = () => {
+    window.fbAsyncInit = function () {
       if (!window.FB) {
-        reject(new Error('Facebook SDK não carregou corretamente'));
+        reject(new Error("FB não disponível"));
         return;
       }
 
@@ -42,24 +30,21 @@ export function loadFacebookSdk(appId: string): Promise<void> {
         appId,
         cookie: true,
         xfbml: false,
-        version: 'v21.0',
+        version: 'v24.0', // já atualiza aqui
       });
 
-      sdkLoaded = true;
       resolve();
     };
 
-    // 🚀 CORREÇÃO 2: Injeta o script se ele não existir na página
-    if (!document.getElementById('facebook-jssdk')) {
+    const existingScript = document.getElementById('facebook-jssdk');
+
+    if (!existingScript) {
       const script = document.createElement('script');
       script.id = 'facebook-jssdk';
-      // Mudei para pt_BR para garantir compatibilidade local
-      script.src = 'https://connect.facebook.net/pt_BR/sdk.js'; 
+      script.src = 'https://connect.facebook.net/pt_BR/sdk.js';
       script.async = true;
       script.defer = true;
-
-      script.onerror = () => reject(new Error('Falha ao carregar o SDK do Facebook'));
-
+      script.onerror = () => reject(new Error('Erro ao carregar SDK'));
       document.body.appendChild(script);
     }
   });
