@@ -8,51 +8,70 @@ declare global {
 }
 
 let sdkPromise: Promise<void> | null = null;
+let isInitialized = false;
 
 export function loadFacebookSdk(appId: string): Promise<void> {
-  // Retorna a promise existente se já estiver em andamento/resolvida
+  // 1. Se já está inicializado e pronto, resolve imediatamente
+  if (isInitialized && window.FB) {
+    return Promise.resolve();
+  }
+
+  // 2. Se a promise já existe (script está a carregar), retorna-a
   if (sdkPromise) return sdkPromise;
 
   sdkPromise = new Promise((resolve, reject) => {
-    // 1. Validação de segurança para o .env
     if (!appId) {
-      console.error("❌ Meta APP_ID não encontrado! Verifique o arquivo .env.");
       reject(new Error("App ID está vazio."));
       return;
     }
 
-    // Função centralizada para inicializar o SDK
-    const initFB = () => {
-      window.FB.init({
-        appId,
-        cookie: true,
-        xfbml: false,
-        version: 'v24.0', // Versão atualizada
-      });
-      resolve();
+    // 3. Função segura para inicializar
+    const doInit = () => {
+      try {
+        window.FB.init({
+          appId,
+          cookie: true,
+          xfbml: false,
+          version: 'v24.0', // Mantemos a versão mais recente
+        });
+        isInitialized = true;
+        console.log("✅ SDK da Meta inicializado com sucesso.");
+        resolve();
+      } catch (err) {
+        console.error("❌ Falha no FB.init():", err);
+        reject(err);
+      }
     };
 
-    // 2. Se o objeto FB já existe no navegador (ex: HMR do Vite ou remount)
-    // Inicializamos imediatamente e ignoramos a injeção do script
-    if (window.FB) {
-      initFB();
+    // 4. Se o script base já existe na janela E já tem a função init
+    if (window.FB && typeof window.FB.init === 'function') {
+      doInit();
       return;
     }
 
-    // 3. Se não existe, preparamos o callback para quando o script baixar
-    window.fbAsyncInit = initFB;
+    // 5. Prepara o callback global (o Facebook chama isto quando terminar de carregar)
+    window.fbAsyncInit = () => {
+      doInit();
+    };
 
-    // 4. Injetamos o script da Meta
-    const existingScript = document.getElementById('facebook-jssdk');
-
-    if (!existingScript) {
+    // 6. Injeta o script apenas se não existir no DOM
+    const scriptId = 'facebook-jssdk';
+    if (!document.getElementById(scriptId)) {
+      console.log("⬇️ Injetando script do Facebook...");
       const script = document.createElement('script');
-      script.id = 'facebook-jssdk';
+      script.id = scriptId;
       script.src = 'https://connect.facebook.net/pt_BR/sdk.js';
       script.async = true;
       script.defer = true;
-      script.onerror = () => reject(new Error('Erro ao carregar o SDK do Facebook'));
-      document.body.appendChild(script);
+      script.onerror = () => reject(new Error('Erro de rede ao carregar o script da Meta'));
+      
+      // Inserir antes da primeira tag script para prioridade
+      const fjs = document.getElementsByTagName('script')[0];
+      if (fjs && fjs.parentNode) {
+        fjs.parentNode.insertBefore(script, fjs);
+      } else {
+        document.body.appendChild(script);
+      }
     }
   });
 
