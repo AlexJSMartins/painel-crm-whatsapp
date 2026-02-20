@@ -69,19 +69,19 @@ export const LandingPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-3">
-  {/* Aumentamos o contêiner pai para w-12 ou w-14 */}
-  <div className="w-12 h-12 flex items-center justify-center">
-    <img
-      src="/logo.svg"
-      alt="Logo Super Facilita"
-      /* w-full garante que a imagem use todo o espaço do pai expanded */
-      className="w-full h-full object-contain transform scale-125" 
-    />
-  </div>
-  <span className="font-bold text-xl tracking-tight text-white">
-    Super Facilita Chat
-  </span>
-</div>
+              {/* Aumentamos o contêiner pai para w-12 ou w-14 */}
+              <div className="w-12 h-12 flex items-center justify-center">
+                <img
+                  src="/logo.svg"
+                  alt="Logo Super Facilita"
+                  /* w-full garante que a imagem use todo o espaço do pai expanded */
+                  className="w-full h-full object-contain transform scale-125"
+                />
+              </div>
+              <span className="font-bold text-xl tracking-tight text-white">
+                Super Facilita Chat
+              </span>
+            </div>
 
             {/* Desktop Menu */}
             <nav className="hidden md:flex items-center gap-8">
@@ -674,8 +674,8 @@ export const LandingPage = () => {
         rel="noopener noreferrer"
         aria-label="Falar no WhatsApp"
         className={`fixed right-6 flex items-center justify-center p-4 rounded-full shadow-2xl bg-[#25D366] text-white group transition-all duration-300 ease-in-out hover:bg-[#20ba5a] hover:scale-110 ${showFloatButton
-            ? 'bottom-6 opacity-100 z-50'
-            : '-bottom-20 opacity-0 -z-10 pointer-events-none'
+          ? 'bottom-6 opacity-100 z-50'
+          : '-bottom-20 opacity-0 -z-10 pointer-events-none'
           }`}
       >
         {/* Ícone SVG Oficial do WhatsApp  */}

@@ -2,10 +2,9 @@
 import React, { useState, useEffect } from 'react';
 import {
   Edit, Trash, Plus, X, Save, Settings, MessageSquare, Link as LinkIcon,
-  AlertTriangle, Check, Smartphone, BrainCircuit, Loader, Info
+  AlertTriangle, Check, Smartphone, BrainCircuit, Loader, Info, Key, Lock
 } from 'lucide-react';
 import { WhatsAppConnectButton } from '../components/WhatsAppConnectButton';
-
 
 const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
 
@@ -27,6 +26,11 @@ interface Tenant {
   geminiPromptTemplate: string;
   whatsappSession?: WhatsappSession;
   whatsappSessionId?: string;
+  webhookUrl?: string; 
+  apiKey?: string;  
+  // ⬇️ NOVOS CAMPOS PARA CONTROLE DE PLANO
+  maxBots?: number;
+  hasAutomation?: boolean;   
 }
 
 interface Notification {
@@ -49,7 +53,7 @@ export const SettingsPage: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  // Form
+  // Form 
   const [formData, setFormData] = useState({
     name: '',
     internalName: '',
@@ -57,7 +61,8 @@ export const SettingsPage: React.FC = () => {
     geminiApiKey: '',
     botName: '',
     geminiPromptTemplate: '',
-    whatsappSessionId: ''
+    whatsappSessionId: '',
+    webhookUrl: '' 
   });
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
@@ -149,7 +154,7 @@ export const SettingsPage: React.FC = () => {
     setFormData({
       name: '', internalName: '', companyName: '',
       geminiApiKey: '', botName: '', geminiPromptTemplate: '',
-      whatsappSessionId: ''
+      whatsappSessionId: '', webhookUrl: ''
     });
     setEditingId(null);
     fetchAvailableSessions();
@@ -165,10 +170,24 @@ export const SettingsPage: React.FC = () => {
       geminiApiKey: tenant.geminiApiKey || '',
       botName: tenant.botName || '',
       geminiPromptTemplate: tenant.geminiPromptTemplate || '',
-      whatsappSessionId: tenant.whatsappSession?.id || ''
+      whatsappSessionId: tenant.whatsappSession?.id || '',
+      webhookUrl: tenant.webhookUrl || '' 
     });
     setIsModalOpen(true);
   };
+
+  // =========================================================================
+  // 🚀 LÓGICA DE LIMITES DO PLANO (Feature Flags)
+  // =========================================================================
+  
+  // Pega as regras do plano baseadas no primeiro bot que o cliente tem (se houver)
+  // Se não tiver nenhum, assume limite 1 e sem automação (plano free padrão)
+  const currentBotsCount = tenants.length;
+  const maxAllowedBots = tenants[0]?.maxBots || 1; 
+  const hasAutomationEnabled = tenants[0]?.hasAutomation || false;
+
+  // Verifica se ele pode criar mais um
+  const canCreateNewBot = currentBotsCount < maxAllowedBots;
 
   return (
     <div className="p-6 lg:p-10 h-full overflow-y-auto bg-page">
@@ -193,12 +212,23 @@ export const SettingsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+        <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto items-center">
           <WhatsAppConnectButton onSuccess={fetchAvailableSessions} />
 
-          <button onClick={openNewModal} className="btn-primary">
-            <Plus size={18} /> Novo Bot
-          </button>
+          {/* 🚀 BOTÃO "NOVO BOT" BLOQUEADO SE ATINGIR O LIMITE */}
+          {canCreateNewBot ? (
+            <button onClick={openNewModal} className="btn-primary">
+              <Plus size={18} /> Novo Bot
+            </button>
+          ) : (
+            <button 
+                disabled 
+                className="bg-slate-200 text-slate-500 px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 cursor-not-allowed opacity-80 border border-slate-300"
+                title={`Limite de ${maxAllowedBots} bot(s) do seu plano atingido.`}
+            >
+              <Lock size={16} /> Limite Atingido
+            </button>
+          )}
         </div>
       </div>
 
@@ -307,7 +337,7 @@ export const SettingsPage: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="p-6 overflow-y-auto space-y-6">
+            <form id="tenant-form" onSubmit={handleSave} className="p-6 overflow-y-auto space-y-6">
 
               {/* SELEÇÃO DE NÚMERO */}
               <div className="bg-page/50 p-5 rounded-xl border border-[var(--input-border)]">
@@ -329,7 +359,7 @@ export const SettingsPage: React.FC = () => {
                     </option>
                   )}
 
-                  {/* Lista os números que ainda não foram usados em nenhum Bot */}
+                  {/* Lista os números disponíveis */}
                   {availableSessions.map(session => (
                     <option key={session.id} value={session.id}>
                       {`${session.name || 'WhatsApp'} - ID: ${session.phoneNumberId}`}
@@ -391,13 +421,54 @@ export const SettingsPage: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              {/* =================================================================
+                  🚀 EXIBE INTEGRAÇÃO APENAS SE O PLANO PERMITIR
+              ================================================================= */}
+              {hasAutomationEnabled && (
+                  <div className="space-y-4 pt-4 border-t border-[var(--input-border)]">
+                    <h3 className="text-sm font-bold text-blue-600 flex items-center gap-2">
+                      <LinkIcon size={18} /> Integração Avançada (Webhooks)
+                    </h3>
+
+                    <div className="grid grid-cols-1 gap-4">
+                      {editingId && tenants.find(t => t.id === editingId)?.apiKey && (
+                        <div>
+                          <label className="input-label flex items-center gap-1"><Key size={14} /> Chave da API (Token)</label>
+                          <input 
+                            type="text" 
+                            readOnly 
+                            className="input-field font-mono text-xs bg-page/50 cursor-not-allowed text-text-secondary" 
+                            value={tenants.find(t => t.id === editingId)?.apiKey} 
+                          />
+                          <p className="text-[10px] text-text-secondary mt-1">
+                            Use esta chave no Header <code className="bg-page px-1 rounded">x-api-key</code> de aplicações externas.
+                          </p>
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="input-label">Webhook URL (Onde enviar eventos)</label>
+                        <input 
+                          type="url" 
+                          className="input-field font-mono text-sm" 
+                          placeholder="https://sua-automacao.com/webhook/..."
+                          value={formData.webhookUrl} 
+                          onChange={e => setFormData({ ...formData, webhookUrl: e.target.value })} 
+                        />
+                      </div>
+                    </div>
+                  </div>
+              )}
+              {/* ================================================================= */}
+
             </form>
 
             <div className="p-5 border-t border-[var(--input-border)] flex justify-end gap-3 bg-page/30">
               <button onClick={() => setIsModalOpen(false)} className="btn-secondary">
                 Cancelar
               </button>
-              <button onClick={handleSave} disabled={isSaving} className="btn-primary min-w-[140px]">
+              <button type="submit" form="tenant-form" disabled={isSaving} className="btn-primary min-w-[140px]">
                 {isSaving ? <Loader className="animate-spin" size={18} /> : <><Save size={18} /> Salvar Bot</>}
               </button>
             </div>

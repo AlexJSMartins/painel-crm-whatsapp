@@ -57,9 +57,9 @@ const BulkMessagePage = lazy(() =>
   })),
 );
 
-const AdminPlansPage = lazy(() =>
-  import("./pages/AdminPlansPage.tsx").then((module) => ({
-    default: module.AdminPlansPage,
+const AdminPage = lazy(() =>
+  import("./pages/admin/AdminPage.tsx").then((module) => ({
+    default: module.AdminPage,
   })),
 );
 // Páginas leves podem ser importadas normal
@@ -72,6 +72,7 @@ import { PublicOnlyRoute } from "./auth/PublicOnlyRoute.tsx";
 import { Toaster } from "./ui/toast.tsx";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.tsx";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage.tsx";
+
 
 function App() {
   return (
@@ -125,7 +126,7 @@ function App() {
           <Route path="/terms-of-use" element={<TermsOfUse />} />
 
           {/* Rota de administração de planos, acessível mesmo para usuários logados, mas só para super admin */}
-          <Route path="/super-admin-plans" element={<AdminPlansPage />} />
+          <Route path="/super-admin-plans" element={<AdminPage />} />
 
           {/* --- ROTAS PRIVADAS --- */}
           <Route element={<PrivateRoute />}>

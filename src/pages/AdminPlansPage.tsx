@@ -10,10 +10,12 @@ import {
     DollarSign,
     Users,
     Calendar,
-    Lock,         // NOVO ÍCONE
-    Unlock,       // NOVO ÍCONE
-    PlusCircle,   // NOVO ÍCONE
-    MoreVertical  // NOVO ÍCONE
+    Lock,
+    Unlock,
+    PlusCircle,
+    MoreVertical,
+    Bot,         // ⬅️ NOVO ÍCONE
+    Copy         // ⬅️ NOVO ÍCONE
 } from 'lucide-react';
 import api from '../services/api';
 import { toast } from '../ui/use-toast';
@@ -38,6 +40,11 @@ interface Customer {
         planType: string | null;
         expiresAt: string | null;
         kiwifyId: string | null;
+        // ⬇️ NOVOS CAMPOS DA API
+        geminiPromptTemplate?: string;
+        webhookUrl?: string;
+        geminiApiKey?: string;
+        apiKey?: string;
     } | null;
 }
 
@@ -66,6 +73,19 @@ export const AdminPlansPage = () => {
     const [isCreatingUser, setIsCreatingUser] = useState(false);
     const [newUserData, setNewUserData] = useState({
         name: '', email: '', tenantName: '', password: ''
+    });
+
+    // =========================================================
+    // ⬇️ NOVOS ESTADOS PARA CONFIGURAÇÃO DO BOT
+    // =========================================================
+    const [isBotModalOpen, setIsBotModalOpen] = useState(false);
+    const [isSavingBot, setIsSavingBot] = useState(false);
+    const [selectedBotTenantId, setSelectedBotTenantId] = useState<string | null>(null);
+    const [currentApiKey, setCurrentApiKey] = useState(''); // Guarda a chave para o botão copiar
+    const [botFormData, setBotFormData] = useState({
+        geminiPromptTemplate: '',
+        webhookUrl: '',
+        geminiApiKey: ''
     });
 
     const getHeaders = () => ({ 'painel-adm': adminSecret });
@@ -108,13 +128,11 @@ export const AdminPlansPage = () => {
 
         setIsCreatingUser(true);
         try {
-            // Bate na rota de signup passando a chave mestra no header
             await api.post('/auth/signup', newUserData, { headers: getHeaders() });
-
             toast({ title: 'Cliente criado com sucesso!', className: 'bg-green-600 text-white' });
             setIsUserModalOpen(false);
             setNewUserData({ name: '', email: '', tenantName: '', password: '' });
-            fetchCustomers(); // Atualiza a tabela na hora
+            fetchCustomers();
         } catch (error: any) {
             toast({
                 title: 'Erro ao criar',
@@ -125,7 +143,6 @@ export const AdminPlansPage = () => {
             setIsCreatingUser(false);
         }
     };
-
 
     const fetchPlans = async () => {
         setIsLoading(true);
@@ -178,16 +195,15 @@ export const AdminPlansPage = () => {
     };
 
     // =========================================================
-    // NOVAS FUNÇÕES DE AÇÃO DO CLIENTE
+    // FUNÇÕES DE AÇÃO DO CLIENTE
     // =========================================================
 
-    // Função 1: Mudar Status (Bloquear / Desbloquear)
     const changeCustomerStatus = async (tenantId: string, newStatus: string) => {
         setActionLoadingId(tenantId);
         try {
             await api.patch(`/admin/customers/${tenantId}/status`, { status: newStatus }, { headers: getHeaders() });
             toast({ title: `Status alterado para ${newStatus}` });
-            fetchCustomers(); // Atualiza a tabela
+            fetchCustomers();
         } catch (error) {
             toast({ title: 'Erro ao alterar status', variant: 'destructive' });
         } finally {
@@ -196,7 +212,6 @@ export const AdminPlansPage = () => {
         }
     };
 
-    // Função 2: Adicionar Dias de Cortesia
     const addDaysToCustomer = async (tenantId: string) => {
         const days = prompt('Quantos dias deseja adicionar para este cliente? (Ex: 7, 30)');
         if (!days || isNaN(Number(days))) return;
@@ -205,13 +220,54 @@ export const AdminPlansPage = () => {
         try {
             await api.patch(`/admin/customers/${tenantId}/add-days`, { days: Number(days) }, { headers: getHeaders() });
             toast({ title: `${days} dias adicionados com sucesso!`, className: 'bg-green-600 text-white' });
-            fetchCustomers(); // Atualiza a tabela
+            fetchCustomers();
         } catch (error) {
             toast({ title: 'Erro ao adicionar dias', variant: 'destructive' });
         } finally {
             setActionLoadingId(null);
             setOpenDropdownId(null);
         }
+    };
+
+    // =========================================================
+    // ⬇️ NOVAS FUNÇÕES DO BOT
+    // =========================================================
+    const openBotConfig = (customer: Customer) => {
+        if (!customer.tenant) return;
+        setSelectedBotTenantId(customer.tenant.id);
+        
+        // Preenche o formulário com os dados que vieram do banco
+        setBotFormData({
+            geminiPromptTemplate: customer.tenant.geminiPromptTemplate || '',
+            webhookUrl: customer.tenant.webhookUrl || '',
+            geminiApiKey: customer.tenant.geminiApiKey || ''
+        });
+        setCurrentApiKey(customer.tenant.apiKey || 'Chave não gerada');
+        
+        setIsBotModalOpen(true);
+        setOpenDropdownId(null); // Fecha o menu dropdown
+    };
+
+    const handleSaveBotConfig = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!selectedBotTenantId) return;
+
+        setIsSavingBot(true);
+        try {
+            await api.patch(`/admin/customers/${selectedBotTenantId}/bot-config`, botFormData, { headers: getHeaders() });
+            toast({ title: 'Configurações de IA salvas com sucesso!', className: 'bg-green-600 text-white' });
+            setIsBotModalOpen(false);
+            fetchCustomers(); // Atualiza a tabela para refletir as mudanças
+        } catch (error) {
+            toast({ title: 'Erro ao salvar configurações do Bot', variant: 'destructive' });
+        } finally {
+            setIsSavingBot(false);
+        }
+    };
+
+    const copyApiKey = () => {
+        navigator.clipboard.writeText(currentApiKey);
+        toast({ title: 'Chave copiada para a área de transferência!', className: 'bg-slate-800 text-white' });
     };
 
     // =========================================================
@@ -233,7 +289,7 @@ export const AdminPlansPage = () => {
     };
 
     // =========================================================================
-    // TELA DE LOGIN (Mostrada se não estiver autenticado)
+    // TELA DE LOGIN
     // =========================================================================
     if (!isAuthenticated) {
         return (
@@ -272,7 +328,7 @@ export const AdminPlansPage = () => {
     }
 
     // =========================================================================
-    // TELA DO PAINEL (Mostrada se autenticado)
+    // TELA DO PAINEL
     // =========================================================================
     return (
         <div className="min-h-screen bg-slate-50 p-6 md:p-12" onClick={() => setOpenDropdownId(null)}>
@@ -399,14 +455,12 @@ export const AdminPlansPage = () => {
                             <span className="bg-violet-100 text-violet-800 text-xs font-bold px-3 py-1 rounded-full">
                                 Total: {customers.length}
                             </span>
-                            {/* ⬅️ NOVO BOTÃO AQUI */}
                             <button
                                 onClick={() => setIsUserModalOpen(true)}
                                 className="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-colors shadow-sm"
                             >
                                 <Plus size={16} /> Novo Cliente
                             </button>
-
                         </div>
 
                         <div className="overflow-visible relative">
@@ -443,11 +497,10 @@ export const AdminPlansPage = () => {
                                                     </div>
                                                 </td>
                                                 <td className="p-4 text-right relative">
-
-                                                    {/* BOTÃO QUE ABRE O MENU DE AÇÕES */}
+                                                    {/* BOTÃO DO MENU */}
                                                     <button
                                                         onClick={(e) => {
-                                                            e.stopPropagation(); // Evita fechar o menu ao clicar
+                                                            e.stopPropagation();
                                                             setOpenDropdownId(openDropdownId === customer.id ? null : customer.id);
                                                         }}
                                                         disabled={actionLoadingId === customer.tenant?.id}
@@ -456,9 +509,19 @@ export const AdminPlansPage = () => {
                                                         {actionLoadingId === customer.tenant?.id ? <Loader2 size={18} className="animate-spin" /> : <MoreVertical size={18} />}
                                                     </button>
 
-                                                    {/* DROPDOWN DE AÇÕES (Flutuante) */}
+                                                    {/* DROPDOWN DE AÇÕES */}
                                                     {openDropdownId === customer.id && customer.tenant && (
-                                                        <div className="absolute right-8 top-10 w-48 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden text-left animate-in fade-in zoom-in-95">
+                                                        <div className="absolute right-8 top-10 w-56 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden text-left animate-in fade-in zoom-in-95">
+
+                                                            {/* ⬇️ NOVO BOTÃO: CONFIGURAR BOT */}
+                                                            <button
+                                                                onClick={(e) => { e.stopPropagation(); openBotConfig(customer); }}
+                                                                className="w-full flex items-center gap-2 px-4 py-3 text-sm text-slate-700 hover:bg-slate-50 hover:text-violet-600 transition-colors font-semibold"
+                                                            >
+                                                                <Bot size={16} /> Configurar IA / n8n
+                                                            </button>
+                                                            
+                                                            <div className="h-px bg-slate-100"></div>
 
                                                             <button
                                                                 onClick={(e) => { e.stopPropagation(); addDaysToCustomer(customer.tenant!.id); }}
@@ -493,18 +556,17 @@ export const AdminPlansPage = () => {
                                 </tbody>
                             </table>
                         </div>
-                        {/* ⬅️ NOVO MODAL (Coloque no final, antes de fechar a div da aba customers) */}
+
+                        {/* MODAL DE NOVO CLIENTE */}
                         {isUserModalOpen && (
                             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 animate-in fade-in">
                                 <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
                                     <div className="p-6 border-b border-slate-100 flex justify-between items-center">
                                         <h3 className="font-bold text-slate-900 text-lg">Cadastrar Novo Cliente</h3>
                                         <button onClick={() => setIsUserModalOpen(false)} className="text-slate-400 hover:text-red-500">
-                                            <Trash2 size={20} className="hidden" /> {/* gambiarra visual pro X */}
                                             <span className="text-xl leading-none">&times;</span>
                                         </button>
                                     </div>
-
                                     <form onSubmit={handleCreateCustomer} className="p-6 space-y-4">
                                         <div>
                                             <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Nome da Empresa</label>
@@ -522,7 +584,6 @@ export const AdminPlansPage = () => {
                                             <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Senha Inicial</label>
                                             <input required type="text" minLength={6} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none font-mono" placeholder="Senha provisória" value={newUserData.password} onChange={e => setNewUserData({ ...newUserData, password: e.target.value })} />
                                         </div>
-
                                         <div className="pt-4 flex gap-3">
                                             <button type="button" onClick={() => setIsUserModalOpen(false)} className="flex-1 py-2.5 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Cancelar</button>
                                             <button type="submit" disabled={isCreatingUser} className="flex-1 py-2.5 rounded-xl font-bold text-white bg-violet-600 hover:bg-violet-700 transition-colors flex justify-center items-center">
@@ -533,10 +594,110 @@ export const AdminPlansPage = () => {
                                 </div>
                             </div>
                         )}
+
+                        {/* =========================================================
+                            ⬇️ NOVO MODAL: CONFIGURAÇÃO DE IA E N8N
+                        ========================================================= */}
+                        {isBotModalOpen && (
+                            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 animate-in fade-in">
+                                <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 flex flex-col max-h-[90vh]">
+                                    <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-2xl">
+                                        <h3 className="font-bold text-slate-900 text-lg flex items-center gap-2">
+                                            <Bot className="text-violet-600" /> Configuração do Agente (God Mode)
+                                        </h3>
+                                        <button onClick={() => setIsBotModalOpen(false)} className="text-slate-400 hover:text-red-500 transition-colors">
+                                            <span className="text-2xl leading-none">&times;</span>
+                                        </button>
+                                    </div>
+
+                                    <div className="p-6 overflow-y-auto flex-1">
+                                        <form id="bot-config-form" onSubmit={handleSaveBotConfig} className="space-y-6">
+                                            
+                                            {/* Chave de API de Integração (ReadOnly) */}
+                                            <div className="bg-slate-100 p-4 rounded-xl border border-slate-200">
+                                                <label className="block text-xs font-bold text-slate-700 uppercase mb-2">
+                                                    Chave da API (Para usar no n8n)
+                                                </label>
+                                                <div className="flex gap-2">
+                                                    <input 
+                                                        readOnly 
+                                                        type="text" 
+                                                        className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-500 font-mono outline-none" 
+                                                        value={currentApiKey} 
+                                                    />
+                                                    <button 
+                                                        type="button" 
+                                                        onClick={copyApiKey}
+                                                        className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg flex items-center gap-2 font-bold transition-colors"
+                                                    >
+                                                        <Copy size={16} /> Copiar
+                                                    </button>
+                                                </div>
+                                                <p className="text-[11px] text-slate-500 mt-2">Use esta chave no Header <code className="bg-slate-200 px-1 rounded">x-api-key</code> do nó HTTP Request do n8n.</p>
+                                            </div>
+
+                                            {/* Webhook do n8n */}
+                                            <div>
+                                                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Webhook URL (Onde o sistema vai avisar o n8n)</label>
+                                                <input 
+                                                    type="url" 
+                                                    placeholder="https://n8n.suaempresa.com/webhook/..."
+                                                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none font-mono" 
+                                                    value={botFormData.webhookUrl} 
+                                                    onChange={e => setBotFormData({ ...botFormData, webhookUrl: e.target.value })} 
+                                                />
+                                            </div>
+
+                                            {/* Gemini API Key */}
+                                            <div>
+                                                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Gemini API Key (Específica deste cliente)</label>
+                                                <input 
+                                                    type="text" 
+                                                    placeholder="AIzaSy..."
+                                                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none font-mono" 
+                                                    value={botFormData.geminiApiKey} 
+                                                    onChange={e => setBotFormData({ ...botFormData, geminiApiKey: e.target.value })} 
+                                                />
+                                            </div>
+
+                                            {/* Prompt do Gemini */}
+                                            <div>
+                                                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Prompt de Sistema (Gemini)</label>
+                                                <p className="text-xs text-slate-500 mb-2">Instrua a IA sobre como vender ou como disparar as tags <code className="bg-slate-100 text-violet-600 px-1 rounded">[ACAO:...]</code> para o n8n.</p>
+                                                <textarea 
+                                                    rows={10}
+                                                    placeholder="Você é o atendente..."
+                                                    className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none resize-y" 
+                                                    value={botFormData.geminiPromptTemplate} 
+                                                    onChange={e => setBotFormData({ ...botFormData, geminiPromptTemplate: e.target.value })} 
+                                                ></textarea>
+                                            </div>
+                                        </form>
+                                    </div>
+
+                                    <div className="p-6 border-t border-slate-100 flex gap-3 bg-white rounded-b-2xl">
+                                        <button 
+                                            type="button" 
+                                            onClick={() => setIsBotModalOpen(false)} 
+                                            className="flex-1 py-3 rounded-xl font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors"
+                                        >
+                                            Cancelar
+                                        </button>
+                                        <button 
+                                            type="submit" 
+                                            form="bot-config-form"
+                                            disabled={isSavingBot} 
+                                            className="flex-1 py-3 rounded-xl font-bold text-white bg-violet-600 hover:bg-violet-700 transition-colors flex justify-center items-center gap-2"
+                                        >
+                                            {isSavingBot ? <Loader2 className="animate-spin" size={20} /> : <><Save size={20} /> Salvar Configurações</>}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
                     </div>
-
                 )}
-
             </div>
         </div>
     );
