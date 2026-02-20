@@ -26,8 +26,6 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
   const usedRedirectUri = useRef<string>(''); 
 
   // --- 1. NORMALIZAÇÃO DE URL ---
-  // Garante que a URL termine com barra '/' antes de chamar o Facebook.
-  // Isso evita que 'settings' e 'settings/' sejam tratados como diferentes.
   const ensureTrailingSlash = () => {
     const { pathname, search, hash, origin } = window.location;
     
@@ -35,11 +33,10 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
       const newPath = pathname + '/';
       const newUrl = `${origin}${newPath}${search}${hash}`;
       
-      // Atualiza a URL do navegador sem recarregar a página
       window.history.replaceState(null, '', newUrl);
       console.log(`Correction URL: Adicionada barra final -> ${newUrl}`);
       
-      return `${origin}${newPath}`; // Retorna a base com barra
+      return `${origin}${newPath}`;
     }
     
     return `${origin}${pathname}`;
@@ -72,7 +69,6 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
       attempts++;
       if (oauthCode.current && signupData.current) {
         clearInterval(checkInterval.current!);
-        // Envia para o backend a URL EXATA que normalizamos
         sendToBackend(oauthCode.current, signupData.current.wabaId, signupData.current.phoneId, usedRedirectUri.current);
         return;
       }
@@ -85,15 +81,36 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
 
   const launchSignup = async () => {
     try {
+      // 🚀 TRAVA DE SEGURANÇA 1: Verifica se as variáveis de ambiente existem
+      if (!APP_ID || !CONFIG_ID) {
+        alert("⚠️ Erro Crítico: VITE_META_APP_ID ou VITE_META_CONFIG_ID estão faltando no seu arquivo .env");
+        return;
+      }
+
       oauthCode.current = null;
       signupData.current = null;
+      
+      // Carrega o script principal
       await loadFacebookSdk(APP_ID);
+
+      // 🚀 TRAVA DE SEGURANÇA 2: FORÇA A INICIALIZAÇÃO LOGO ANTES DO LOGIN!
+      // Isso elimina o erro "FB.login called before FB.init" para sempre.
+      if (window.FB) {
+        window.FB.init({
+          appId: APP_ID,
+          cookie: true,
+          xfbml: false,
+          version: 'v21.0' // Mantendo a mesma versão do seu arquivo facebookSdk.ts
+        });
+      } else {
+        throw new Error("O objeto do Facebook não foi encontrado. Verifique seu AdBlocker.");
+      }
 
       // Normaliza a URL e salva na REF
       const normalizedUri = ensureTrailingSlash();
       usedRedirectUri.current = normalizedUri; 
 
-      console.log(`👉 Iniciando login. URI Normalizada: ${normalizedUri}`);
+      console.log(`👉 Iniciando login seguro. URI Normalizada: ${normalizedUri}`);
 
       window.FB.login(
         (response: any) => {
@@ -101,21 +118,20 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
             oauthCode.current = response.authResponse.code;
             waitForDataAndSend();
           } else {
-            console.log('🚫 Login cancelado.');
+            console.log('🚫 Login cancelado pelo usuário.');
           }
         },
         {
           config_id: CONFIG_ID,
           response_type: 'code',
           override_default_response_type: true,
-          // Forçamos o SDK a usar a nossa URL normalizada
           redirect_uri: normalizedUri, 
           scope: 'business_management,whatsapp_business_management,whatsapp_business_messaging,whatsapp_business_manage_events'
         }
       );
-    } catch (e) {
-      console.error(e);
-      alert('Erro ao iniciar');
+    } catch (e: any) {
+      console.error("Erro no Facebook SDK:", e);
+      alert(`Erro ao iniciar integração: ${e.message}`);
     }
   };
 
@@ -132,7 +148,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
         },
         body: JSON.stringify({
           code,
-          redirect_uri: uriUsed, // Envia a URI normalizada
+          redirect_uri: uriUsed, 
           waba_id: wabaId,
           phone_id: phoneId,
         }),
