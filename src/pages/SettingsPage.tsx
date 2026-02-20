@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Edit, Trash, Plus, X, Save, Settings, MessageSquare, Link as LinkIcon,
-  AlertTriangle, Check, Smartphone, BrainCircuit, Loader, Info, Key, Lock
+  AlertTriangle, Check, Smartphone, BrainCircuit, Loader, Info, Key, Lock,RefreshCw,Copy
 } from 'lucide-react';
 import { WhatsAppConnectButton } from '../components/WhatsAppConnectButton';
 
@@ -147,6 +147,34 @@ export const SettingsPage: React.FC = () => {
       showToast("Erro ao excluir o bot", "error");
     } finally {
       setActionLoading(null);
+    }
+  };
+
+  const copyApiKey = (key: string) => {
+    navigator.clipboard.writeText(key);
+    showToast('Chave copiada para a área de transferência!', 'success');
+  };
+
+  const regenerateApiKey = async () => {
+    if (!editingId) return;
+    if (!window.confirm('CUIDADO: Ao gerar uma nova chave, sua automação atual no n8n vai parar de funcionar até você colar a nova chave no n8n. Deseja continuar?')) return;
+
+    try {
+      const res = await fetch(`${API_URL}/tenant/${editingId}/regenerate-api-key`, {
+        method: 'PATCH',
+        headers: getAuthHeaders()
+      });
+      
+      if (!res.ok) throw new Error("Falha ao gerar nova chave");
+      
+      const data = await res.json();
+
+      // Atualiza o estado da tela instantaneamente para ele ver a nova chave
+      setTenants(prev => prev.map(t => t.id === editingId ? { ...t, apiKey: data.apiKey } : t));
+      showToast('Nova chave de segurança gerada!', 'success');
+      
+    } catch (error) {
+      showToast('Erro ao gerar chave', 'error');
     }
   };
 
@@ -423,6 +451,9 @@ export const SettingsPage: React.FC = () => {
               </div>
 
               {/* =================================================================
+                  EXIBE INTEGRAÇÃO APENAS SE O PLANO PERMITIR
+              ================================================================= */}
+              {/* =================================================================
                   🚀 EXIBE INTEGRAÇÃO APENAS SE O PLANO PERMITIR
               ================================================================= */}
               {hasAutomationEnabled && (
@@ -435,14 +466,32 @@ export const SettingsPage: React.FC = () => {
                       {editingId && tenants.find(t => t.id === editingId)?.apiKey && (
                         <div>
                           <label className="input-label flex items-center gap-1"><Key size={14} /> Chave da API (Token)</label>
-                          <input 
-                            type="text" 
-                            readOnly 
-                            className="input-field font-mono text-xs bg-page/50 cursor-not-allowed text-text-secondary" 
-                            value={tenants.find(t => t.id === editingId)?.apiKey} 
-                          />
+                          <div className="flex gap-2">
+                              <input 
+                                type="text" 
+                                readOnly 
+                                className="input-field font-mono text-xs bg-page/50 cursor-not-allowed text-text-secondary flex-1" 
+                                value={tenants.find(t => t.id === editingId)?.apiKey} 
+                              />
+                              <button 
+                                type="button" 
+                                onClick={() => copyApiKey(tenants.find(t => t.id === editingId)?.apiKey || '')} 
+                                className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg flex items-center justify-center transition-colors"
+                                title="Copiar Chave"
+                              >
+                                  <Copy size={16} />
+                              </button>
+                              <button 
+                                type="button" 
+                                onClick={regenerateApiKey} 
+                                className="bg-red-100 hover:bg-red-200 text-red-700 px-3 py-2 rounded-lg flex items-center justify-center transition-colors" 
+                                title="Gerar Nova Chave"
+                              >
+                                  <RefreshCw size={16} />
+                              </button>
+                          </div>
                           <p className="text-[10px] text-text-secondary mt-1">
-                            Use esta chave no Header <code className="bg-page px-1 rounded">x-api-key</code> de aplicações externas.
+                            Use esta chave no Header <code className="bg-page px-1 rounded">x-api-key</code> do n8n.
                           </p>
                         </div>
                       )}

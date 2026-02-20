@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Save, Loader2, Users, Calendar, Lock, Unlock, PlusCircle, MoreVertical, Bot, Copy } from 'lucide-react';
+import { Plus, Save, Loader2, Users, Calendar, Lock, Unlock, PlusCircle, MoreVertical, Bot, Copy, RefreshCw } from 'lucide-react';
 import api from '../../services/api';
 import { toast } from '../../ui/use-toast';
 
@@ -145,6 +145,20 @@ export const AdminCustomersTab = ({ adminSecret }: { adminSecret: string }) => {
             toast({ title: 'Erro ao salvar configurações do Bot', variant: 'destructive' });
         } finally {
             setIsSavingBot(false);
+        }
+    };
+
+    const regenerateApiKey = async () => {
+        if (!selectedBotTenantId) return;
+        if (!window.confirm('Tem certeza? A chave atual deixará de funcionar e o n8n do cliente vai parar até você atualizar a chave.')) return;
+
+        try {
+            const res = await api.patch(`/admin/customers/${selectedBotTenantId}/regenerate-api-key`, {}, { headers: getHeaders() });
+            setCurrentApiKey(res.data.apiKey); // Atualiza a chave na tela na mesma hora
+            toast({ title: 'Nova chave gerada com sucesso!', className: 'bg-green-600 text-white' });
+            fetchCustomers(); // Atualiza a tabela por trás
+        } catch (error) {
+            toast({ title: 'Erro ao gerar chave', variant: 'destructive' });
         }
     };
 
@@ -327,8 +341,19 @@ export const AdminCustomersTab = ({ adminSecret }: { adminSecret: string }) => {
                                     <label className="block text-xs font-bold text-slate-700 uppercase mb-2">Chave da API (Para usar no n8n)</label>
                                     <div className="flex gap-2">
                                         <input readOnly type="text" className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-500 font-mono outline-none" value={currentApiKey} />
-                                        <button type="button" onClick={copyApiKey} className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg flex items-center gap-2 font-bold"><Copy size={16} /> Copiar</button>
+                                        <button type="button" onClick={copyApiKey} className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg flex items-center gap-2 font-bold transition-colors"><Copy size={16} /> Copiar</button>
+                                        
+                                        {/* BOTÃO DE REGERAR */}
+                                        <button 
+                                            type="button" 
+                                            onClick={regenerateApiKey} 
+                                            className="bg-red-100 hover:bg-red-200 text-red-700 px-3 py-2 rounded-lg flex items-center gap-2 font-bold transition-colors" 
+                                            title="Gerar Nova Chave"
+                                        >
+                                            <RefreshCw size={16} />
+                                        </button>
                                     </div>
+                                    <p className="text-[11px] text-slate-500 mt-2">Use esta chave no Header <code className="bg-slate-200 px-1 rounded">x-api-key</code> do nó HTTP Request do n8n.</p>
                                 </div>
                                 <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Webhook URL</label><input type="url" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none font-mono" value={botFormData.webhookUrl} onChange={e => setBotFormData({ ...botFormData, webhookUrl: e.target.value })} /></div>
                                 <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Gemini API Key</label><input type="text" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none font-mono" value={botFormData.geminiApiKey} onChange={e => setBotFormData({ ...botFormData, geminiApiKey: e.target.value })} /></div>
