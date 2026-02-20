@@ -84,6 +84,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
   };
 
   const launchSignup = async () => {
+    console.log("🛠️ TESTE DE BUILD - APP_ID:", APP_ID, "CONFIG_ID:", CONFIG_ID);
     try {
       oauthCode.current = null;
       signupData.current = null;
