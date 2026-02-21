@@ -4,8 +4,13 @@ import { Facebook } from 'lucide-react';
 import { loadFacebookSdk } from '../lib/facebookSdk';
 
 const API_URL = import.meta.env.VITE_BACKEND_API_URL;
-const APP_ID = import.meta.env.VITE_META_APP_ID;
-const CONFIG_ID = import.meta.env.VITE_META_CONFIG_ID;
+
+// 🛡️ BLINDAGEM: Remove aspas, espaços e sinais de igual que o Vite possa ter injetado
+const rawAppId = import.meta.env.VITE_META_APP_ID || '';
+const rawConfigId = import.meta.env.VITE_META_CONFIG_ID || '';
+
+const APP_ID = String(rawAppId).replace(/[^0-9]/g, '');
+const CONFIG_ID = String(rawConfigId).replace(/[^0-9]/g, '');
 
 declare global {
   interface Window {
