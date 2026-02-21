@@ -26,27 +26,27 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
   const oauthCode = useRef<string | null>(null);
   const signupData = useRef<{ wabaId: string; phoneId: string } | null>(null);
   const checkInterval = useRef<ReturnType<typeof setInterval> | null>(null);
-  
+
   // Guardamos a URI exata usada no momento do clique
-  const usedRedirectUri = useRef<string>(''); 
+  const usedRedirectUri = useRef<string>('');
 
   // --- 1. NORMALIZAÇÃO DE URL ---
   // Garante que a URL termine com barra '/' antes de chamar o Facebook.
   // Isso evita que 'settings' e 'settings/' sejam tratados como diferentes.
   const ensureTrailingSlash = () => {
     const { pathname, search, hash, origin } = window.location;
-    
+
     if (!pathname.endsWith('/')) {
       const newPath = pathname + '/';
       const newUrl = `${origin}${newPath}${search}${hash}`;
-      
+
       // Atualiza a URL do navegador sem recarregar a página
       window.history.replaceState(null, '', newUrl);
-      console.log(`Correction URL: Adicionada barra final -> ${newUrl}`);
-      
+      // console.log(`Correction URL: Adicionada barra final -> ${newUrl}`);
+
       return `${origin}${newPath}`; // Retorna a base com barra
     }
-    
+
     return `${origin}${pathname}`;
   };
 
@@ -56,14 +56,14 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
         const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
         if (data?.type === 'WA_EMBEDDED_SIGNUP') {
           if (data.event === 'FINISH') {
-            console.log('✅ IDs capturados:', data.data);
+            //console.log('✅ IDs capturados:', data.data);
             const { waba_id, phone_number_id } = data.data;
             signupData.current = { wabaId: waba_id, phoneId: phone_number_id };
           } else if (data.event === 'CANCEL') {
             if (checkInterval.current) clearInterval(checkInterval.current);
           }
         }
-      } catch (e) {}
+      } catch (e) { }
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
@@ -72,7 +72,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
   const waitForDataAndSend = () => {
     if (checkInterval.current) clearInterval(checkInterval.current);
     let attempts = 0;
-    
+
     checkInterval.current = setInterval(() => {
       attempts++;
       if (oauthCode.current && signupData.current) {
@@ -89,7 +89,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
   };
 
   const launchSignup = async () => {
-    console.log("🛠️ TESTE DE BUILD - APP_ID:", APP_ID, "CONFIG_ID:", CONFIG_ID);
+    // console.log("🛠️ TESTE DE BUILD - APP_ID:", APP_ID, "CONFIG_ID:", CONFIG_ID);
     try {
       oauthCode.current = null;
       signupData.current = null;
@@ -97,9 +97,9 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
 
       // Normaliza a URL e salva na REF
       const normalizedUri = ensureTrailingSlash();
-      usedRedirectUri.current = normalizedUri; 
+      usedRedirectUri.current = normalizedUri;
 
-      console.log(`👉 Iniciando login. URI Normalizada: ${normalizedUri}`);
+      //console.log(`👉 Iniciando login. URI Normalizada: ${normalizedUri}`);
 
       window.FB.login(
         (response: any) => {
@@ -107,7 +107,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
             oauthCode.current = response.authResponse.code;
             waitForDataAndSend();
           } else {
-            console.log('🚫 Login cancelado.');
+            //console.log('🚫 Login cancelado.');
           }
         },
         {
@@ -115,7 +115,7 @@ export const WhatsAppConnectButton: React.FC<Props> = ({ onSuccess }) => {
           response_type: 'code',
           override_default_response_type: true,
           // Forçamos o SDK a usar a nossa URL normalizada
-          redirect_uri: normalizedUri, 
+          redirect_uri: normalizedUri,
           scope: 'business_management,whatsapp_business_management,whatsapp_business_messaging,whatsapp_business_manage_events'
         }
       );

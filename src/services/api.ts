@@ -15,8 +15,8 @@ api.interceptors.request.use((config) => {
   // Geralmente é 'token' ou 'access_token'
   const token = localStorage.getItem('crm_token') || localStorage.getItem('access_token');
 
-  // DEBUG: Isso vai aparecer no seu console. Se for null, o erro está aqui.
-  console.log('🔑 Tentando anexar token:', token ? 'Token Encontrado' : 'TOKEN NÃO ENCONTRADO');
+  // DEBUG: Isso vai aparecer no console. Se for null, o erro está aqui.
+  //console.log('🔑 Tentando anexar token:', token ? 'Token Encontrado' : 'TOKEN NÃO ENCONTRADO');
 
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

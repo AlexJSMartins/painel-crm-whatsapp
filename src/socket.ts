@@ -12,7 +12,7 @@ export const socket = io(SOCKET_URL, {
   auth: (cb) => {
     const token = localStorage.getItem('crm_token');
     if (token) {
-      console.log('🔌 [Socket] Tentando conectar com token:', token.substring(0, 10) + '...');
+     // console.log('🔌 [Socket] Tentando conectar com token:', token.substring(0, 10) + '...');
     }
     cb({ token });
   },

@@ -35,7 +35,7 @@ export function loadFacebookSdk(appId: string): Promise<void> {
           version: 'v24.0', // Mantemos a versão mais recente
         });
         isInitialized = true;
-        console.log("✅ SDK da Meta inicializado com sucesso.");
+        //console.log("✅ SDK da Meta inicializado com sucesso.");
         resolve();
       } catch (err) {
         console.error("❌ Falha no FB.init():", err);
@@ -57,14 +57,14 @@ export function loadFacebookSdk(appId: string): Promise<void> {
     // 6. Injeta o script apenas se não existir no DOM
     const scriptId = 'facebook-jssdk';
     if (!document.getElementById(scriptId)) {
-      console.log("⬇️ Injetando script do Facebook...");
+      //console.log("⬇️ Injetando script do Facebook...");
       const script = document.createElement('script');
       script.id = scriptId;
       script.src = 'https://connect.facebook.net/pt_BR/sdk.js';
       script.async = true;
       script.defer = true;
       script.onerror = () => reject(new Error('Erro de rede ao carregar o script da Meta'));
-      
+
       // Inserir antes da primeira tag script para prioridade
       const fjs = document.getElementsByTagName('script')[0];
       if (fjs && fjs.parentNode) {

@@ -181,7 +181,7 @@ function ChatPage() {
 
     // Listener de Nova Mensagem
     socket.on('message:new', (data: { contactId: string; message: any }) => {
-      console.log('[Socket] Nova mensagem:', data);
+     // console.log('[Socket] Nova mensagem:', data);
 
       // --- CORREÇÃO DO ÁUDIO ---
       if (data.message.role === 'USER') {
