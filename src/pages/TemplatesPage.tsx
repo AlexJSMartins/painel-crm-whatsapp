@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import {
     Plus, RefreshCw, Trash2, Send, CheckCircle, XCircle, Clock, AlertTriangle,
     FileText, Layout, X, Loader, MessageSquare,
-    Image as ImageIcon, Video, FileCheck
+    Image as ImageIcon, Video, FileCheck, PlusCircle
 } from 'lucide-react';
 import api from '../services/api';
 import { toast } from '../ui/use-toast';
@@ -24,7 +24,7 @@ export const TemplatesPage: React.FC = () => {
     const [isLoading, setIsLoading] = useState(false); 
     const [actionLoading, setActionLoading] = useState<string | null>(null); 
 
-    // --- FORMULÁRIO ---
+    // --- FORMULÁRIO (Atualizado para múltiplos botões) ---
     const [formData, setFormData] = useState({
         name: '',
         category: 'MARKETING',
@@ -33,9 +33,7 @@ export const TemplatesPage: React.FC = () => {
         headerText: '',
         bodyText: '',
         footerText: '',
-        buttonType: 'NONE', 
-        buttonText: '',
-        buttonValue: '' 
+        buttons: [{ type: 'NONE', text: '', value: '' }] // Agora é um array
     });
 
     const fetchTemplates = async () => {
@@ -54,8 +52,37 @@ export const TemplatesPage: React.FC = () => {
         setFormData({
             name: '', category: 'MARKETING', language: 'pt_BR',
             headerType: 'TEXT', headerText: '', bodyText: '', footerText: '',
-            buttonType: 'NONE', buttonText: '', buttonValue: ''
+            buttons: [{ type: 'NONE', text: '', value: '' }]
         });
+    };
+
+    // --- FUNÇÕES PARA GERENCIAR BOTÕES ---
+    const handleButtonChange = (index: number, field: string, val: string) => {
+        const newButtons = [...formData.buttons];
+        newButtons[index] = { ...newButtons[index], [field]: val };
+        
+        // Se mudou o tipo para NONE, limpa os textos
+        if (field === 'type' && val === 'NONE') {
+            newButtons[index].text = '';
+            newButtons[index].value = '';
+        }
+        
+        setFormData({ ...formData, buttons: newButtons });
+    };
+
+    const handleAddButton = () => {
+        if (formData.buttons.length < 3) {
+            setFormData({ ...formData, buttons: [...formData.buttons, { type: 'QUICK_REPLY', text: '', value: '' }] });
+        }
+    };
+
+    const handleRemoveButton = (index: number) => {
+        const newButtons = [...formData.buttons];
+        newButtons.splice(index, 1);
+        if (newButtons.length === 0) {
+            newButtons.push({ type: 'NONE', text: '', value: '' });
+        }
+        setFormData({ ...formData, buttons: newButtons });
     };
 
     const buildComponents = () => {
@@ -83,11 +110,16 @@ export const TemplatesPage: React.FC = () => {
             components.push({ type: 'FOOTER', text: formData.footerText });
         }
 
-        if (formData.buttonType !== 'NONE' && formData.buttonText) {
-            const button: any = { type: formData.buttonType, text: formData.buttonText };
-            if (formData.buttonType === 'URL') button.url = formData.buttonValue;
-            if (formData.buttonType === 'PHONE_NUMBER') button.phone_number = formData.buttonValue;
-            components.push({ type: 'BUTTONS', buttons: [button] });
+        // --- CONSTRUÇÃO DE MÚLTIPLOS BOTÕES ---
+        const validButtons = formData.buttons.filter(b => b.type !== 'NONE' && b.text.trim() !== '');
+        if (validButtons.length > 0) {
+            const mappedButtons = validButtons.map(b => {
+                const btn: any = { type: b.type, text: b.text };
+                if (b.type === 'URL') btn.url = b.value;
+                if (b.type === 'PHONE_NUMBER') btn.phone_number = b.value;
+                return btn;
+            });
+            components.push({ type: 'BUTTONS', buttons: mappedButtons });
         }
 
         return components;
@@ -170,7 +202,6 @@ export const TemplatesPage: React.FC = () => {
 
     return (
         <div className="p-6 md:p-8 h-full overflow-y-auto bg-page">
-            
             
             {/* Header da Página */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
@@ -260,7 +291,7 @@ export const TemplatesPage: React.FC = () => {
                         <div className="px-6 py-4 border-b border-border flex justify-between items-center bg-page/50">
                             <div>
                                 <h2 className="text-xl font-bold text-text-primary flex items-center gap-2">
-                                    <MessageSquare className="text-saas-primary" size={24} /> Novo Modelo Multimídia
+                                    <MessageSquare className="text-saas-primary" size={24} /> Novo Modelo
                                 </h2>
                             </div>
                             <button onClick={() => setIsModalOpen(false)} className="text-text-secondary hover:text-red-500 transition-colors">
@@ -289,7 +320,8 @@ export const TemplatesPage: React.FC = () => {
                                     <div className="p-4 bg-page/50 rounded-xl border border-border">
                                         <label className="input-label mb-3">Tipo de Cabeçalho</label>
                                         <div className="grid grid-cols-4 gap-2">
-                                            {['TEXT', 'IMAGE', 'VIDEO', 'DOCUMENT'].map(type => (
+                                            {/* Adicionar tipos de cabeçalho aqui Imagem etc.. */}
+                                            {['TEXT'].map(type => (
                                                 <button key={type} onClick={() => setFormData({...formData, headerType: type})}
                                                     className={`py-2 rounded-lg border-2 text-[10px] font-bold transition-all ${formData.headerType === type ? 'border-saas-primary bg-saas-primary/10 text-saas-primary' : 'border-transparent bg-surface text-text-secondary'}`}>
                                                     {type}
@@ -308,25 +340,54 @@ export const TemplatesPage: React.FC = () => {
                                             value={formData.bodyText} onChange={e => setFormData({...formData, bodyText: e.target.value})} />
                                     </div>
 
+                                    {/* SESSÃO DE BOTÕES ATUALIZADA */}
                                     <div className="p-4 border border-border rounded-xl bg-page/30">
-                                        <label className="input-label mb-3">Botão de Ação</label>
-                                        <div className="flex gap-2 mb-2">
-                                            <select className="w-1/3 input-field text-xs" value={formData.buttonType} onChange={e => setFormData({...formData, buttonType: e.target.value })}>
-                                                <option value="NONE">Nenhum</option>
-                                                <option value="QUICK_REPLY">Resposta</option>
-                                                <option value="URL">Link</option>
-                                                <option value="PHONE_NUMBER">Telefone</option>
-                                            </select>
-                                            <input type="text" placeholder="Texto" className="flex-1 input-field" disabled={formData.buttonType === 'NONE'}
-                                                value={formData.buttonText} onChange={e => setFormData({...formData, buttonText: e.target.value})} />
+                                        <div className="flex justify-between items-center mb-3">
+                                            <label className="input-label mb-0">Botões de Ação (Máx 3)</label>
+                                            {formData.buttons.length < 3 && (
+                                                <button onClick={handleAddButton} className="text-xs text-saas-primary font-bold flex items-center gap-1 hover:underline">
+                                                    <PlusCircle size={14} /> Adicionar Botão
+                                                </button>
+                                            )}
                                         </div>
-                                        {['URL', 'PHONE_NUMBER'].includes(formData.buttonType) && (
-                                            <input type="text" placeholder={formData.buttonType === 'URL' ? "https://..." : "+55..."} className="input-field"
-                                                value={formData.buttonValue} onChange={e => setFormData({...formData, buttonValue: e.target.value})} />
-                                        )}
+
+                                        <div className="space-y-3">
+                                            {formData.buttons.map((button, index) => (
+                                                <div key={index} className="flex flex-col gap-2 p-3 bg-surface border border-border rounded-lg relative">
+                                                    
+                                                    {/* Botão de excluir item da lista */}
+                                                    <button onClick={() => handleRemoveButton(index)} className="absolute top-2 right-2 text-gray-400 hover:text-red-500">
+                                                        <X size={14} />
+                                                    </button>
+
+                                                    <div className="flex gap-2">
+                                                        <select className="w-1/3 input-field text-xs" 
+                                                            value={button.type} 
+                                                            onChange={e => handleButtonChange(index, 'type', e.target.value)}>
+                                                            <option value="NONE">Nenhum</option>
+                                                            <option value="QUICK_REPLY">Resposta</option>
+                                                            <option value="URL">Link</option>
+                                                            <option value="PHONE_NUMBER">Telefone</option>
+                                                        </select>
+                                                        
+                                                        <input type="text" placeholder="Texto do botão" className="flex-1 input-field" disabled={button.type === 'NONE'}
+                                                            value={button.text} 
+                                                            onChange={e => handleButtonChange(index, 'text', e.target.value)} />
+                                                    </div>
+
+                                                    {['URL', 'PHONE_NUMBER'].includes(button.type) && (
+                                                        <input type="text" placeholder={button.type === 'URL' ? "https://..." : "+55..."} className="input-field"
+                                                            value={button.value} 
+                                                            onChange={e => handleButtonChange(index, 'value', e.target.value)} />
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
+
                                 </div>
 
+                                {/* PREVIEW DO CELULAR */}
                                 <div className="hidden lg:flex flex-col items-center justify-center bg-page/50 rounded-2xl border-2 border-dashed border-border p-4">
                                     <div className="w-[280px] bg-[#e5ddd5] dark:bg-[#0b141a] rounded-2xl shadow-xl overflow-hidden border-[6px] border-gray-800">
                                         <div className="bg-[#075E54] p-3 text-white text-[10px] font-bold">Preview WhatsApp</div>
@@ -344,11 +405,12 @@ export const TemplatesPage: React.FC = () => {
                                                     <p className="text-[11px] text-black dark:text-white leading-tight">{formData.bodyText.replace('{{1}}', 'Cliente') || '...'}</p>
                                                     {formData.footerText && <p className="text-[9px] text-gray-400 mt-1.5">{formData.footerText}</p>}
                                                 </div>
-                                                {formData.buttonType !== 'NONE' && (
-                                                    <div className="border-t border-gray-100 dark:border-gray-800 py-2 text-center text-saas-primary font-bold text-[11px]">
-                                                        {formData.buttonText || 'Botão'}
+                                                {/* Renderiza múltiplos botões no Preview */}
+                                                {formData.buttons.filter(b => b.type !== 'NONE').map((btn, idx) => (
+                                                    <div key={idx} className="border-t border-gray-100 dark:border-gray-800 py-2 text-center text-saas-primary font-bold text-[11px]">
+                                                        {btn.text || 'Botão'}
                                                     </div>
-                                                )}
+                                                ))}
                                             </div>
                                         </div>
                                     </div>
