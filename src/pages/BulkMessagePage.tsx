@@ -22,12 +22,15 @@ import {
     LinkIcon,
     Video,
     Phone,
+    AlertTriangle,
     
-
 } from 'lucide-react';
+
 import { toast } from '../ui/use-toast';
 import * as XLSX from 'xlsx'; // Importação do SheetJS
 import api from '../services/api';
+
+import { socket } from '../socket';
 
 // --- Interfaces ---
 
@@ -81,7 +84,7 @@ export const BulkMessagePage: React.FC = () => {
     const [templateVars, setTemplateVars] = useState<number[]>([]);
     const [customButtons, setCustomButtons] = useState<CustomButton[]>([]);
 
-    // NOVO: States para Mídia
+    // States para Mídia
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [headerMediaType, setHeaderMediaType] = useState<'IMAGE' | 'VIDEO' | 'DOCUMENT' | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -100,8 +103,17 @@ export const BulkMessagePage: React.FC = () => {
     const [selectedContactIds, setSelectedContactIds] = useState<string[]>([]);
     const [newListName, setNewListName] = useState('');
     const [isSavingList, setIsSavingList] = useState(false);
+    
     // Estado para travar o botão de disparo
     const [isSending, setIsSending] = useState(false);
+
+    // 📊 STATES DO PROGRESSO REAL VIA SOCKET
+    const [isProgressModalOpen, setIsProgressModalOpen] = useState(false);
+    const [currentBatchId, setCurrentBatchId] = useState<string | null>(null);
+    const [progressTotal, setProgressTotal] = useState(0);
+    const [successCount, setSuccessCount] = useState(0);
+    const [failedCount, setFailedCount] = useState(0);
+    const isFinished = (successCount + failedCount) === progressTotal && progressTotal > 0;
 
     // --- Efeitos: Carregar Dados Iniciais ---
     useEffect(() => {
@@ -168,6 +180,30 @@ export const BulkMessagePage: React.FC = () => {
             setIsLoadingData(false);
         }
     };
+
+    // --- Efeito: Escutar Progresso Real via Socket ---
+    useEffect(() => {
+        if (!currentBatchId) return;
+
+        // Se o socket não estiver conectado, conecte-o
+        if (!socket.connected) socket.connect();
+
+        const eventName = `campaign_progress_${currentBatchId}`;
+
+        const handleProgress = (data: { status: 'success' | 'failed' }) => {
+            if (data.status === 'success') {
+                setSuccessCount(prev => prev + 1);
+            } else {
+                setFailedCount(prev => prev + 1);
+            }
+        };
+
+        socket.on(eventName, handleProgress);
+
+        return () => {
+            socket.off(eventName, handleProgress);
+        };
+    }, [currentBatchId]);
 
 
 
@@ -436,11 +472,29 @@ export const BulkMessagePage: React.FC = () => {
             }
             if (selectedFile) formData.append('file', selectedFile);
 
-            await api.post('/campaign/send', formData);
+            const response = await api.post('/campaign/send', formData);
+            const { batchId, count } = response.data; // Puxamos os dados do backend!
+
             toast({ title: "Disparo Iniciado!", className: "bg-green-600 text-white" });
+
+            // Inicia o Modal de Progresso com Dados Reais
+            if (count > 0 && batchId) {
+                setProgressTotal(count);
+                setSuccessCount(0);
+                setFailedCount(0);
+                setCurrentBatchId(batchId);
+                setIsProgressModalOpen(true);
+            }
             
-            setMessageText(''); setHeaderText(''); setSelectedList(''); setSelectedTemplateId(undefined); 
-            setSelectedFile(null); setHeaderMediaType(null); setCustomButtons([]);
+
+            // Limpa o formulário após o envio
+            setMessageText(''); 
+            setHeaderText(''); 
+            setSelectedList(''); 
+            setSelectedTemplateId(undefined); 
+            setSelectedFile(null); 
+            setHeaderMediaType(null); 
+            setCustomButtons([]);
         } catch (e) { toast({ title: "Falha no disparo.", variant: "destructive" }); } finally { setIsSending(false); }
     };
 
@@ -841,7 +895,7 @@ export const BulkMessagePage: React.FC = () => {
                 </div>
             )}
 
-            {/* --- MODAL DE IMPORTAÇÃO (Fica igual, sem alterações lógicas, apenas o visual) --- */}
+            {/* --- MODAL DE IMPORTAÇÃO DE   --- */}
             {isImportModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
                     <div className="bg-surface rounded-2xl shadow-2xl w-full max-w-md border border-border animate-in zoom-in-95 duration-200">
@@ -1025,6 +1079,85 @@ export const BulkMessagePage: React.FC = () => {
                                 </button>
                             </div>
                         </div>
+
+                    </div>
+                </div>
+            )}
+
+            {/*  MODAL: PROGRESSO REAL DO DISPARO EM MASSA */}
+            {isProgressModalOpen && (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-md p-4 animate-in fade-in duration-300">
+                    <div className="bg-surface w-full max-w-md rounded-2xl shadow-2xl border border-border p-6 flex flex-col items-center relative overflow-hidden">
+                        
+                        <div className="mb-4 relative">
+                            {!isFinished ? (
+                                <div className="w-16 h-16 bg-saas-primary/10 text-saas-primary rounded-full flex items-center justify-center animate-spin-slow">
+                                    <Loader2 size={32} />
+                                </div>
+                            ) : (
+                                <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center">
+                                    <CheckCircle2 size={32} />
+                                </div>
+                            )}
+                        </div>
+
+                        <h2 className="text-xl font-bold text-text-primary mb-1">
+                            {!isFinished ? "Processando Fila..." : "Envio Concluído!"}
+                        </h2>
+                        <p className="text-sm text-text-secondary text-center mb-6">
+                            {!isFinished 
+                                ? "Seus contatos estão recebendo a mensagem. Não feche o navegador se quiser acompanhar." 
+                                : "Todas as mensagens passaram pelo processamento da fila!"}
+                        </p>
+
+                        {/* Barra de Progresso Real */}
+                        <div className="w-full mb-2">
+                            <div className="flex justify-between text-xs font-bold text-text-secondary mb-2">
+                                <span>Progresso Geral</span>
+                                <span className={!isFinished ? "text-saas-primary" : "text-green-500"}>
+                                    {Math.round(((successCount + failedCount) / progressTotal) * 100)}%
+                                </span>
+                            </div>
+                            <div className="h-3 w-full bg-page rounded-full overflow-hidden border border-border">
+                                <div 
+                                    className={`h-full transition-all duration-500 ease-out ${!isFinished ? 'bg-saas-primary' : 'bg-green-500'}`}
+                                    style={{ width: `${((successCount + failedCount) / progressTotal) * 100}%` }}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Contadores Detalhados */}
+                        <div className="w-full grid grid-cols-3 gap-3 mt-4 mb-6">
+                            <div className="bg-page border border-border rounded-xl p-3 text-center">
+                                <p className="text-[10px] uppercase font-bold text-text-secondary">Entregues</p>
+                                <p className="text-lg font-black text-green-500 mt-1 flex justify-center items-center gap-1">
+                                    <CheckCircle2 size={14}/> {successCount}
+                                </p>
+                            </div>
+                            <div className="bg-page border border-border rounded-xl p-3 text-center">
+                                <p className="text-[10px] uppercase font-bold text-text-secondary">Falhas</p>
+                                <p className="text-lg font-black text-red-500 mt-1 flex justify-center items-center gap-1">
+                                    <AlertTriangle size={14}/> {failedCount}
+                                </p>
+                            </div>
+                            <div className="bg-page border border-border rounded-xl p-3 text-center">
+                                <p className="text-[10px] uppercase font-bold text-text-secondary">Total</p>
+                                <p className="text-lg font-black text-text-primary mt-1">
+                                    {progressTotal}
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Botão de Ação */}
+                        <button 
+                            onClick={() => {
+                                setIsProgressModalOpen(false);
+                                if (isFinished) setCurrentBatchId(null);
+                            }} 
+                            className={`w-full py-3 rounded-xl font-bold transition-all ${!isFinished ? 'bg-page border border-border text-text-secondary hover:text-text-primary hover:bg-surface' : 'bg-green-500 text-white shadow-lg hover:bg-green-600'}`}
+                        >
+                            {!isFinished ? "Ocultar Aviso" : "Concluir"}
+                        </button>
 
                     </div>
                 </div>

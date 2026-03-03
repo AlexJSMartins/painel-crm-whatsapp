@@ -1,3 +1,5 @@
+// frontend/src/socket.ts
+
 import { io } from 'socket.io-client';
 
 const URL = import.meta.env.VITE_BACKEND_API_URL || "http://localhost:3000";
