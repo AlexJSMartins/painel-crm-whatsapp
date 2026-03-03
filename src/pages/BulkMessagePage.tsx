@@ -114,6 +114,7 @@ export const BulkMessagePage: React.FC = () => {
     const [successCount, setSuccessCount] = useState(0);
     const [failedCount, setFailedCount] = useState(0);
     const isFinished = (successCount + failedCount) === progressTotal && progressTotal > 0;
+    const [isProgressMinimized, setIsProgressMinimized] = useState(false);
 
     // --- Efeitos: Carregar Dados Iniciais ---
     useEffect(() => {
@@ -1084,8 +1085,8 @@ export const BulkMessagePage: React.FC = () => {
                 </div>
             )}
 
-            {/*  MODAL: PROGRESSO REAL DO DISPARO EM MASSA */}
-            {isProgressModalOpen && (
+            {/* MODAL: PROGRESSO REAL DO DISPARO EM MASSA */}
+            {isProgressModalOpen && !isProgressMinimized && (
                 <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-md p-4 animate-in fade-in duration-300">
                     <div className="bg-surface w-full max-w-md rounded-2xl shadow-2xl border border-border p-6 flex flex-col items-center relative overflow-hidden">
                         
@@ -1104,11 +1105,22 @@ export const BulkMessagePage: React.FC = () => {
                         <h2 className="text-xl font-bold text-text-primary mb-1">
                             {!isFinished ? "Processando Fila..." : "Envio Concluído!"}
                         </h2>
-                        <p className="text-sm text-text-secondary text-center mb-6">
+                        
+                        <p className="text-sm text-text-secondary text-center mb-4">
                             {!isFinished 
-                                ? "Seus contatos estão recebendo a mensagem. Não feche o navegador se quiser acompanhar." 
+                                ? "Seus contatos estão recebendo a mensagem com delay de segurança." 
                                 : "Todas as mensagens passaram pelo processamento da fila!"}
                         </p>
+
+                        {/* NOVO: ALERTA VISUAL */}
+                        {!isFinished && (
+                            <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700/50 p-3 rounded-xl mb-5 w-full flex items-start gap-3">
+                                <AlertTriangle size={18} className="text-yellow-600 dark:text-yellow-400 shrink-0 mt-0.5" />
+                                <p className="text-xs text-yellow-800 dark:text-yellow-200 leading-relaxed">
+                                    O envio continuará em segundo plano. Se desejar, você pode <b>minimizar</b> esta tela e continuar usando o sistema.
+                                </p>
+                            </div>
+                        )}
 
                         {/* Barra de Progresso Real */}
                         <div className="w-full mb-2">
@@ -1148,18 +1160,64 @@ export const BulkMessagePage: React.FC = () => {
                             </div>
                         </div>
 
-                        {/* Botão de Ação */}
+                        {/* Botão de Ação Atualizado para Minimizar */}
                         <button 
                             onClick={() => {
-                                setIsProgressModalOpen(false);
-                                if (isFinished) setCurrentBatchId(null);
+                                if (!isFinished) {
+                                    setIsProgressMinimized(true); // Apenas minimiza
+                                } else {
+                                    setIsProgressModalOpen(false); // Fecha tudo se já acabou
+                                    setCurrentBatchId(null);
+                                }
                             }} 
                             className={`w-full py-3 rounded-xl font-bold transition-all ${!isFinished ? 'bg-page border border-border text-text-secondary hover:text-text-primary hover:bg-surface' : 'bg-green-500 text-white shadow-lg hover:bg-green-600'}`}
                         >
-                            {!isFinished ? "Ocultar Aviso" : "Concluir"}
+                            {!isFinished ? "Minimizar Acompanhamento" : "Concluir"}
                         </button>
-
                     </div>
+                </div>
+            )}
+
+            {/* WIDGET MINIMIZADO (Fica no cantinho da tela) */}
+            {isProgressModalOpen && isProgressMinimized && (
+                <div className="fixed bottom-6 right-6 z-[60] bg-surface border border-border shadow-2xl rounded-2xl p-4 w-72 animate-in slide-in-from-bottom-5">
+                    <div className="flex justify-between items-center mb-3">
+                        <h4 className="font-bold text-sm text-text-primary flex items-center gap-2">
+                            {isFinished ? <CheckCircle2 size={16} className="text-green-500" /> : <Loader2 size={16} className="animate-spin text-saas-primary" />}
+                            {isFinished ? "Disparo Concluído!" : "Disparando..."}
+                        </h4>
+                        <button 
+                            onClick={() => setIsProgressMinimized(false)}
+                            className="text-[11px] text-saas-primary hover:underline font-bold px-2 py-1 bg-saas-primary/10 rounded-lg"
+                        >
+                            Maximizar
+                        </button>
+                    </div>
+                    
+                    <div className="flex items-center justify-between text-xs text-text-secondary mb-1.5 font-medium">
+                        <span>{successCount + failedCount} de {progressTotal}</span>
+                        <span>{Math.round(((successCount + failedCount) / progressTotal) * 100)}%</span>
+                    </div>
+                    
+                    <div className="h-1.5 w-full bg-page rounded-full overflow-hidden mb-1">
+                        <div 
+                            className={`h-full transition-all duration-500 ease-out ${isFinished ? 'bg-green-500' : 'bg-saas-primary'}`}
+                            style={{ width: `${((successCount + failedCount) / progressTotal) * 100}%` }}
+                        />
+                    </div>
+
+                    {isFinished && (
+                        <button 
+                            onClick={() => {
+                                setIsProgressModalOpen(false);
+                                setIsProgressMinimized(false);
+                                setCurrentBatchId(null);
+                            }}
+                            className="mt-3 w-full bg-green-500 text-white text-xs py-2.5 rounded-lg font-bold hover:bg-green-600 transition-colors"
+                        >
+                            Fechar
+                        </button>
+                    )}
                 </div>
             )}
 
