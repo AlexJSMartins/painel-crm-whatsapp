@@ -1,12 +1,15 @@
+# --- Regra exclusiva para os robôs da Meta (Facebook/WhatsApp) ---
+User-agent: facebookexternalhit
+Allow: /
+
 # https://www.robotstxt.org/robotstxt.html
+# --- Regras gerais para os outros robôs (Google, Bing, etc) ---
 User-agent: *
 Allow: /
 Allow: /privacy-policy
 Allow: /terms-of-use
 
-
 # --- PÁGINAS PRIVADAS (Bloquear todas as telas do sistema) ---
-
 Disallow: /dashboard
 Disallow: /chat
 Disallow: /contacts
@@ -19,8 +22,6 @@ Disallow: /api/
 Disallow: /login
 Disallow: /profile
 Disallow: /change-password
-
-
 
 # Mapa do site para o Google
 Sitemap: https://superfacilita.com/sitemap.xml
