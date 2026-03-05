@@ -1,4 +1,3 @@
-// frontend/src/pages/ContactsPage.tsx
 import React, { useState, useEffect } from 'react';
 import {
   Edit, Trash, Plus, X, Save, Users, Search, Filter, MessageCircle, AlertCircle, Building2

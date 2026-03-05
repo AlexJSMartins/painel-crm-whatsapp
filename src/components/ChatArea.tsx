@@ -18,7 +18,7 @@ import {
   Unlock,
 } from "lucide-react";
 
-
+import { socket } from "../socket";
 
 // ===================================================================
 // TIPOS E INTERFACES
@@ -367,7 +367,7 @@ interface ChatAreaProps {
 
 export const ChatArea: React.FC<ChatAreaProps> = ({
   contact: initialContact,
-  messages,
+  messages: initialMessages,
   onInfoClick,
   isInfoOpen,
   tenantStatus,
@@ -378,6 +378,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const isPlanActive = tenantStatus === 'ACTIVE' || tenantStatus === 'TRIAL';
 
   // --- ESTADOS LOCAIS E SOCKET ---
+  const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [contact, setContact] = useState<Conversation | undefined>(
     initialContact,
   );
@@ -404,7 +405,11 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const [isVariablesModalOpen, setIsVariablesModalOpen] = useState(false);
   const [forceUnlock, setForceUnlock] = useState(false);
 
-  
+  // Sincroniza props com estado local quando o pai muda a seleção
+  useEffect(() => {
+    setMessages(initialMessages);
+  }, [initialMessages]);
+
   useEffect(() => {
 
     // Só reseta o 'forceUnlock' se o ID da conversa mudou (troca de cliente).
@@ -429,7 +434,39 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     contactIdRef.current = contact?.id;
   }, [contact?.id]);
 
-  
+  // --- SOCKET.IO ---
+  useEffect(() => {
+    // Listener corrigido para pegar a estrutura { contactId, message }
+    const handleNewMessage = (data: { contactId: string; message: Message }) => {
+      // 1. Verifica se a mensagem pertence ao chat aberto atualmente
+      if (data.contactId === contactIdRef.current) {
+        setMessages((prev) => {
+          // Evita duplicação verificando se o ID já existe
+          if (prev.some((m) => m.id === data.message.id)) return prev;
+
+          // Adiciona a mensagem real (data.message) e não o payload inteiro (data)
+          return [...prev, data.message];
+        });
+      }
+    };
+
+    const handleContactUpdate = (updatedContact: any) => {
+      if (updatedContact.id === contactIdRef.current) {
+        setContact((prev) => {
+          if (!prev) return undefined;
+          return { ...prev, ...updatedContact };
+        });
+      }
+    };
+
+    socket.on("message:new", handleNewMessage);
+    socket.on("contact:update", handleContactUpdate);
+
+    return () => {
+      socket.off("message:new", handleNewMessage);
+      socket.off("contact:update", handleContactUpdate);
+    };
+  }, []);
 
   // --- LÓGICA DE BLOQUEIO 24H ---
   const windowOpen = !!contact?.is24hWindowOpen;
@@ -439,9 +476,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const isInputBlocked = !isPlanActive ||
     (contact?.botStatus === "PAUSED" && !windowOpen && !forceUnlock);
 
- useEffect(() => {
-  messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-}, [messages]);
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
   useEffect(() => {
     if (isRecording) {
@@ -695,7 +732,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
       {/* LISTA DE MENSAGENS */}
       <div className="flex-1 min-h-0 overflow-y-auto p-4 relative space-y-2 scrollbar-thin scrollbar-thumb-black/20 dark:scrollbar-thumb-white/20">
-        {messages.map((msg, index) => ( 
+        {messages.map((msg, index) => (
           <MessageBubble key={msg.id || index} message={msg} />
         ))}
         <div ref={messagesEndRef} />
