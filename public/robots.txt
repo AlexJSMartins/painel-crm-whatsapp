@@ -8,6 +8,7 @@ User-agent: *
 Allow: /
 Allow: /privacy-policy
 Allow: /terms-of-use
+Allow: /login
 
 # --- PÁGINAS PRIVADAS (Bloquear todas as telas do sistema) ---
 Disallow: /dashboard
@@ -19,7 +20,6 @@ Disallow: /funnels
 Disallow: /templates
 Disallow: /settings
 Disallow: /api/
-Disallow: /login
 Disallow: /profile
 Disallow: /change-password
 
