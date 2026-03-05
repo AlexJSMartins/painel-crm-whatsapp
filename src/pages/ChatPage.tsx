@@ -29,7 +29,7 @@ function formatLastMessagePreview(contact: any): string {
 
 function ChatPage() {
   const [conversations, setConversations] = useState<AppContact[]>([]);
-  const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
+  
   const [loading, setLoading] = useState(true);
   const [isInfoPanelOpen, setIsInfoPanelOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -38,6 +38,17 @@ function ChatPage() {
   const [tenantStatus, setTenantStatus] = useState<'ACTIVE' | 'TRIAL' | 'OVERDUE' | 'CANCELED' | 'BANNED' | 'INACTIVE'>('INACTIVE'); // Começa bloqueado!
   const [tenants, setTenants] = useState<TenantOption[]>([]); // Lista de bots para o filtro
   const [filterTenantId, setFilterTenantId] = useState<string>('ALL'); // O filtro selecionado
+
+   const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
+
+  // 🔥 AQUI NO TOPO
+  const selectedConvIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    selectedConvIdRef.current = selectedConvId;
+  }, [selectedConvId]);
+
+ 
 
   // --- FUNÇÃO HELPER PARA HEADERS (DRY) ---
   const getAuthHeaders = () => {
@@ -175,94 +186,77 @@ function ChatPage() {
   };
 
   useEffect(() => {
-    fetchInitialContacts();
-    fetchTenantData();
-    socket.connect();
+  fetchInitialContacts();
+  fetchTenantData();
 
-    // Listener de Nova Mensagem
-    socket.on('message:new', (data: { contactId: string; message: any }) => {
-      // console.log('[Socket] Nova mensagem:', data);
+  socket.connect();
 
-      // --- CORREÇÃO DO ÁUDIO ---
-      if (data.message.role === 'USER') {
-        try {
-          // Tenta tocar usando a ref, se falhar, cria uma nova instância
-          if (audioRef.current) {
-            const playPromise = audioRef.current.play();
-            if (playPromise !== undefined) {
-              playPromise.catch((error) => {
-                console.warn("Autoplay bloqueado pelo navegador:", error);
-              });
-            }
-          } else {
-            new Audio('/notification.mp3').play().catch(() => { });
-          }
-        } catch (e) {
-          console.error("Erro ao tocar som:", e);
-        }
+  const handleNewMessage = (data: { contactId: string; message: any }) => {
+
+    if (data.message.role === 'USER') {
+      audioRef.current?.play().catch(() => {});
+    }
+
+    setConversations((prevConvs) => {
+      const convIndex = prevConvs.findIndex(c => c.id === data.contactId);
+
+      if (convIndex === -1) {
+        fetchInitialContacts();
+        return prevConvs;
       }
 
-      // setSelectedConvId(data.contactId); // Não muda a conversa automaticamente, só atualiza a lista
-      const selectedConvIdRef = useRef<string | null>(null);
+      const updatedConv = { ...prevConvs[convIndex] };
+      const newMessage = {
+        ...data.message,
+        timestamp: new Date(data.message.timestamp),
+      };
 
-      // Mantém a referência atualizada do contato aberto para comparação
-      useEffect(() => {
-        selectedConvIdRef.current = selectedConvId;
-      }, [selectedConvId]);
+      updatedConv.lastMessage =
+        newMessage.body ||
+        (newMessage.type === 'audio' ? 'Áudio' : 'Mídia');
 
-      // --- ATUALIZAÇÃO DA LISTA ---
-      setConversations((prevConvs) => {
-        const convIndex = prevConvs.findIndex(c => c.id === data.contactId);
+      updatedConv.lastMessageAt = new Date(newMessage.timestamp);
 
-        // Se o contato não existe na lista (novo lead), recarrega tudo
-        if (convIndex === -1) {
-          fetchInitialContacts();
-          return prevConvs;
-        }
+      if (selectedConvIdRef.current !== data.contactId) {
+        updatedConv.unread = (updatedConv.unread || 0) + 1;
+        updatedConv._count = {
+          messages: (updatedConv._count?.messages || 0) + 1,
+        };
+      }
 
-        // Cria uma cópia segura do contato
-        const updatedConv = { ...prevConvs[convIndex] };
-        const newMessage = data.message;
+      updatedConv.messages = [
+        ...(updatedConv.messages || []),
+        newMessage,
+      ];
 
-        // Atualiza o preview e horário
-        updatedConv.lastMessage = newMessage.body || (newMessage.type === 'audio' ? 'Áudio' : 'Mídia');
-        updatedConv.lastMessageAt = newMessage.timestamp;
+      const newConvs = [...prevConvs];
+      newConvs.splice(convIndex, 1);
+      newConvs.unshift(updatedConv);
 
-        // Incrementa contador se não for o chat aberto
-        if (selectedConvIdRef.current !== data.contactId) {
-          updatedConv.unread = (updatedConv.unread || 0) + 1;
-          updatedConv._count = {
-            messages: (updatedConv._count?.messages || 0) + 1
-          };
-        }
-
-        // Se as mensagens já foram carregadas em memória, adiciona a nova
-        // Isso evita erros se 'messages' for undefined
-        if (updatedConv.messages && Array.isArray(updatedConv.messages)) {
-          updatedConv.messages = [...updatedConv.messages, newMessage];
-        }
-
-        // Reordena: Remove da posição atual e coloca no topo
-        const newConvs = [...prevConvs];
-        newConvs.splice(convIndex, 1);
-        newConvs.unshift(updatedConv);
-
-        return newConvs;
-      });
+      return newConvs;
     });
+  };
 
-    socket.on('contact:update', (updatedContact: any) => {
-      setConversations(prev => prev.map(conv =>
-        conv.id === updatedContact.id ? { ...conv, ...updatedContact } : conv
-      ));
-    });
+  const handleContactUpdate = (updatedContact: any) => {
+    setConversations(prev =>
+      prev.map(conv =>
+        conv.id === updatedContact.id
+          ? { ...conv, ...updatedContact }
+          : conv
+      )
+    );
+  };
 
-    return () => {
-      socket.off('message:new');
-      socket.off('contact:update');
-      socket.disconnect(); // Boa prática desconectar ao desmontar
-    };
-  }, []); // O array vazio garante que isso rode só uma vez no início
+  socket.on('message:new', handleNewMessage);
+  socket.on('contact:update', handleContactUpdate);
+
+  return () => {
+    socket.off('message:new', handleNewMessage);
+    socket.off('contact:update', handleContactUpdate);
+    socket.disconnect();
+  };
+
+}, []);// O array vazio garante que isso rode só uma vez no mount
 
   useEffect(() => {
     // Inicializa o objeto de áudio
