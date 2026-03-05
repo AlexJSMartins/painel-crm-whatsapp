@@ -18,8 +18,6 @@ import {
   Unlock,
 } from "lucide-react";
 
-import { socket } from "../socket";
-
 // ===================================================================
 // TIPOS E INTERFACES
 // ===================================================================
@@ -67,8 +65,6 @@ const getFullMediaUrl = (path: string | null | undefined) => {
   const cleanPath = path.startsWith("/") ? path.substring(1) : path;
   return `${MEDIA_BASE_URL}/${cleanPath}`;
 };
-
-
 
 // ===================================================================
 // SUB-COMPONENTES VISUAIS
@@ -359,6 +355,7 @@ const TemplateVariablesModal: React.FC<{
 interface ChatAreaProps {
   contact?: Conversation;
   messages: Message[];
+  onSendMessage: (payload: any, type: "text" | "media" | "template") => void;
   onInfoClick: () => void;
   isInfoOpen: boolean;
   onBack: () => void;
@@ -366,22 +363,18 @@ interface ChatAreaProps {
 }
 
 export const ChatArea: React.FC<ChatAreaProps> = ({
-  contact: initialContact,
-  messages: initialMessages,
+  contact,
+  messages,
+  onSendMessage,
   onInfoClick,
   isInfoOpen,
   tenantStatus,
   onBack,
 }) => {
-
   // Verifica se pode enviar mensagem
-  const isPlanActive = tenantStatus === 'ACTIVE' || tenantStatus === 'TRIAL';
+  const isPlanActive = tenantStatus === "ACTIVE" || tenantStatus === "TRIAL";
 
-  // --- ESTADOS LOCAIS E SOCKET ---
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
-  const [contact, setContact] = useState<Conversation | undefined>(
-    initialContact,
-  );
+  
 
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -405,27 +398,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const [isVariablesModalOpen, setIsVariablesModalOpen] = useState(false);
   const [forceUnlock, setForceUnlock] = useState(false);
 
-  // Sincroniza props com estado local quando o pai muda a seleção
-  useEffect(() => {
-    setMessages(initialMessages);
-  }, [initialMessages]);
-
-  useEffect(() => {
-
-    // Só reseta o 'forceUnlock' se o ID da conversa mudou (troca de cliente).
-    // Se for apenas uma atualização do mesmo cliente (ex: janela 24h abriu), 
-
-    if (initialContact?.id !== contact?.id) {
-      setForceUnlock(false);
-      setNewMessage(""); // Limpa o input ao trocar de chat
-    }
-
-    // Atualiza os dados do contato (AQUI entra o is24hWindowOpen = true que veio do Pai)
-    setContact(initialContact);
-
-
-  }, [initialContact, contact?.id]);
-
+  
 
   const contactIdRef = useRef(contact?.id);
 
@@ -434,46 +407,15 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     contactIdRef.current = contact?.id;
   }, [contact?.id]);
 
-  // --- SOCKET.IO ---
-  useEffect(() => {
-    // Listener corrigido para pegar a estrutura { contactId, message }
-    const handleNewMessage = (data: { contactId: string; message: Message }) => {
-      // 1. Verifica se a mensagem pertence ao chat aberto atualmente
-      if (data.contactId === contactIdRef.current) {
-        setMessages((prev) => {
-          // Evita duplicação verificando se o ID já existe
-          if (prev.some((m) => m.id === data.message.id)) return prev;
-
-          // Adiciona a mensagem real (data.message) e não o payload inteiro (data)
-          return [...prev, data.message];
-        });
-      }
-    };
-
-    const handleContactUpdate = (updatedContact: any) => {
-      if (updatedContact.id === contactIdRef.current) {
-        setContact((prev) => {
-          if (!prev) return undefined;
-          return { ...prev, ...updatedContact };
-        });
-      }
-    };
-
-    socket.on("message:new", handleNewMessage);
-    socket.on("contact:update", handleContactUpdate);
-
-    return () => {
-      socket.off("message:new", handleNewMessage);
-      socket.off("contact:update", handleContactUpdate);
-    };
-  }, []);
+ 
 
   // --- LÓGICA DE BLOQUEIO 24H ---
   const windowOpen = !!contact?.is24hWindowOpen;
 
   // Lógica de bloqueio combinada (Janela 24h + Pagamento)
   // Se o plano não está ativo, bloqueia tudo independente da janela de 24h
-  const isInputBlocked = !isPlanActive ||
+  const isInputBlocked =
+    !isPlanActive ||
     (contact?.botStatus === "PAUSED" && !windowOpen && !forceUnlock);
 
   useEffect(() => {
@@ -499,45 +441,14 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     if (confirm) setForceUnlock(true);
   };
 
-  const sendMessageToBackend = async (
-    payload: FormData | string | object,
-    type: "text" | "media" | "template",
-  ) => {
-    if (!contact) return;
-    const token = localStorage.getItem("crm_token");
-    let url = `${API_URL}/bot-actions/${contact.id}/message`;
-    if (type === "media") url = `${API_URL}/bot-actions/${contact.id}/media`;
-    if (type === "template")
-      url = `${API_URL}/bot-actions/${contact.id}/template`;
+  
 
-    const headers: HeadersInit = { Authorization: `Bearer ${token}` };
-    if (type === "text" || type === "template")
-      headers["Content-Type"] = "application/json";
+  const handleSendMessage = () => {
+  if (!newMessage.trim()) return;
 
-    let body;
-    if (type === "text") body = JSON.stringify({ text: payload });
-    else if (type === "template") body = JSON.stringify(payload);
-    else body = payload as FormData;
-
-    const response = await fetch(url, { method: "POST", headers, body });
-    if (!response.ok) {
-      const err = await response.json();
-      throw new Error(err.message || "Falha no envio");
-    }
-  };
-
-  const handleSendMessage = async () => {
-    if (newMessage.trim() === "") return;
-    const text = newMessage;
-    setNewMessage("");
-    try {
-      await sendMessageToBackend(text, "text");
-    } catch (error: any) {
-      console.error(error);
-      setNewMessage(text);
-      alert("Erro ao enviar: " + error.message);
-    }
-  };
+  onSendMessage(newMessage, "text");
+  setNewMessage("");
+};
 
   const handleSelectTemplate = (template: Template) => {
     setIsTemplateModalOpen(false);
@@ -548,45 +459,41 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     else sendTemplateToBackend(template, []);
   };
 
-  const sendTemplateToBackend = async (
-    template: Template,
-    variables: string[],
-  ) => {
-    if (!contact) return;
-    try {
-      await sendMessageToBackend(
-        {
-          templateName: template.name,
-          language: template.language || "pt_BR",
-          variables: variables,
-        },
-        "template",
-      );
-    } catch (err: any) {
-      alert("Erro ao enviar template: " + err.message);
-    } finally {
-      setSelectedTemplate(null);
-      setIsVariablesModalOpen(false);
-    }
-  };
+  const sendTemplateToBackend = (
+  template: Template,
+  variables: string[],
+) => {
+  if (!contact) return;
 
-  const handleFileChange = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setIsUploading(true);
-    const formData = new FormData();
-    formData.append("file", file);
-    try {
-      await sendMessageToBackend(formData, "media");
-    } catch (e) {
-      alert("Erro ao enviar arquivo");
-    } finally {
-      setIsUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    }
-  };
+  onSendMessage(
+    {
+      templateName: template.name,
+      language: template.language || "pt_BR",
+      variables,
+    },
+    "template"
+  );
+
+  setSelectedTemplate(null);
+  setIsVariablesModalOpen(false);
+};
+
+ const handleFileChange = async (
+  event: React.ChangeEvent<HTMLInputElement>,
+) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  setIsUploading(true);
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  onSendMessage(formData, "media");
+
+  setIsUploading(false);
+  if (fileInputRef.current) fileInputRef.current.value = "";
+};
 
   const startRecording = async () => {
     if (!navigator.mediaDevices) return alert("Microfone não detectado");
@@ -620,23 +527,23 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     setIsRecording(false);
     setRecordedBlob(null);
   };
-  const sendRecordedAudio = async () => {
-    if (!recordedBlob) return;
-    setIsUploading(true);
-    const file = new File([recordedBlob], `audio-${Date.now()}.webm`, {
-      type: recordedBlob.type,
-    });
-    const formData = new FormData();
-    formData.append("file", file);
-    try {
-      await sendMessageToBackend(formData, "media");
-      setRecordedBlob(null);
-    } catch (e) {
-      alert("Erro ao enviar áudio");
-    } finally {
-      setIsUploading(false);
-    }
-  };
+  const sendRecordedAudio = () => {
+  if (!recordedBlob) return;
+
+  setIsUploading(true);
+
+  const file = new File([recordedBlob], `audio-${Date.now()}.webm`, {
+    type: recordedBlob.type,
+  });
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  onSendMessage(formData, "media");
+
+  setRecordedBlob(null);
+  setIsUploading(false);
+};
 
   const handleToggleBotStatus = async () => {
     if (!contact) return;
@@ -656,8 +563,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         },
         body: JSON.stringify({ status: newStatus }),
       });
-      // Atualização otimista
-      setContact((prev) => (prev ? { ...prev, botStatus: newStatus } : prev));
+      
     } catch (e) {
       console.error(e);
     }
@@ -687,7 +593,13 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
           onClick={onInfoClick}
         >
           {/* Botão voltar para Mobile */}
-          <button onClick={(e) => { e.stopPropagation(); onBack(); }} className="md:hidden p-2 -ml-2 text-text-secondary">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onBack();
+            }}
+            className="md:hidden p-2 -ml-2 text-text-secondary"
+          >
             <X size={20} />
           </button>
           <ProfilePicture
@@ -740,22 +652,24 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
 
       {/* ÁREA DE INPUT */}
       <div className="shrink-0 px-3 py-0 bg-surface border-t border-border ">
-
         {/* 1. VERIFICAÇÃO DE PAGAMENTO (Nível Mais Alto) */}
         {!isPlanActive ? (
           <div className="flex flex-col items-center justify-center p-4 bg-red-50 dark:bg-red-900/10 rounded-xl border border-red-200 animate-in slide-in-from-bottom-2">
             <div className="flex items-center gap-2 text-red-700 dark:text-red-500 font-bold mb-1">
               <AlertTriangle size={18} />
-              {tenantStatus === 'CANCELED' ? 'Assinatura Cancelada' :
-                tenantStatus === 'INACTIVE' ? 'Conta Inativa' : 'Pagamento Pendente'}
+              {tenantStatus === "CANCELED"
+                ? "Assinatura Cancelada"
+                : tenantStatus === "INACTIVE"
+                  ? "Conta Inativa"
+                  : "Pagamento Pendente"}
             </div>
             <p className="text-xs text-red-600 dark:text-red-400 mb-3 text-center">
-              {tenantStatus === 'INACTIVE'
-                ? 'Sua conta ainda não foi ativada. Contate o suporte para liberar o sistema.'
-                : 'Seu acesso de envio está suspenso. Regularize para voltar a responder seus leads.'}
+              {tenantStatus === "INACTIVE"
+                ? "Sua conta ainda não foi ativada. Contate o suporte para liberar o sistema."
+                : "Seu acesso de envio está suspenso. Regularize para voltar a responder seus leads."}
             </p>
             {/* Esconde o botão de pagar se ele for apenas Inativo manual */}
-            {tenantStatus !== 'INACTIVE' && (
+            {tenantStatus !== "INACTIVE" && (
               <a
                 href="http://superfacilita.com/"
                 target="_blank"
@@ -766,9 +680,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               </a>
             )}
           </div>
-
         ) : isInputBlocked ? (
-
           // 2. VERIFICAÇÃO DE JANELA 24H (Nível Intermediário - Só entra se pagou)
           <div className=" shrink-0 py-20 flex flex-col items-center justify-center p-4 bg-amber-50 dark:bg-amber-900/10 rounded-xl border border-amber-200 dark:border-amber-800/30 animate-in slide-in-from-bottom-2">
             <div className="flex items-center gap-2 text-amber-700 dark:text-amber-500 font-bold mb-1">
@@ -792,12 +704,9 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               </button>
             </div>
           </div>
-
         ) : (
-
           // 3. INPUT LIBERADO (Só chega aqui se pagou E janela está aberta)
           <div className=" shrink-0 px-3 py-2 bg-surface border-t border-border">
-
             {/* Aviso de Bot Ativo (Informativo apenas) */}
             {!isBotPaused && (
               <div className="flex justify-center mb-1 ">
@@ -891,7 +800,6 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                     className="w-full bg-transparent border-none outline-none focus:outline-none focus:ring-0
                     focus:ring-offset-0 text-text-primary placeholder-text-secondary/50 resize-none
                     py-1 max-h-[120px] text-[15px] disabled:cursor-not-allowed"
-
                   />
                 )}
               </div>
