@@ -193,69 +193,84 @@ function ChatPage() {
 
   const handleNewMessage = (data: { contactId: string; message: any }) => {
 
-    const newMessage = {
-      ...data.message,
-      timestamp: new Date(data.message.timestamp),
-    };
+  const newMessage = {
+    ...data.message,
+    timestamp: new Date(data.message.timestamp),
+  };
 
-    // Som apenas se for mensagem do usuário
-    if (newMessage.role === 'USER') {
-      audioRef.current?.play().catch(() => {});
+  // Som apenas se for mensagem do usuário
+  if (newMessage.role === "USER") {
+    audioRef.current?.play().catch(() => {});
+  }
+
+  setConversations(prevConvs => {
+
+    const conversationExists = prevConvs.some(
+      conv => conv.id === data.contactId
+    );
+
+    // Se a conversa não existir ainda, recarrega
+    if (!conversationExists) {
+      fetchInitialContacts();
+      return prevConvs;
     }
 
-    setConversations(prevConvs => {
+    const updated = prevConvs.map(conv => {
 
-      const conversationExists = prevConvs.some(
-        conv => conv.id === data.contactId
+      if (conv.id !== data.contactId) return conv;
+
+      const isActive = selectedConvIdRef.current === data.contactId;
+
+      const existingMessages = conv.messages || [];
+
+      // Verifica se a mensagem já existe
+      const messageAlreadyExists = existingMessages.some(
+        m => m.id === newMessage.id
       );
 
-      // Se não existir, recarrega contatos
-      if (!conversationExists) {
-        fetchInitialContacts();
-        return prevConvs;
+      if (messageAlreadyExists) {
+        return conv;
       }
 
-      return prevConvs
-        .map(conv => {
+      // adiciona nova mensagem
+      const updatedMessages = [...existingMessages, newMessage]
 
-          if (conv.id !== data.contactId) return conv;
+        // garante ordem correta
+        .sort((a, b) =>
+          new Date(a.timestamp).getTime() -
+          new Date(b.timestamp).getTime()
+        );
 
-          const isActive = selectedConvIdRef.current === data.contactId;
+      return {
+        ...conv,
 
-          return {
-            ...conv,
+        messages: updatedMessages,
 
-            // Atualiza mensagens SEM sobrescrever
-            messages: [
-              ...(conv.messages || []).filter(m => m.id !== newMessage.id),
-              newMessage
-            ],
+        lastMessage:
+          newMessage.body ||
+          (newMessage.type === "audio" ? "Áudio" : "Mídia"),
 
-            lastMessage:
-              newMessage.body ||
-              (newMessage.type === 'audio' ? 'Áudio' : 'Mídia'),
+        lastMessageAt: newMessage.timestamp,
 
-            lastMessageAt: newMessage.timestamp,
+        unread: isActive
+          ? 0
+          : (conv.unread || 0) + 1,
 
-            unread: isActive
-              ? 0
-              : (conv.unread || 0) + 1,
-
-            _count: {
-              messages: (conv._count?.messages || 0) + 1
-            }
-          };
-
-        })
-
-        // Move conversa atualizada para o topo (tipo WhatsApp)
-        .sort((a, b) => {
-          return new Date(b.lastMessageAt).getTime() -
-                 new Date(a.lastMessageAt).getTime();
-        });
+        _count: {
+          messages: (conv._count?.messages || 0) + 1
+        }
+      };
 
     });
-  };
+
+    // move conversa atualizada para o topo
+    return updated.sort((a, b) =>
+      new Date(b.lastMessageAt).getTime() -
+      new Date(a.lastMessageAt).getTime()
+    );
+
+  });
+};
 
   const handleContactUpdate = (updatedContact: any) => {
     setConversations(prev =>
