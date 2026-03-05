@@ -2,11 +2,12 @@
 
 import { io } from 'socket.io-client';
 
-const URL = import.meta.env.VITE_BACKEND_API_URL || "http://localhost:3000";
+const API_URL = import.meta.env.VITE_BACKEND_API_URL;
 
-// Corrigindo para usar a URL processada para o Nginx (sem o /api)
-const SOCKET_URL = URL.replace('/api', '');
-
+const SOCKET_URL = API_URL
+  ? API_URL.replace('/api', '')
+  : window.location.origin;
+  
 export const socket = io(SOCKET_URL, {
   autoConnect: false,
   transports: ['websocket', 'polling'], // Polling ajuda se o websocket falhar na VPS

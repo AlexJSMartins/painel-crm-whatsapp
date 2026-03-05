@@ -41,7 +41,7 @@ function ChatPage() {
 
    const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
 
-  // 🔥 AQUI NO TOPO
+  // Estado para armazenar o ID da conversa selecionada, usado para controle de leitura e notificações
   const selectedConvIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -185,7 +185,7 @@ function ChatPage() {
     }
   };
 
-  useEffect(() => {
+ useEffect(() => {
   fetchInitialContacts();
   fetchTenantData();
 
@@ -193,47 +193,67 @@ function ChatPage() {
 
   const handleNewMessage = (data: { contactId: string; message: any }) => {
 
-    if (data.message.role === 'USER') {
+    const newMessage = {
+      ...data.message,
+      timestamp: new Date(data.message.timestamp),
+    };
+
+    // Som apenas se for mensagem do usuário
+    if (newMessage.role === 'USER') {
       audioRef.current?.play().catch(() => {});
     }
 
-    setConversations((prevConvs) => {
-      const convIndex = prevConvs.findIndex(c => c.id === data.contactId);
+    setConversations(prevConvs => {
 
-      if (convIndex === -1) {
+      const conversationExists = prevConvs.some(
+        conv => conv.id === data.contactId
+      );
+
+      // Se não existir, recarrega contatos
+      if (!conversationExists) {
         fetchInitialContacts();
         return prevConvs;
       }
 
-      const updatedConv = { ...prevConvs[convIndex] };
-      const newMessage = {
-        ...data.message,
-        timestamp: new Date(data.message.timestamp),
-      };
+      return prevConvs
+        .map(conv => {
 
-      updatedConv.lastMessage =
-        newMessage.body ||
-        (newMessage.type === 'audio' ? 'Áudio' : 'Mídia');
+          if (conv.id !== data.contactId) return conv;
 
-      updatedConv.lastMessageAt = new Date(newMessage.timestamp);
+          const isActive = selectedConvIdRef.current === data.contactId;
 
-      if (selectedConvIdRef.current !== data.contactId) {
-        updatedConv.unread = (updatedConv.unread || 0) + 1;
-        updatedConv._count = {
-          messages: (updatedConv._count?.messages || 0) + 1,
-        };
-      }
+          return {
+            ...conv,
 
-      updatedConv.messages = [
-        ...(updatedConv.messages || []),
-        newMessage,
-      ];
+            // Atualiza mensagens SEM sobrescrever
+            messages: [
+              ...(conv.messages || []).filter(m => m.id !== newMessage.id),
+              newMessage
+            ],
 
-      const newConvs = [...prevConvs];
-      newConvs.splice(convIndex, 1);
-      newConvs.unshift(updatedConv);
+            lastMessage:
+              newMessage.body ||
+              (newMessage.type === 'audio' ? 'Áudio' : 'Mídia'),
 
-      return newConvs;
+            lastMessageAt: newMessage.timestamp,
+
+            unread: isActive
+              ? 0
+              : (conv.unread || 0) + 1,
+
+            _count: {
+              messages: (conv._count?.messages || 0) + 1
+            }
+          };
+
+        })
+
+        // Move conversa atualizada para o topo (tipo WhatsApp)
+        .sort((a, b) => {
+          return new Date(b.lastMessageAt).getTime() -
+                 new Date(a.lastMessageAt).getTime();
+        });
+
     });
   };
 
@@ -256,7 +276,7 @@ function ChatPage() {
     socket.disconnect();
   };
 
-}, []);// O array vazio garante que isso rode só uma vez no mount
+}, []);
 
   useEffect(() => {
     // Inicializa o objeto de áudio
