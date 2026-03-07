@@ -780,8 +780,8 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
                     rows={1}
                     placeholder={
                       isBotPaused
-                        ? "Digite uma mensagem..."
-                        : "Bot está conversando..."
+                        ? "Digite uma mensagem... Apertar Ctrl+Enter para enviar."
+                        : "Bot está conversando... "
                     }
                     disabled={!isBotPaused && !forceUnlock}
                     value={newMessage}

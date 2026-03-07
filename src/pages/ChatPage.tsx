@@ -5,7 +5,7 @@ import { ChatArea } from '../components/ChatArea';
 import { ContactInfoPanel } from '../components/ContactInfoPanel';
 import type { AppContact, Message } from '../types';
 import { socket } from '../socket';
-import { Filter, Inbox } from 'lucide-react'; // Ícones novos
+import { Filter, Inbox } from 'lucide-react'; 
 
 // Ajuste para produção se necessário
 const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
@@ -29,17 +29,17 @@ function formatLastMessagePreview(contact: any): string {
 
 function ChatPage() {
   const [conversations, setConversations] = useState<AppContact[]>([]);
-  
+
   const [loading, setLoading] = useState(true);
   const [isInfoPanelOpen, setIsInfoPanelOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // --- NOVOS ESTADOS PARA FILTRO ---
+  // --- ESTADOS PARA FILTRO ---
   const [tenantStatus, setTenantStatus] = useState<'ACTIVE' | 'TRIAL' | 'OVERDUE' | 'CANCELED' | 'BANNED' | 'INACTIVE'>('INACTIVE'); // Começa bloqueado!
   const [tenants, setTenants] = useState<TenantOption[]>([]); // Lista de bots para o filtro
   const [filterTenantId, setFilterTenantId] = useState<string>('ALL'); // O filtro selecionado
 
-   const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
+  const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
 
   // Estado para armazenar o ID da conversa selecionada, usado para controle de leitura e notificações
   const selectedConvIdRef = useRef<string | null>(null);
@@ -48,7 +48,7 @@ function ChatPage() {
     selectedConvIdRef.current = selectedConvId;
   }, [selectedConvId]);
 
- 
+
 
   // --- FUNÇÃO HELPER PARA HEADERS (DRY) ---
   const getAuthHeaders = () => {
@@ -185,113 +185,137 @@ function ChatPage() {
     }
   };
 
- useEffect(() => {
-  fetchInitialContacts();
-  fetchTenantData();
+  const markAsRead = async (contactId: string) => {
+    // 1. Atualiza localmente para sumir o badge verde na hora
+    setConversations(prev => prev.map(c =>
+      c.id === contactId
+        ? { ...c, unread: 0, _count: { messages: 0 } }
+        : c
+    ));
 
-  socket.connect();
-
-  const handleNewMessage = (data: { contactId: string; message: any }) => {
-
-  const newMessage = {
-    ...data.message,
-    timestamp: new Date(data.message.timestamp),
+    // 2. Avisa o Backend para marcar na Meta (WhatsApp) e no Banco
+    try {
+      await fetch(`${API_URL}/bot-actions/${contactId}/read`, {
+        method: "POST",
+        headers: getAuthHeaders()
+      });
+    } catch (e) {
+      console.error("Erro ao marcar como lido", e);
+    }
   };
 
-  // Som apenas se for mensagem do usuário
-  if (newMessage.role === "USER") {
-    audioRef.current?.play().catch(() => {});
-  }
+  useEffect(() => {
+    fetchInitialContacts();
+    fetchTenantData();
 
-  setConversations(prevConvs => {
+    socket.connect();
 
-    const conversationExists = prevConvs.some(
-      conv => conv.id === data.contactId
-    );
+    const handleNewMessage = (data: { contactId: string; message: any }) => {
 
-    // Se a conversa não existir ainda, recarrega
-    if (!conversationExists) {
-      fetchInitialContacts();
-      return prevConvs;
-    }
-
-    const updated = prevConvs.map(conv => {
-
-      if (conv.id !== data.contactId) return conv;
-
-      const isActive = selectedConvIdRef.current === data.contactId;
-
-      const existingMessages = conv.messages || [];
-
-      // Verifica se a mensagem já existe
-      const messageAlreadyExists = existingMessages.some(
-        m => m.id === newMessage.id
-      );
-
-      if (messageAlreadyExists) {
-        return conv;
-      }
-
-      // adiciona nova mensagem
-      const updatedMessages = [...existingMessages, newMessage]
-
-        // garante ordem correta
-        .sort((a, b) =>
-          new Date(a.timestamp).getTime() -
-          new Date(b.timestamp).getTime()
-        );
-
-      return {
-        ...conv,
-
-        messages: updatedMessages,
-
-        lastMessage:
-          newMessage.body ||
-          (newMessage.type === "audio" ? "Áudio" : "Mídia"),
-
-        lastMessageAt: newMessage.timestamp,
-
-        unread: isActive
-          ? 0
-          : (conv.unread || 0) + 1,
-
-        _count: {
-          messages: (conv._count?.messages || 0) + 1
-        }
+      const newMessage = {
+        ...data.message,
+        timestamp: new Date(data.message.timestamp),
       };
 
-    });
+      // Som apenas se for mensagem do usuário
+      if (newMessage.role === "USER") {
+        audioRef.current?.play().catch(() => { });
+      }
 
-    // move conversa atualizada para o topo
-    return updated.sort((a, b) =>
-      new Date(b.lastMessageAt).getTime() -
-      new Date(a.lastMessageAt).getTime()
-    );
+      setConversations(prevConvs => {
 
-  });
-};
+        const conversationExists = prevConvs.some(
+          conv => conv.id === data.contactId
+        );
 
-  const handleContactUpdate = (updatedContact: any) => {
-    setConversations(prev =>
-      prev.map(conv =>
-        conv.id === updatedContact.id
-          ? { ...conv, ...updatedContact }
-          : conv
-      )
-    );
-  };
+        // Se a conversa não existir ainda, recarrega
+        if (!conversationExists) {
+          fetchInitialContacts();
+          return prevConvs;
+        }
 
-  socket.on('message:new', handleNewMessage);
-  socket.on('contact:update', handleContactUpdate);
+        const updated = prevConvs.map(conv => {
 
-  return () => {
-    socket.off('message:new', handleNewMessage);
-    socket.off('contact:update', handleContactUpdate);
-    socket.disconnect();
-  };
+          if (conv.id !== data.contactId) return conv;
 
-}, []);
+          const isActive = selectedConvIdRef.current === data.contactId;
+
+          // Se o chat está aberto, marca como lido automaticamente no servidor
+          if (isActive && data.message.role === "USER") {
+            markAsRead(data.contactId);
+          }
+
+          const existingMessages = conv.messages || [];
+
+          // Verifica se a mensagem já existe
+          const messageAlreadyExists = existingMessages.some(
+            m => m.id === newMessage.id
+          );
+
+          if (messageAlreadyExists) {
+            return conv;
+          }
+
+          // adiciona nova mensagem
+          const updatedMessages = [...existingMessages.filter(m => m.id && !m.id.toString().startsWith('temp-')), newMessage]
+
+            // garante ordem correta
+            .sort((a, b) =>
+              new Date(a.timestamp).getTime() -
+              new Date(b.timestamp).getTime()
+            );
+
+          return {
+            ...conv,
+
+            messages: updatedMessages,
+
+            lastMessage:
+              newMessage.body ||
+              (newMessage.type === "audio" ? "Áudio" : "Mídia"),
+
+            lastMessageAt: newMessage.timestamp,
+
+            unread: isActive
+              ? 0
+              : (conv.unread || 0) + 1,
+
+            _count: {
+              messages: (conv._count?.messages || 0) + 1
+            }
+          };
+
+        });
+
+        // move conversa atualizada para o topo
+        return updated.sort((a, b) =>
+          new Date(b.lastMessageAt).getTime() -
+          new Date(a.lastMessageAt).getTime()
+        );
+
+      });
+    };
+
+    const handleContactUpdate = (updatedContact: any) => {
+      setConversations(prev =>
+        prev.map(conv =>
+          conv.id === updatedContact.id
+            ? { ...conv, ...updatedContact }
+            : conv
+        )
+      );
+    };
+
+    socket.on('message:new', handleNewMessage);
+    socket.on('contact:update', handleContactUpdate);
+
+    return () => {
+      socket.off('message:new', handleNewMessage);
+      socket.off('contact:update', handleContactUpdate);
+      socket.disconnect();
+    };
+
+  }, []);
 
   useEffect(() => {
     // Inicializa o objeto de áudio
@@ -386,15 +410,43 @@ function ChatPage() {
   ) => {
     const token = localStorage.getItem("crm_token");
 
-    let url = `${API_URL}/bot-actions/${contactId}/message`;
-    if (type === "media") url = `${API_URL}/bot-actions/${contactId}/media`;
-    if (type === "template") url = `${API_URL}/bot-actions/${contactId}/template`;
+    let tempUrl = "";
+    let bodyText = "";
+    let detectedType: any = type;
 
+    // Lógica para definir o que aparece visualmente na hora
+    if (type === "media") {
+      // payload aqui é um FormData
+      const file = payload.get("file") as File;
+      if (file) {
+        tempUrl = URL.createObjectURL(file); // Gera URL para visualização imediata
+        bodyText = file.name;
+
+        // --- DETECÇÃO DE TIPO OTIMISTA ---
+        if (file.type.startsWith("image/")) detectedType = "image";
+        else if (file.type.startsWith("audio/")) detectedType = "audio";
+        else if (file.type.startsWith("video/")) detectedType = "video";
+        else detectedType = "document";
+      }
+    } else if (type === "text") {
+      bodyText = payload;
+    } else {
+      bodyText = `[Template: ${payload.templateName}]`;
+    }
+
+    const url = type === "media"
+      ? `${API_URL}/bot-actions/${contactId}/media`
+      : type === "template"
+        ? `${API_URL}/bot-actions/${contactId}/template`
+        : `${API_URL}/bot-actions/${contactId}/message`;
+
+    // Criamos a mensagem otimista com os dados processados acima
     const optimisticMessage: Message = {
       id: `temp-${Date.now()}`,
-      role: "MODEL" as Message["role"],
-      type: type as Message["type"],
-      body: typeof payload === "string" ? payload : "",
+      role: "MODEL",
+      type: detectedType,
+      body: bodyText, // Agora usamos a variável bodyText corretamente
+      mediaUrl: tempUrl, // Aqui passamos a URL do Blob (blob:http://...)
       timestamp: new Date(),
     };
 
@@ -404,7 +456,7 @@ function ChatPage() {
           ? {
             ...conv,
             messages: [...(conv.messages || []), optimisticMessage],
-            lastMessage: optimisticMessage.body,
+            lastMessage: bodyText,
             lastMessageAt: new Date(),
           }
           : conv
@@ -420,16 +472,23 @@ function ChatPage() {
         headers["Content-Type"] = "application/json";
       }
 
-      await fetch(url, {
+      const response = await fetch(url, {
         method: "POST",
         headers,
-        body:
-          type === "text"
-            ? JSON.stringify({ text: payload })
-            : payload,
+        body: type === "text" ? JSON.stringify({ text: payload }) : payload,
       });
+
+      if (!response.ok) throw new Error("Erro ao enviar");
+
+      // Opcional: Se o backend retornar a mensagem com o ID real, 
+      // você poderia atualizar a mensagem temporária aqui, mas o Socket já deve fazer isso.
+
+      // Após responder, garantimos que as mensagens anteriores foram lidas
+      markAsRead(contactId);
+
     } catch (err) {
       console.error("Erro ao enviar", err);
+      // Opcional: remover a mensagem otimista em caso de erro
     }
   };
   return (
@@ -441,7 +500,7 @@ function ChatPage() {
           ${selectedConvId ? 'hidden md:flex mt-16 h-[calc(100%-4rem)]' : 'flex w-full'} 
           ${isInfoPanelOpen ? 'md:hidden' : ''} 
       `}>
-        {/* --- NOVO: HEADER DO FILTRO --- */}
+        {/* --- HEADER DO FILTRO --- */}
         <div className="p-3 border-b border-border bg-page/30 sticky top-0 z-10">
           <div className="relative">
             <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary w-4 h-4" />

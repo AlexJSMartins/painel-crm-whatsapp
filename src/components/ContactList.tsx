@@ -32,20 +32,19 @@ interface ContactListProps {
 
 // --- 1. COMPONENTE DE PREVIEW DA MENSAGEM ---
 const LastMessagePreview = ({ message, type }: { message: string; type?: string }) => {
-  // Normaliza para verificação (caso não venha o type do backend, tentamos adivinhar pelo texto)
   const lowerMsg = message?.toLowerCase() || '';
   
-  // Lógica de Detecção (Ajuste conforme seu backend salva a string)
-  const isAudio = type === 'audio' || lowerMsg.includes('[audio]') || lowerMsg.includes('áudio') || lowerMsg === 'audio';
-  const isImage = type === 'image' || lowerMsg.includes('[image]') || lowerMsg.includes('[imagem]') || lowerMsg === 'image';
-  const isVideo = type === 'video' || lowerMsg.includes('[video]') || lowerMsg.includes('[vídeo]') || lowerMsg === 'video';
-  const isDoc   = type === 'document' || lowerMsg.includes('[document]') || lowerMsg.includes('[arquivo]') || lowerMsg === 'document';
+  // Melhorei a detecção para pegar os termos que o seu backend envia
+  const isAudio = type === 'audio' || lowerMsg.includes('audio') || lowerMsg.includes('áudio');
+  const isImage = type === 'image' || lowerMsg.includes('image') || lowerMsg.includes('imagem') || lowerMsg.includes('foto');
+  const isVideo = type === 'video' || lowerMsg.includes('video') || lowerMsg.includes('vídeo');
+  const isDoc   = type === 'document' || lowerMsg.includes('document') || lowerMsg.includes('arquivo') || lowerMsg.includes('pdf');
 
   if (isAudio) {
     return (
       <div className="flex items-center gap-1 text-text-secondary">
         <Mic size={14} className="text-text-secondary shrink-0" />
-        <span>Áudio</span>
+        <span className="text-sm">Áudio</span>
       </div>
     );
   }
@@ -54,7 +53,7 @@ const LastMessagePreview = ({ message, type }: { message: string; type?: string 
     return (
       <div className="flex items-center gap-1 text-text-secondary">
         <ImageIcon size={14} className="text-text-secondary shrink-0" />
-        <span>Foto</span>
+        <span className="text-sm">Foto</span>
       </div>
     );
   }
@@ -63,7 +62,7 @@ const LastMessagePreview = ({ message, type }: { message: string; type?: string 
     return (
       <div className="flex items-center gap-1 text-text-secondary">
         <Video size={14} className="text-text-secondary shrink-0" />
-        <span>Vídeo</span>
+        <span className="text-sm">Vídeo</span>
       </div>
     );
   }
@@ -72,15 +71,14 @@ const LastMessagePreview = ({ message, type }: { message: string; type?: string 
     return (
       <div className="flex items-center gap-1 text-text-secondary">
         <FileText size={14} className="text-text-secondary shrink-0" />
-        <span>Arquivo</span>
+        <span className="text-sm">Documento</span>
       </div>
     );
   }
 
-  // Padrão (Texto)
   return (
     <p className="text-sm text-text-secondary truncate pr-2">
-      {message || "Nova conversa iniciada"}
+      {message || "Nova conversa"}
     </p>
   );
 };
@@ -192,7 +190,7 @@ export const ContactList: React.FC<ContactListProps> = ({
                         <h3 className="text-base font-medium truncate text-text-primary">
                             {contact.name || contact.waId}
                         </h3>
-                        <span className={`text-[11px] shrink-0 ${unreadCount > 0 ? 'text-accent font-semibold' : 'text-text-secondary'}`}>
+                        <span className={`text-[11px] shrink-0 ${unreadCount > 0 ? 'text-[#25D366] font-bold' : 'text-text-secondary'}`}>
                             {formatTime(contact.lastMessageAt)}
                         </span>
                     </div>
@@ -209,7 +207,7 @@ export const ContactList: React.FC<ContactListProps> = ({
                         {/* Badge e Menu */}
                         <div className="flex items-center gap-1 shrink-0 ml-2">
                             {unreadCount > 0 && (
-                            <span className="bg-accent text-white text-[10px] font-bold px-1.5 h-5 min-w-[1.25rem] flex items-center justify-center rounded-full shadow-sm">
+                            <span className="bg-[#25D366] text-white text-[10px] font-bold px-1.5 h-5 min-w-[1.25rem] flex items-center justify-center rounded-full shadow-sm">
                                 {unreadCount > 99 ? '99+' : unreadCount}
                             </span>
                             )}
