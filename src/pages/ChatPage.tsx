@@ -1,11 +1,12 @@
 // src/pages/ChatPage.tsx
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ContactList } from '../components/ContactList';
 import { ChatArea } from '../components/ChatArea';
 import { ContactInfoPanel } from '../components/ContactInfoPanel';
 import type { AppContact, Message } from '../types';
 import { socket } from '../socket';
-import { Filter, Inbox } from 'lucide-react'; 
+import { Filter, Inbox } from 'lucide-react';
 
 // Ajuste para produção se necessário
 const API_URL = import.meta.env.VITE_BACKEND_API_URL || 'http://localhost:3000';
@@ -44,10 +45,35 @@ function ChatPage() {
   // Estado para armazenar o ID da conversa selecionada, usado para controle de leitura e notificações
   const selectedConvIdRef = useRef<string | null>(null);
 
+  // Ref para controlar quais históricos de conversa já foram carregados.
+  const loadedHistoriesRef = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     selectedConvIdRef.current = selectedConvId;
   }, [selectedConvId]);
 
+  // Adiciona o escutador que verifica se veio da tela de Contatos
+  const location = useLocation();
+
+  
+  useEffect(() => {
+    const contactIdToOpen = location.state?.selectedContactId;
+    
+    // Só tenta abrir se tivermos um ID na URL E se a lista de conversas já carregou do banco
+    if (contactIdToOpen && conversations.length > 0) {
+      
+      // Verifica se o contato realmente está na lista que acabou de carregar
+      const contactExists = conversations.some(c => c.id === contactIdToOpen);
+      
+      if (contactExists) {
+        handleContactSelect(contactIdToOpen);
+        
+        // Limpa a rota para que, se o usuário der F5 na página, ele não tente forçar a abertura de novo
+        window.history.replaceState({}, document.title);
+      }
+    }
+  // Ele fica de olho no tamanho do array de conversas. Assim que a API preenche ele, essa função roda!
+  }, [conversations.length, location.state]);
 
 
   // --- FUNÇÃO HELPER PARA HEADERS (DRY) ---
@@ -167,11 +193,22 @@ function ChatPage() {
         rawMessages = data;
       }
 
-      const messages: Message[] = rawMessages.map((msg: any) => ({
-        ...msg,
-        role: msg.role === 'BOT' ? 'MODEL' : msg.role,
-        timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
-      }));
+      // CORREÇÃO AQUI: Mapeia os dados e aplica a ordenação cronológica
+      const messages: Message[] = rawMessages
+        .map((msg: any) => ({
+          ...msg,
+          role: msg.role === 'BOT' ? 'MODEL' : msg.role,
+          timestamp: msg.timestamp ? new Date(msg.timestamp) : new Date(),
+        }))
+        .sort((a: Message, b: Message) => {
+          // Garante que o TS nunca passe undefined para o Date
+          const dateA = a.timestamp ? new Date(a.timestamp) : new Date(0);
+          const dateB = b.timestamp ? new Date(b.timestamp) : new Date(0);
+          return dateA.getTime() - dateB.getTime();
+        }); // Garante ordem: antigo -> novo
+
+      // Marca esse contato como "histórico carregado".
+      loadedHistoriesRef.current.add(contactId);
 
       setConversations(prevConvs =>
         prevConvs.map(conv =>
@@ -212,21 +249,33 @@ function ChatPage() {
 
     const handleNewMessage = (data: { contactId: string; message: any }) => {
 
-      const newMessage = {
+      // 1. Normalização de Data: Protege contra timestamps em segundos (padrão Meta)
+      let rawTimestamp = data.message.timestamp;
+      if (typeof rawTimestamp === 'number' && rawTimestamp < 10000000000) {
+        rawTimestamp = rawTimestamp * 1000;
+      }
+
+      // 2. Normalização de Role: Garante que envios do sistema/atendente fiquem na Direita
+      let normalizedRole = data.message.role;
+      if (normalizedRole === 'BOT' || normalizedRole === 'ADMIN' || normalizedRole === 'AGENT') {
+        normalizedRole = 'MODEL'; // Força para a variável isMine funcionar no ChatArea
+      } else if (!normalizedRole) {
+        normalizedRole = 'USER';
+      }
+
+      const newMessage: Message = {
         ...data.message,
-        timestamp: new Date(data.message.timestamp),
+        role: normalizedRole,
+        timestamp: rawTimestamp ? new Date(rawTimestamp) : new Date(),
       };
 
-      // Som apenas se for mensagem do usuário
+      // Som apenas se for mensagem do lead (usuário final)
       if (newMessage.role === "USER") {
         audioRef.current?.play().catch(() => { });
       }
 
       setConversations(prevConvs => {
-
-        const conversationExists = prevConvs.some(
-          conv => conv.id === data.contactId
-        );
+        const conversationExists = prevConvs.some(conv => conv.id === data.contactId);
 
         // Se a conversa não existir ainda, recarrega
         if (!conversationExists) {
@@ -235,64 +284,60 @@ function ChatPage() {
         }
 
         const updated = prevConvs.map(conv => {
-
           if (conv.id !== data.contactId) return conv;
 
           const isActive = selectedConvIdRef.current === data.contactId;
 
-          // Se o chat está aberto, marca como lido automaticamente no servidor
-          if (isActive && data.message.role === "USER") {
+          // Se o chat está aberto e é mensagem do lead, marca como lido
+          if (isActive && newMessage.role === "USER") {
             markAsRead(data.contactId);
           }
 
           const existingMessages = conv.messages || [];
 
-          // Verifica se a mensagem já existe
-          const messageAlreadyExists = existingMessages.some(
-            m => m.id === newMessage.id
-          );
+          // Verifica se a mensagem já existe (pelo ID real)
+          const messageAlreadyExists = existingMessages.some(m => m.id === newMessage.id);
+          if (messageAlreadyExists) return conv;
 
-          if (messageAlreadyExists) {
-            return conv;
-          }
+          // 3. CORREÇÃO DO BUG DAS MENSAGENS SUMINDO/AGRUPANDO
+          // Só removemos a mensagem "temp-" se a nova mensagem for um "echo" dela mesma (mesmo texto, vindo do atendente).
+          // Se for o Lead mandando mensagem, as suas "temp-" ficam intactas na tela!
+          const filteredExistingMessages = existingMessages.filter(m => {
+            if (m.id && m.id.toString().startsWith('temp-')) {
+              if (newMessage.role === 'MODEL' && newMessage.body === m.body) {
+                return false; // É a confirmação do envio, remove a temp para dar lugar à real
+              }
+              return true; // Mantém a mensagem temp do atendente
+            }
+            return true;
+          });
 
-          // adiciona nova mensagem
-          const updatedMessages = [...existingMessages.filter(m => m.id && !m.id.toString().startsWith('temp-')), newMessage]
-
-            // garante ordem correta
-            .sort((a, b) =>
-              new Date(a.timestamp).getTime() -
-              new Date(b.timestamp).getTime()
-            );
+          // Adiciona a nova mensagem e garante a ordem cronológica correta
+          const updatedMessages = [...filteredExistingMessages, newMessage]
+            .sort((a: Message, b: Message) => {
+              const dateA = a.timestamp ? new Date(a.timestamp) : new Date(0);
+              const dateB = b.timestamp ? new Date(b.timestamp) : new Date(0);
+              return dateA.getTime() - dateB.getTime();
+            });
 
           return {
             ...conv,
-
             messages: updatedMessages,
-
-            lastMessage:
-              newMessage.body ||
-              (newMessage.type === "audio" ? "Áudio" : "Mídia"),
-
+            lastMessage: newMessage.body || (newMessage.type === "audio" ? "Áudio" : "Mídia"),
             lastMessageAt: newMessage.timestamp,
-
-            unread: isActive
-              ? 0
-              : (conv.unread || 0) + 1,
-
+            unread: isActive ? 0 : (conv.unread || 0) + 1,
             _count: {
               messages: (conv._count?.messages || 0) + 1
             }
           };
-
         });
 
-        // move conversa atualizada para o topo
-        return updated.sort((a, b) =>
-          new Date(b.lastMessageAt).getTime() -
-          new Date(a.lastMessageAt).getTime()
-        );
-
+        // Move conversa atualizada para o topo da lista da barra lateral
+        return updated.sort((a: AppContact, b: AppContact) => {
+          const dateA = a.lastMessageAt ? new Date(a.lastMessageAt) : new Date(0);
+          const dateB = b.lastMessageAt ? new Date(b.lastMessageAt) : new Date(0);
+          return dateB.getTime() - dateA.getTime();
+        });
       });
     };
 
@@ -345,7 +390,8 @@ function ChatPage() {
     setIsInfoPanelOpen(false);
 
     const currentContact = conversations.find(c => c.id === contactId);
-    if (currentContact && (!currentContact.messages || currentContact.messages.length === 0)) {
+
+    if (currentContact && !loadedHistoriesRef.current.has(contactId)) {
       await fetchContactHistory(contactId);
     }
 
