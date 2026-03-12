@@ -514,14 +514,24 @@ function ChatPage() {
         Authorization: `Bearer ${token}`,
       };
 
-      if (type === "text") {
+      if (type === "text" || type === "template") {
         headers["Content-Type"] = "application/json";
+      }
+
+      // Prepara o body da forma certa para cada tipo
+      let finalBody;
+      if (type === "text") {
+        finalBody = JSON.stringify({ text: payload });
+      } else if (type === "template") {
+        finalBody = JSON.stringify(payload); // Stringifica o objeto do template
+      } else {
+        finalBody = payload; // Se for "media" (FormData), o navegador já vai lidar com o Content-Type e o body corretamente
       }
 
       const response = await fetch(url, {
         method: "POST",
         headers,
-        body: type === "text" ? JSON.stringify({ text: payload }) : payload,
+        body: finalBody,
       });
 
       if (!response.ok) throw new Error("Erro ao enviar");
