@@ -509,7 +509,7 @@ function ChatPage() {
       )
     );
 
-    try {
+   try {
       const headers: Record<string, string> = {
         Authorization: `Bearer ${token}`,
       };
@@ -518,14 +518,19 @@ function ChatPage() {
         headers["Content-Type"] = "application/json";
       }
 
-      // Prepara o body da forma certa para cada tipo
       let finalBody;
       if (type === "text") {
         finalBody = JSON.stringify({ text: payload });
       } else if (type === "template") {
-        finalBody = JSON.stringify(payload); // Stringifica o objeto do template
+        // Garantia absoluta de que a chave 'variables' vai existir no JSON
+        // mesmo que o ChatArea tenha esquecido de enviar.
+        finalBody = JSON.stringify({
+          templateName: payload.templateName,
+          language: payload.language || 'pt_BR',
+          variables: Array.isArray(payload.variables) ? payload.variables : []
+        });
       } else {
-        finalBody = payload; // Se for "media" (FormData), o navegador já vai lidar com o Content-Type e o body corretamente
+        finalBody = payload; 
       }
 
       const response = await fetch(url, {
@@ -536,15 +541,10 @@ function ChatPage() {
 
       if (!response.ok) throw new Error("Erro ao enviar");
 
-      // Opcional: Se o backend retornar a mensagem com o ID real, 
-      // você poderia atualizar a mensagem temporária aqui, mas o Socket já deve fazer isso.
-
-      // Após responder, garantimos que as mensagens anteriores foram lidas
       markAsRead(contactId);
 
     } catch (err) {
       console.error("Erro ao enviar", err);
-      // Opcional: remover a mensagem otimista em caso de erro
     }
   };
   return (
