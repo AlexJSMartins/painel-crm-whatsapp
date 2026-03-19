@@ -1,5 +1,3 @@
-
-
 export default function PrivacyPolicy() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 py-12 px-4 sm:px-6 lg:px-8 font-sans">
@@ -22,13 +20,13 @@ export default function PrivacyPolicy() {
             <strong>63.734.327/0001-07</strong>), com sede em{" "}
             <strong>São José do Rio Preto - SP</strong>, coleta, usa, armazena e
             protege os dados pessoais dos usuários ao utilizar nossa plataforma
-            SaaS de automação para WhatsApp.
+            SaaS de automação para WhatsApp e nosso aplicativo Android.
           </p>
 
           <p>
             Estamos comprometidos com a{" "}
             <strong>Lei Geral de Proteção de Dados (LGPD - Lei nº 13.709/2018)</strong>{" "}
-            e com as políticas da Meta Platforms, Inc.
+            e com as políticas da Meta Platforms, Inc. e do Google Play.
           </p>
 
           {/* Seção 1 */}
@@ -55,6 +53,13 @@ export default function PrivacyPolicy() {
               <li>Logs de acesso, data e horário das interações na plataforma</li>
               <li>Métricas de uso do Dashboard e do Aplicativo Android</li>
             </ul>
+
+            <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200 mb-2 mt-4">
+              1.3 Permissões do Dispositivo Android
+            </h3>
+            <p className="text-sm mt-2">
+              Para fornecer funcionalidades essenciais, como o envio de fotos, áudios, vídeos e documentos nas conversas, o aplicativo Super Facilita poderá solicitar acesso à sua <strong>Câmera</strong> e ao <strong>Armazenamento/Galeria</strong> do dispositivo móvel. Essas permissões são utilizadas exclusivamente no momento do envio pelo usuário. O Super Facilita não acessa, copia ou armazena arquivos do seu dispositivo em segundo plano ou sem o seu consentimento explícito.
+            </p>
 
             {/* Highlight Meta */}
             <div className="mt-6 rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30 p-5 text-blue-800 dark:text-blue-300">
@@ -104,10 +109,35 @@ export default function PrivacyPolicy() {
             </ul>
           </section>
 
-          {/* Seção 4 - RESPONSABILIDADE (LGPD) */}
+          {/* Seção 4 - Serviços de Terceiros */}
           <section>
             <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white mb-4">
-              4. Papéis na LGPD (Controlador e Operador)
+              4. Serviços de Terceiros
+            </h2>
+            <p>
+              O aplicativo pode utilizar serviços de terceiros que podem coletar informações usadas para identificá-lo (como o <strong>Google Play Services</strong> e <strong>Firebase Analytics</strong>). Esses serviços são usados exclusivamente para monitorar o desempenho do aplicativo, relatar falhas (crashes) e melhorar a experiência do usuário.
+            </p>
+          </section>
+
+          {/* Seção 5 - Exclusão de Dados */}
+          <section>
+            <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white mb-4">
+              5. Exclusão de Conta e Dados Pessoais
+            </h2>
+            <div className="rounded-lg border border-red-100 dark:border-red-900/50 bg-red-50 dark:bg-red-900/20 p-5">
+              <p>
+                O Super Facilita respeita o seu direito ao esquecimento. Se você desejar excluir sua conta e todos os dados associados a ela em nossos servidores, você pode solicitar a exclusão diretamente pelo aplicativo (acessando <strong>Configurações &gt; Excluir Conta</strong>) ou entrando em contato através do e-mail <strong>suporte@superfacilita.com</strong>.
+              </p>
+              <p className="mt-2">
+                Após a solicitação, seus dados pessoais e de acesso serão permanentemente removidos de nosso banco de dados em até 15 dias úteis, ressalvados apenas os dados que precisamos manter por obrigação legal ou regulatória.
+              </p>
+            </div>
+          </section>
+
+          {/* Seção 6 - RESPONSABILIDADE (LGPD) */}
+          <section>
+            <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white mb-4">
+              6. Papéis na LGPD (Controlador e Operador)
             </h2>
             <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-5">
               <p className="mb-3">
@@ -122,7 +152,7 @@ export default function PrivacyPolicy() {
           {/* Contato */}
           <section>
             <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white mb-4">
-              5. Contato e Encarregado de Dados
+              7. Contato e Encarregado de Dados
             </h2>
             <p className="mb-2">Para solicitações de exclusão de conta, dúvidas ou exercício de direitos sob a LGPD, entre em contato:</p>
             <div className="bg-slate-50 dark:bg-slate-900 p-4 rounded-lg inline-block border border-slate-200 dark:border-slate-700">
@@ -146,7 +176,7 @@ export default function PrivacyPolicy() {
         {/* Footer */}
         <footer className="bg-slate-100 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700/50 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
           <p>© 2026 AJSDigital. Todos os direitos reservados.</p>
-          <p className="mt-1">Última atualização: <strong>13 de Fevereiro de 2026</strong></p>
+          <p className="mt-1">Última atualização: <strong>19 de Março de 2026</strong></p>
         </footer>
 
       </div>

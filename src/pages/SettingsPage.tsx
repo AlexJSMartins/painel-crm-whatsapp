@@ -453,9 +453,7 @@ export const SettingsPage: React.FC = () => {
               {/* =================================================================
                   EXIBE INTEGRAÇÃO APENAS SE O PLANO PERMITIR
               ================================================================= */}
-              {/* =================================================================
-                  🚀 EXIBE INTEGRAÇÃO APENAS SE O PLANO PERMITIR
-              ================================================================= */}
+             
               {hasAutomationEnabled && (
                   <div className="space-y-4 pt-4 border-t border-[var(--input-border)]">
                     <h3 className="text-sm font-bold text-blue-600 flex items-center gap-2">
