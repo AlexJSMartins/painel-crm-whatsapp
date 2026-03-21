@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Edit, Trash, Plus, X, Save, Settings, MessageSquare, Link as LinkIcon,
-  AlertTriangle, Check, Smartphone, BrainCircuit, Loader, Info, Key, Lock,RefreshCw,Copy
+  AlertTriangle, Check, Smartphone, BrainCircuit, Loader, Info, Key, Lock, RefreshCw, Copy
 } from 'lucide-react';
 import { WhatsAppConnectButton } from '../components/WhatsAppConnectButton';
 
@@ -14,6 +14,7 @@ interface WhatsappSession {
   phoneNumberId: string;
   name?: string;
   wabaId: string;
+  tenant?: { id: string; name: string };
 }
 
 interface Tenant {
@@ -26,11 +27,11 @@ interface Tenant {
   geminiPromptTemplate: string;
   whatsappSession?: WhatsappSession;
   whatsappSessionId?: string;
-  webhookUrl?: string; 
-  apiKey?: string;  
-  // ⬇️ NOVOS CAMPOS PARA CONTROLE DE PLANO
+  webhookUrl?: string;
+  apiKey?: string;
+  // Flags para limites de plano
   maxBots?: number;
-  hasAutomation?: boolean;   
+  hasAutomation?: boolean;
 }
 
 interface Notification {
@@ -53,6 +54,64 @@ export const SettingsPage: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
+  // Gerenciamento de sessões (números)
+  const [allSessions, setAllSessions] = useState<WhatsappSession[]>([]);
+  const [isNumbersModalOpen, setIsNumbersModalOpen] = useState(false);
+
+  const fetchAllSessions = async () => {
+    try {
+      const res = await fetch(`${API_URL}/whatsapp-session`, { headers: getAuthHeaders() });
+      if (res.ok) setAllSessions(await res.json());
+    } catch (err) { console.error(err); }
+  };
+
+  // Garante que a lista de todos os números carregue quando a página abrir
+  useEffect(() => {
+    fetchTenants();
+    fetchAvailableSessions();
+    fetchAllSessions(); // ⬅️ Adicione a chamada aqui
+  }, []);
+
+  const handleRenameSession = async (id: string, currentName: string) => {
+    const newName = window.prompt("Digite um nome de identificação para este número (Ex: Suporte SP):", currentName || "");
+    if (!newName || newName.trim() === currentName) return;
+
+    try {
+      const res = await fetch(`${API_URL}/whatsapp-session/${id}/name`, {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ name: newName.trim() })
+      });
+      if (!res.ok) throw new Error("Erro ao renomear");
+
+      showToast("Nome atualizado!", "success");
+      fetchAllSessions();
+      fetchAvailableSessions();
+    } catch (e: any) {
+      showToast(e.message, "error");
+    }
+  };
+
+  const handleDeleteSession = async (id: string) => {
+    if (!window.confirm("Tem certeza que deseja desconectar e excluir este número? Ele será removido permanentemente.")) return;
+
+    try {
+      const res = await fetch(`${API_URL}/whatsapp-session/${id}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || "Erro ao excluir");
+      }
+      showToast("Número removido com sucesso!", "success");
+      fetchAllSessions();
+      fetchAvailableSessions();
+    } catch (e: any) {
+      showToast(e.message, "error");
+    }
+  };
+
   // Form 
   const [formData, setFormData] = useState({
     name: '',
@@ -62,7 +121,7 @@ export const SettingsPage: React.FC = () => {
     botName: '',
     geminiPromptTemplate: '',
     whatsappSessionId: '',
-    webhookUrl: '' 
+    webhookUrl: ''
   });
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
@@ -103,25 +162,36 @@ export const SettingsPage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.whatsappSessionId) return showToast("Selecione um número de WhatsApp", "error");
 
     setIsSaving(true);
     try {
       const url = editingId ? `${API_URL}/tenant/${editingId}` : `${API_URL}/tenant`;
       const method = editingId ? 'PATCH' : 'POST';
 
+      // 1. Clonamos o formData
+      const payloadToSave: any = { ...formData };
+
+      // 2. CORREÇÃO: Limpamos o ID para desvincular corretamente no Backend
+      if (!payloadToSave.whatsappSessionId || payloadToSave.whatsappSessionId === '') {
+        payloadToSave.whatsappSessionId = null; // Garante o null absoluto
+      }
+
       const res = await fetch(url, {
         method,
         headers: getAuthHeaders(),
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payloadToSave),
       });
 
-      if (!res.ok) throw new Error("Falha ao salvar configurações");
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.message || "Falha ao salvar configurações");
+      }
 
       showToast(editingId ? "Configurações atualizadas!" : "Novo Bot criado com sucesso!");
       setIsModalOpen(false);
       fetchTenants();
       fetchAvailableSessions();
+      fetchAllSessions(); // Garante atualização da lista geral também
     } catch (error: any) {
       showToast(error.message, "error");
     } finally {
@@ -164,15 +234,15 @@ export const SettingsPage: React.FC = () => {
         method: 'PATCH',
         headers: getAuthHeaders()
       });
-      
+
       if (!res.ok) throw new Error("Falha ao gerar nova chave");
-      
+
       const data = await res.json();
 
       // Atualiza o estado da tela instantaneamente para ele ver a nova chave
       setTenants(prev => prev.map(t => t.id === editingId ? { ...t, apiKey: data.apiKey } : t));
       showToast('Nova chave de segurança gerada!', 'success');
-      
+
     } catch (error) {
       showToast('Erro ao gerar chave', 'error');
     }
@@ -199,7 +269,7 @@ export const SettingsPage: React.FC = () => {
       botName: tenant.botName || '',
       geminiPromptTemplate: tenant.geminiPromptTemplate || '',
       whatsappSessionId: tenant.whatsappSession?.id || '',
-      webhookUrl: tenant.webhookUrl || '' 
+      webhookUrl: tenant.webhookUrl || ''
     });
     setIsModalOpen(true);
   };
@@ -207,11 +277,11 @@ export const SettingsPage: React.FC = () => {
   // =========================================================================
   // 🚀 LÓGICA DE LIMITES DO PLANO (Feature Flags)
   // =========================================================================
-  
+
   // Pega as regras do plano baseadas no primeiro bot que o cliente tem (se houver)
   // Se não tiver nenhum, assume limite 1 e sem automação (plano free padrão)
   const currentBotsCount = tenants.length;
-  const maxAllowedBots = tenants[0]?.maxBots || 1; 
+  const maxAllowedBots = tenants[0]?.maxBots || 1;
   const hasAutomationEnabled = tenants[0]?.hasAutomation || false;
 
   // Verifica se ele pode criar mais um
@@ -241,18 +311,27 @@ export const SettingsPage: React.FC = () => {
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto items-center">
+          {/* BOTÃO "GERENCIAR NÚMEROS" */}
+          <button
+            onClick={() => { fetchAllSessions(); setIsNumbersModalOpen(true); }}
+            className="btn-primary"
+          >
+            <Smartphone size={18} /> Gerenciar Números
+          </button>
+
+
           <WhatsAppConnectButton onSuccess={fetchAvailableSessions} />
 
-          {/* 🚀 BOTÃO "NOVO BOT" BLOQUEADO SE ATINGIR O LIMITE */}
+          {/* BOTÃO "NOVO BOT" BLOQUEADO SE ATINGIR O LIMITE */}
           {canCreateNewBot ? (
             <button onClick={openNewModal} className="btn-primary">
               <Plus size={18} /> Novo Bot
             </button>
           ) : (
-            <button 
-                disabled 
-                className="bg-slate-200 text-slate-500 px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 cursor-not-allowed opacity-80 border border-slate-300"
-                title={`Limite de ${maxAllowedBots} bot(s) do seu plano atingido.`}
+            <button
+              disabled
+              className="bg-slate-200 text-slate-500 px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 cursor-not-allowed opacity-80 border border-slate-300"
+              title={`Limite de ${maxAllowedBots} bot(s) do seu plano atingido.`}
             >
               <Lock size={16} /> Limite Atingido
             </button>
@@ -373,21 +452,21 @@ export const SettingsPage: React.FC = () => {
                   <LinkIcon size={14} className="text-[var(--saas-primary)]" /> Número de WhatsApp
                 </label>
                 <select
-                  required
+                  required={!editingId} // Só é obrigatório se for um Novo Bot!
                   className="input-field cursor-pointer"
                   value={formData.whatsappSessionId}
                   onChange={e => setFormData({ ...formData, whatsappSessionId: e.target.value })}
                 >
-                  <option value="">-- Vincule um número disponível --</option>
+                  <option value="">-- Nenhum (Desvincular Número) --</option>
 
-                  {/* Caso esteja editando, mostra o número atual já vinculado */}
+                 {/* Caso esteja editando, mostra o número atual já vinculado */}
                   {editingId && tenants.find(t => t.id === editingId)?.whatsappSession && (
                     <option value={tenants.find(t => t.id === editingId)?.whatsappSession!.id}>
                       {` (Atual) ${tenants.find(t => t.id === editingId)?.whatsappSession!.name || 'WhatsApp'} - ID: ${tenants.find(t => t.id === editingId)?.whatsappSession!.phoneNumberId}`}
                     </option>
                   )}
 
-                  {/* Lista os números disponíveis */}
+                 {/* Lista os números disponíveis */}
                   {availableSessions.map(session => (
                     <option key={session.id} value={session.id}>
                       {`${session.name || 'WhatsApp'} - ID: ${session.phoneNumberId}`}
@@ -453,59 +532,59 @@ export const SettingsPage: React.FC = () => {
               {/* =================================================================
                   EXIBE INTEGRAÇÃO APENAS SE O PLANO PERMITIR
               ================================================================= */}
-             
+
               {hasAutomationEnabled && (
-                  <div className="space-y-4 pt-4 border-t border-[var(--input-border)]">
-                    <h3 className="text-sm font-bold text-blue-600 flex items-center gap-2">
-                      <LinkIcon size={18} /> Integração Avançada (Webhooks)
-                    </h3>
+                <div className="space-y-4 pt-4 border-t border-[var(--input-border)]">
+                  <h3 className="text-sm font-bold text-blue-600 flex items-center gap-2">
+                    <LinkIcon size={18} /> Integração Avançada (Webhooks)
+                  </h3>
 
-                    <div className="grid grid-cols-1 gap-4">
-                      {editingId && tenants.find(t => t.id === editingId)?.apiKey && (
-                        <div>
-                          <label className="input-label flex items-center gap-1"><Key size={14} /> Chave da API (Token)</label>
-                          <div className="flex gap-2">
-                              <input 
-                                type="text" 
-                                readOnly 
-                                className="input-field font-mono text-xs bg-page/50 cursor-not-allowed text-text-secondary flex-1" 
-                                value={tenants.find(t => t.id === editingId)?.apiKey} 
-                              />
-                              <button 
-                                type="button" 
-                                onClick={() => copyApiKey(tenants.find(t => t.id === editingId)?.apiKey || '')} 
-                                className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg flex items-center justify-center transition-colors"
-                                title="Copiar Chave"
-                              >
-                                  <Copy size={16} />
-                              </button>
-                              <button 
-                                type="button" 
-                                onClick={regenerateApiKey} 
-                                className="bg-red-100 hover:bg-red-200 text-red-700 px-3 py-2 rounded-lg flex items-center justify-center transition-colors" 
-                                title="Gerar Nova Chave"
-                              >
-                                  <RefreshCw size={16} />
-                              </button>
-                          </div>
-                          <p className="text-[10px] text-text-secondary mt-1">
-                            Use esta chave no Header <code className="bg-page px-1 rounded">x-api-key</code> do n8n.
-                          </p>
-                        </div>
-                      )}
-
+                  <div className="grid grid-cols-1 gap-4">
+                    {editingId && tenants.find(t => t.id === editingId)?.apiKey && (
                       <div>
-                        <label className="input-label">Webhook URL (Onde enviar eventos)</label>
-                        <input 
-                          type="url" 
-                          className="input-field font-mono text-sm" 
-                          placeholder="https://sua-automacao.com/webhook/..."
-                          value={formData.webhookUrl} 
-                          onChange={e => setFormData({ ...formData, webhookUrl: e.target.value })} 
-                        />
+                        <label className="input-label flex items-center gap-1"><Key size={14} /> Chave da API (Token)</label>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            readOnly
+                            className="input-field font-mono text-xs bg-page/50 cursor-not-allowed text-text-secondary flex-1"
+                            value={tenants.find(t => t.id === editingId)?.apiKey}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => copyApiKey(tenants.find(t => t.id === editingId)?.apiKey || '')}
+                            className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg flex items-center justify-center transition-colors"
+                            title="Copiar Chave"
+                          >
+                            <Copy size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={regenerateApiKey}
+                            className="bg-red-100 hover:bg-red-200 text-red-700 px-3 py-2 rounded-lg flex items-center justify-center transition-colors"
+                            title="Gerar Nova Chave"
+                          >
+                            <RefreshCw size={16} />
+                          </button>
+                        </div>
+                        <p className="text-[10px] text-text-secondary mt-1">
+                          Use esta chave no Header <code className="bg-page px-1 rounded">x-api-key</code> do n8n.
+                        </p>
                       </div>
+                    )}
+
+                    <div>
+                      <label className="input-label">Webhook URL (Onde enviar eventos)</label>
+                      <input
+                        type="url"
+                        className="input-field font-mono text-sm"
+                        placeholder="https://sua-automacao.com/webhook/..."
+                        value={formData.webhookUrl}
+                        onChange={e => setFormData({ ...formData, webhookUrl: e.target.value })}
+                      />
                     </div>
                   </div>
+                </div>
               )}
               {/* ================================================================= */}
 
@@ -518,6 +597,59 @@ export const SettingsPage: React.FC = () => {
               <button type="submit" form="tenant-form" disabled={isSaving} className="btn-primary min-w-[140px]">
                 {isSaving ? <Loader className="animate-spin" size={18} /> : <><Save size={18} /> Salvar Bot</>}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* MODAL GERENCIADOR DE NÚMEROS */}
+      {/* ========================================================= */}
+      {isNumbersModalOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
+          <div className="bg-surface w-full max-w-xl rounded-2xl shadow-2xl flex flex-col border border-[var(--input-border)] overflow-hidden max-h-[85vh]">
+            <div className="p-5 border-b border-[var(--input-border)] flex justify-between items-center bg-page/50">
+              <h2 className="text-lg font-bold text-text-primary flex items-center gap-2">
+                <Smartphone size={20} className="text-[var(--saas-primary)]" /> Meus Números Conectados
+              </h2>
+              <button onClick={() => setIsNumbersModalOpen(false)} className="text-text-secondary hover:text-red-500 transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto">
+              {allSessions.length === 0 ? (
+                <p className="text-center text-text-secondary py-8 font-medium">Você ainda não conectou nenhum número.</p>
+              ) : (
+                <div className="space-y-3">
+                  {allSessions.map(session => (
+                    <div key={session.id} className="flex flex-col sm:flex-row sm:justify-between sm:items-center p-4 border border-[var(--input-border)] rounded-xl bg-page gap-4 hover:border-[var(--saas-primary)]/30 transition-colors">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="font-bold text-text-primary text-md">{session.name || 'WhatsApp Sem Nome'}</p>
+                          {session.tenant ? (
+                            <span className="text-[10px] bg-blue-100 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full font-bold">
+                              Ativo: {session.tenant.name}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] bg-green-100 text-green-700 border border-green-200 px-2 py-0.5 rounded-full font-bold">
+                              Livre para uso
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs font-mono text-text-secondary mt-1">Meta ID: {session.phoneNumberId}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <button onClick={() => handleRenameSession(session.id, session.name || '')} className="flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-[var(--input-border)] rounded-lg text-text-secondary hover:text-[var(--saas-primary)] text-xs font-bold transition-colors">
+                          <Edit size={14} /> Renomear
+                        </button>
+                        <button onClick={() => handleDeleteSession(session.id)} className="flex items-center gap-1.5 px-3 py-1.5 bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/30 rounded-lg text-red-600 hover:bg-red-100 transition-colors text-xs font-bold">
+                          <Trash size={14} /> Excluir
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
