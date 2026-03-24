@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import api from '../services/api';
 import { toast } from '../ui/use-toast';
+import { socket } from '../socket';
 
 // --- TIPOS ---
 interface Template {
@@ -48,6 +49,34 @@ export const TemplatesPage: React.FC = () => {
 
     useEffect(() => { fetchTemplates(); }, []);
 
+    // --- ESCUTA ATUALIZAÇÕES DO WEBSOCKET ---
+    useEffect(() => {
+        const handleTemplateUpdate = (updatedTemplate: any) => {
+            console.log("Template atualizado via Socket!", updatedTemplate);
+            
+            // Recarrega a lista
+            fetchTemplates(); 
+            
+            // Verifica se o template atualizado já existia na nossa lista (para evitar mostrar toast de outro tenant por engano)
+            const templateExists = templates.find(t => t.id === updatedTemplate.id);
+            
+            if (templateExists && updatedTemplate.status === 'APPROVED') {
+                toast({ 
+                    title: "Template Aprovado!", 
+                    description: `O modelo "${updatedTemplate.name}" foi aprovado pela Meta.`,
+                    className: "bg-green-600 text-white border-none"
+                });
+            }
+        };
+
+        socket.on('template:update', handleTemplateUpdate);
+
+        return () => {
+            socket.off('template:update', handleTemplateUpdate);
+        };
+    }, [templates]); // <--- Adicionado 'templates' como dependência
+
+    
     const resetForm = () => {
         setFormData({
             name: '', category: 'MARKETING', language: 'pt_BR',
