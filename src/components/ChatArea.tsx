@@ -92,14 +92,32 @@ const MessageBubble: React.FC<{ message: Message }> = ({ message }) => {
   const isMine = message.role === "MODEL";
   const mediaUrl = getFullMediaUrl(message.mediaUrl);
 
+  // Renderização especial para mensagens do tipo "template"
   const renderContent = () => {
     if (message.type === "template") {
-      return (
-        <div className="bg-white/10 p-2 rounded border border-dashed border-text-secondary/30">
-          <p className="text-xs font-bold uppercase mb-1 flex items-center gap-1 opacity-70">
-            <Zap size={10} /> Mensagem de Modelo
+     return (
+        <div className="bg-saas-blue/5 dark:bg-white/5 p-2.5 rounded-lg border border-dashed border-saas-blue/30">
+          <p className="text-[10px] font-bold uppercase mb-2 flex items-center gap-1 text-saas-blue opacity-80">
+            <Zap size={12} /> Modelo Enviado
           </p>
-          <p className="text-sm whitespace-pre-wrap">{message.body}</p>
+          
+          {/* MÁGICA AQUI: Se tiver mídia no template, agora o front desenha! */}
+          {mediaUrl && (
+            <a href={mediaUrl} target="_blank" rel="noopener noreferrer" className="block cursor-pointer mb-2">
+              <img
+                src={mediaUrl}
+                alt="Mídia Template"
+                className="max-w-[240px] w-full h-auto rounded-lg object-cover bg-black/10"
+              />
+            </a>
+          )}
+          
+          <p className="text-[14px] whitespace-pre-wrap leading-relaxed">{message.body}</p>
+          
+          {/* Aviso educativo para o usuário entender porque os botões não aparecem */}
+          <p className="text-[9px] text-text-secondary mt-2 pt-2 border-t border-dashed border-border text-right italic opacity-70">
+            *Botões interativos aparecem apenas no celular do cliente.
+          </p>
         </div>
       );
     }
