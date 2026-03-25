@@ -295,25 +295,36 @@ function ChatPage() {
 
           const existingMessages = conv.messages || [];
 
-          // Verifica se a mensagem já existe (pelo ID real)
+         // Verifica se a mensagem já existe (pelo ID real)
           const messageAlreadyExists = existingMessages.some(m => m.id === newMessage.id);
-          if (messageAlreadyExists) return conv;
+          
+          let updatedMessages = [];
 
-          // 3. CORREÇÃO DO BUG DAS MENSAGENS SUMINDO/AGRUPANDO
-          // Só removemos a mensagem "temp-" se a nova mensagem for um "echo" dela mesma (mesmo texto, vindo do atendente).
-          // Se for o Lead mandando mensagem, as suas "temp-" ficam intactas na tela!
+          if (messageAlreadyExists) {
+            // Se já existe, é uma atualização de STATUS (Enviado -> Entregue -> Lido)
+            // Atualizamos apenas o status da mensagem e mantemos as outras iguais
+            updatedMessages = existingMessages.map(m => 
+              m.id === newMessage.id ? { ...m, status: newMessage.status } : m
+            );
+            
+            // Retorna a conversa apenas com o status atualizado, sem contar como mensagem nova
+            return { ...conv, messages: updatedMessages };
+          }
+
+          
+         // Só removemos a mensagem "temp-" se a nova mensagem for um "echo" dela mesma.
           const filteredExistingMessages = existingMessages.filter(m => {
             if (m.id && m.id.toString().startsWith('temp-')) {
               if (newMessage.role === 'MODEL' && newMessage.body === m.body) {
                 return false; // É a confirmação do envio, remove a temp para dar lugar à real
               }
-              return true; // Mantém a mensagem temp do atendente
+              return true; 
             }
             return true;
           });
 
           // Adiciona a nova mensagem e garante a ordem cronológica correta
-          const updatedMessages = [...filteredExistingMessages, newMessage]
+          updatedMessages = [...filteredExistingMessages, newMessage]
             .sort((a: Message, b: Message) => {
               const dateA = a.timestamp ? new Date(a.timestamp) : new Date(0);
               const dateB = b.timestamp ? new Date(b.timestamp) : new Date(0);
