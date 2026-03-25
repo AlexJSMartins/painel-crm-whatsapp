@@ -311,8 +311,8 @@ function ChatPage() {
             return { ...conv, messages: updatedMessages };
           }
 
-          
-         // Só removemos a mensagem "temp-" se a nova mensagem for um "echo" dela mesma.
+          // 3. Agrupamento de mensagens 
+          // Só removemos a mensagem "temp-" se a nova mensagem for um "echo" dela mesma.
           const filteredExistingMessages = existingMessages.filter(m => {
             if (m.id && m.id.toString().startsWith('temp-')) {
               if (newMessage.role === 'MODEL' && newMessage.body === m.body) {
