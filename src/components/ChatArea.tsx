@@ -16,6 +16,8 @@ import {
   Zap,
   X,
   Unlock,
+  Check,
+  CheckCheck,
 } from "lucide-react";
 
 // ===================================================================
@@ -69,10 +71,10 @@ const getFullMediaUrl = (path: string | null | undefined) => {
 // Transforma a tag do Gemini em texto legível
 const formatarTagDinamica = (textoTag: string) => {
   if (!textoTag) return "⚡ Ação de sistema acionada";
-  const match = textoTag.match(/\[ACAO:([^\]|]+)/i); 
-  
+  const match = textoTag.match(/\[ACAO:([^\]|]+)/i);
+
   if (match && match[1]) {
-    const acaoCrua = match[1].trim(); 
+    const acaoCrua = match[1].trim();
     const acaoFormatada = acaoCrua
       .split('_')
       .map(palavra => palavra.charAt(0).toUpperCase() + palavra.slice(1).toLowerCase())
@@ -104,6 +106,30 @@ const ProfilePicture: React.FC<{
   />
 );
 
+// Função para renderizar o status da mensagem com os ícones apropriados
+const renderMessageStatus = (status?: string) => {
+  // Se não tiver status ainda, mostra um tique cinza (enviando)
+  if (!status) return <Check size={14} className="text-slate-400 dark:text-slate-500" />;
+
+  switch (status.toLowerCase()) {
+    case 'sent':
+      // Enviado (1 Tique cinza)
+      return <Check size={14} className="text-slate-400 dark:text-slate-500" />;
+    case 'delivered':
+      // Entregue (2 Tiques cinzas)
+      return <CheckCheck size={14} className="text-slate-400 dark:text-slate-500" />;
+    case 'read':
+      // Lido (2 Tiques azuis)
+      return <CheckCheck size={14} className="text-blue-500" />;
+    case 'failed':
+      // Erro (Triângulo vermelho)
+      return <AlertTriangle size={12} className="text-red-500" />;
+    default:
+      // Fallback
+      return <Check size={14} className="text-slate-400 dark:text-slate-500" />;
+  }
+};
+
 const MessageBubble: React.FC<{ message: Message }> = ({ message }) => {
   const isMine = message.role === "MODEL";
   const mediaUrl = getFullMediaUrl(message.mediaUrl);
@@ -123,12 +149,12 @@ const MessageBubble: React.FC<{ message: Message }> = ({ message }) => {
   // Renderização especial para mensagens do tipo "template"
   const renderContent = () => {
     if (message.type === "template") {
-     return (
+      return (
         <div className="bg-saas-blue/5 dark:bg-white/5 p-2.5 rounded-lg border border-dashed border-saas-blue/30">
           <p className="text-[10px] font-bold uppercase mb-2 flex items-center gap-1 text-saas-blue opacity-80">
             <Zap size={12} /> Modelo Enviado
           </p>
-          
+
           {/* Se tiver mídia no template, agora o front desenha! */}
           {mediaUrl && (
             <a href={mediaUrl} target="_blank" rel="noopener noreferrer" className="block cursor-pointer mb-2">
@@ -139,9 +165,9 @@ const MessageBubble: React.FC<{ message: Message }> = ({ message }) => {
               />
             </a>
           )}
-          
+
           <p className="text-[14px] whitespace-pre-wrap leading-relaxed">{message.body}</p>
-          
+
           {/* Aviso educativo para o usuário entender porque os botões não aparecem */}
           <p className="text-[9px] text-text-secondary mt-2 pt-2 border-t border-dashed border-border text-right italic opacity-70">
             *Botões interativos aparecem apenas no celular do cliente.
@@ -223,7 +249,10 @@ const MessageBubble: React.FC<{ message: Message }> = ({ message }) => {
             })}
           </span>
           {isMine && (
-            <span className="text-saas-blue text-[10px] font-bold">✓✓</span>
+            // Status da mensagem (enviado, entregue, lido, erro)
+            <span className="ml-1 flex items-center justify-center">
+              {renderMessageStatus(message.status)}
+            </span>
           )}
         </div>
       </div>
@@ -420,7 +449,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   // Verifica se pode enviar mensagem
   const isPlanActive = tenantStatus === "ACTIVE" || tenantStatus === "TRIAL";
 
-  
+
 
   const [newMessage, setNewMessage] = useState("");
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -444,7 +473,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   const [isVariablesModalOpen, setIsVariablesModalOpen] = useState(false);
   const [forceUnlock, setForceUnlock] = useState(false);
 
-  
+
 
   const contactIdRef = useRef(contact?.id);
 
@@ -453,7 +482,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     contactIdRef.current = contact?.id;
   }, [contact?.id]);
 
- 
+
 
   // --- LÓGICA DE BLOQUEIO 24H ---
   const windowOpen = !!contact?.is24hWindowOpen;
@@ -487,14 +516,14 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     if (confirm) setForceUnlock(true);
   };
 
-  
+
 
   const handleSendMessage = () => {
-  if (!newMessage.trim()) return;
+    if (!newMessage.trim()) return;
 
-  onSendMessage(newMessage, "text");
-  setNewMessage("");
-};
+    onSendMessage(newMessage, "text");
+    setNewMessage("");
+  };
 
   const handleSelectTemplate = (template: Template) => {
     setIsTemplateModalOpen(false);
@@ -506,40 +535,40 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   };
 
   const sendTemplateToBackend = (
-  template: Template,
-  variables: string[],
-) => {
-  if (!contact) return;
+    template: Template,
+    variables: string[],
+  ) => {
+    if (!contact) return;
 
-  onSendMessage(
-    {
-      templateName: template.name,
-      language: template.language || "pt_BR",
-      variables,
-    },
-    "template"
-  );
+    onSendMessage(
+      {
+        templateName: template.name,
+        language: template.language || "pt_BR",
+        variables,
+      },
+      "template"
+    );
 
-  setSelectedTemplate(null);
-  setIsVariablesModalOpen(false);
-};
+    setSelectedTemplate(null);
+    setIsVariablesModalOpen(false);
+  };
 
- const handleFileChange = async (
-  event: React.ChangeEvent<HTMLInputElement>,
-) => {
-  const file = event.target.files?.[0];
-  if (!file) return;
+  const handleFileChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-  setIsUploading(true);
+    setIsUploading(true);
 
-  const formData = new FormData();
-  formData.append("file", file);
+    const formData = new FormData();
+    formData.append("file", file);
 
-  onSendMessage(formData, "media");
+    onSendMessage(formData, "media");
 
-  setIsUploading(false);
-  if (fileInputRef.current) fileInputRef.current.value = "";
-};
+    setIsUploading(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
 
   const startRecording = async () => {
     if (!navigator.mediaDevices) return alert("Microfone não detectado");
@@ -574,22 +603,22 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
     setRecordedBlob(null);
   };
   const sendRecordedAudio = () => {
-  if (!recordedBlob) return;
+    if (!recordedBlob) return;
 
-  setIsUploading(true);
+    setIsUploading(true);
 
-  const file = new File([recordedBlob], `audio-${Date.now()}.webm`, {
-    type: recordedBlob.type,
-  });
+    const file = new File([recordedBlob], `audio-${Date.now()}.webm`, {
+      type: recordedBlob.type,
+    });
 
-  const formData = new FormData();
-  formData.append("file", file);
+    const formData = new FormData();
+    formData.append("file", file);
 
-  onSendMessage(formData, "media");
+    onSendMessage(formData, "media");
 
-  setRecordedBlob(null);
-  setIsUploading(false);
-};
+    setRecordedBlob(null);
+    setIsUploading(false);
+  };
 
   const handleToggleBotStatus = async () => {
     if (!contact) return;
@@ -609,7 +638,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         },
         body: JSON.stringify({ status: newStatus }),
       });
-      
+
     } catch (e) {
       console.error(e);
     }
