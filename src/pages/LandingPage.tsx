@@ -21,9 +21,24 @@ import {
 
 export const LandingPage = () => {
 
-  // 1. Variáveis de ambiente para os links de checkout
-  const checkoutMensal = import.meta.env.VITE_KIWIFY_CHECKOUT_MENSAL || "#";
-  const checkoutAnual = import.meta.env.VITE_KIWIFY_CHECKOUT_ANUAL || "#";
+  // Estados para os Dropdowns (Iniciam como 'anual')
+  const [ciclo, setCiclo] = useState('anual');
+  
+
+  // 1. Variáveis de ambiente para os links de checkout (Mensal e Anual para cada plano)
+ const links = {
+    inicial: {
+      mensal: import.meta.env.VITE_KIWIFY_INICIAL_MENSAL || "#",
+      anual: import.meta.env.VITE_KIWIFY_INICIAL_ANUAL || "#"
+    },
+    premium: {
+      mensal: import.meta.env.VITE_KIWIFY_PREMIUM_MENSAL || "#",
+      anual: import.meta.env.VITE_KIWIFY_PREMIUM_ANUAL || "#"
+    },
+    // Aqui usamos crases (`) para misturar a variável com a URL
+    automacao: `https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || "5517991093927"}?text=Olá! Gostaria de saber mais sobre o plano de Automação Completa.`
+  };
+
 
   // 2. Variável de ambiente para o link do app (Mobile First)
   const playStoreLink = import.meta.env.VITE_PLAYSTORE_LINK || "#";
@@ -44,8 +59,8 @@ export const LandingPage = () => {
       },
       {
         root: null,
-        rootMargin: '0px', // Muda isso
-        threshold: 0,      // Muda isso para disparar assim que qualquer pixel do footer aparecer
+        rootMargin: '0px', // Sem margem
+        threshold: 0,      // Dispara assim que qualquer pixel do footer aparecer
       }
     );
 
@@ -434,7 +449,7 @@ export const LandingPage = () => {
         </div>
       </section>
 
-      {/* --- PREÇOS --- */}
+    {/* --- PREÇOS --- */}
       <section id="precos" className="py-24 bg-[#0f172a] text-white relative overflow-hidden">
         {/* Gradients de Fundo */}
         <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-violet-900/40 via-slate-900 to-slate-900"></div>
@@ -443,77 +458,127 @@ export const LandingPage = () => {
 
           {/* Header da Seção */}
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-5xl font-bold mb-4">Escolha seu plano</h2>
-            <p className="text-slate-400 text-lg">Tecnologia de ponta sem prender você. Cancele quando quiser.</p>
+            <h2 className="text-3xl md:text-5xl font-bold mb-4">Escolha o plano ideal para você</h2>
+            <p className="text-slate-400 text-lg">Use a plataforma por conta própria ou deixe nossa equipe montar tudo para você.</p>
           </div>
 
-          {/* GRID DE PLANOS (Mensal vs Anual) */}
-          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto items-center">
+          {/* GRID DE PLANOS (2 Colunas) */}
+          <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto items-stretch">
 
-            {/* MENSAL - O Plano de Teste */}
+            {/* ==============================================
+                CARD 1: PLANO PRO (Software + Toggle)
+            ============================================== */}
             <div className="p-8 rounded-3xl bg-slate-800/40 border border-slate-700/50 backdrop-blur-sm hover:bg-slate-800/60 transition-all flex flex-col h-full">
               <div className="flex-1">
-                <h3 className="text-xl font-bold mb-2 text-slate-200">Mensal</h3>
-                <div className="text-4xl font-bold mb-2">R$ 119<span className="text-lg text-slate-500 font-normal">/mês</span></div>
-                <p className="text-sm text-slate-500 mb-8 pb-6 border-b border-slate-700/50">Flexibilidade total para testar</p>
+                <h3 className="text-2xl font-bold mb-2 text-slate-200">Plano Pro</h3>
+                <p className="text-sm text-slate-400 mb-6">Acesso completo ao Super Facilita Chat. Você mesmo configura sua IA e fluxos.</p>
+                
+                {/* Toggle Mensal/Anual com botões */}
+                <div className="mb-8">
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 text-center">Escolha seu plano</p>
+                  <div className="flex bg-slate-900/80 p-1.5 rounded-xl border border-slate-700/50">
+                    <button
+                      onClick={() => setCiclo('anual')}
+                      className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${
+                        ciclo === 'anual' 
+                          ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' 
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      Anual
+                    </button>
+                    <button
+                      onClick={() => setCiclo('mensal')}
+                      className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${
+                        ciclo === 'mensal' 
+                          ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' 
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      Mensal
+                    </button>
+                  </div>
+                </div>
+
+                {/* Preço Dinâmico */}
+                {ciclo === 'anual' ? (
+                  <div className="mb-6">
+                    <div className="text-sm text-slate-400 line-through mb-1">De R$ 197/mês</div>
+                    <div className="flex items-end gap-1 mb-1">
+                      <div className="text-xl text-violet-400 font-medium pb-1">12x</div>
+                      <div className="text-4xl font-bold text-white">R$ 79<span className="text-lg">,90</span></div>
+                    </div>
+                    <p className="text-xs text-slate-500 pb-6 border-b border-slate-700/50">Ou R$ 958 à vista (Economia Massiva)</p>
+                  </div>
+                ) : (
+                  <div className="mb-6">
+                    <div className="text-sm text-transparent mb-1">Espaçamento</div>
+                    <div className="text-4xl font-bold mb-2">R$ 109<span className="text-lg">,90</span><span className="text-lg text-slate-500 font-normal">/mês</span></div>
+                    <p className="text-xs text-slate-500 pb-6 border-b border-slate-700/50">Renovação mensal, cancele quando quiser.</p>
+                  </div>
+                )}
 
                 <ul className="space-y-4 mb-8 text-slate-300 text-sm">
-                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-violet-400" /> Acesso total a plataforma</li>
-                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-violet-400" /> IA Gemini & Áudios liberados</li>
-                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-violet-400" /> Disparos em Massa</li>
-                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-violet-400" /> App Android Grátis</li>
-                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-slate-500 opacity-50" /> Tutoriais Passo a Passo</li>
+                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-violet-400 shrink-0" /> <strong>Até 3 Números de WhatsApp</strong></li>
+                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-violet-400 shrink-0" /> IA Gemini (Lê Texto e Transcreve Áudio)</li>
+                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-violet-400 shrink-0" /> Disparos de Campanhas em Massa</li>
+                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-violet-400 shrink-0" /> Múltiplos Atendentes (Filas e CRM)</li>
+                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-violet-400 shrink-0" /> App Android e Painel Web Integrados</li>
+                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-slate-500 opacity-50 shrink-0" /> Suporte e Tutoriais em Vídeo</li>
                 </ul>
               </div>
 
               <a
-                href={checkoutMensal}
+                href={ciclo === 'anual' ? links.premium.anual : links.premium.mensal}
                 target="_blank" rel="noopener noreferrer"
                 className="block w-full py-4 rounded-xl border-2 border-slate-600 text-center font-bold text-slate-300 hover:text-white hover:bg-slate-700 hover:border-slate-500 transition-all"
               >
-                Assinar Mensal
+                Assinar Plano Pro
               </a>
             </div>
 
-            {/* ANUAL - A Oferta Irrecusável */}
+
+            {/* ==============================================
+                CARD 2: SUPER AUTOMAÇÃO (Destaque Central)
+            ============================================== */}
             <div className="p-8 rounded-3xl bg-gradient-to-b from-violet-700 to-indigo-900 border border-violet-400 shadow-[0_0_40px_rgba(139,92,246,0.3)] relative z-20 transform md:scale-105 flex flex-col h-full">
               <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-gradient-to-r from-orange-500 to-pink-500 text-white text-xs font-bold px-4 py-1.5 rounded-full tracking-widest shadow-lg uppercase whitespace-nowrap">
-                A Escolha dos Profissionais
+                Feito Por Nós
               </div>
 
               <div className="flex-1 mt-2">
-                <h3 className="text-2xl font-bold mb-2 text-white">Anual</h3>
-                <p className="text-violet-200 text-sm mb-6">Maior economia + Implementação</p>
+                <h3 className="text-2xl font-bold mb-2 text-white">Automação VIP</h3>
+                <p className="text-violet-200 text-sm mb-6">A solução definitiva: nós configuramos o seu negócio.</p>
 
-                <div className="flex items-end gap-2 mb-1">
-                  <div className="text-6xl font-extrabold text-white tracking-tight">R$ 69</div>
-                  <span className="text-xl text-violet-200 font-medium mb-2">/mês</span>
+                {/* Sem Preço, Foco no Atendimento */}
+                <div className="flex items-center justify-center py-6 mb-2">
+                  <div className="text-4xl font-extrabold text-white tracking-tight">Sob Medida</div>
                 </div>
-                <p className="text-xs text-violet-300/80 mb-6">Pago à vista ou em 12x no cartão (R$ 838)</p>
+                <p className="text-sm text-violet-300/80 mb-6 text-center pb-5 border-b border-violet-500/30">
+                  Avaliamos sua operação e construímos os fluxos de venda por você.
+                </p>
 
-                <div className="bg-black/20 p-3 rounded-xl mb-8 border border-white/10 backdrop-blur-sm">
+                <div className="bg-black/20 p-3 rounded-xl mb-6 border border-white/10 backdrop-blur-sm">
                   <p className="text-sm font-bold text-orange-400 text-center flex items-center justify-center gap-2">
-                    <Zap className="w-4 h-4 fill-orange-400" /> Economia de R$ 600 no ano
+                    <Zap className="w-4 h-4 fill-orange-400" /> Vagas limitadas por mês
                   </p>
                 </div>
 
                 <ul className="space-y-4 mb-8 text-white font-medium text-sm">
-                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0" /> Todos os recursos do Mensal</li>
-                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0" /> <strong>Setup VIP Assistido (Call 1h)</strong></li>
-                  <li className="flex items-start gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0 mt-0.5" />
-                    <span className="leading-snug text-violet-100">Ajudamos você a aprovar seu número na Meta sem dores de cabeça.</span>
-                  </li>
-                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0" /> Suporte Prioritário no WhatsApp</li>
+                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0" /> <strong>Todo o Plano Pro incluso</strong></li>
+                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0" /> Construção de Fluxos no n8n</li>
+                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0" /> Integração com Mercado Pago/Pix</li>
+                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0" /> Reunião de Estratégia de Vendas</li>
+                  <li className="flex items-center gap-3"><CheckCircle2 className="w-5 h-5 text-orange-400 fill-orange-400/20 shrink-0" /> Setup da Conta Business Meta</li>
                 </ul>
               </div>
 
               <a
-                href={checkoutAnual}
+                href={links.automacao}
                 target="_blank" rel="noopener noreferrer"
                 className="block w-full py-4 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white text-center font-bold transition-all shadow-[0_0_20px_rgba(249,115,22,0.4)] hover:shadow-[0_0_30px_rgba(249,115,22,0.6)] text-lg hover:-translate-y-1"
               >
-                ASSINAR COM DESCONTO E SETUP
+                FALAR COM CONSULTOR
               </a>
             </div>
 
@@ -523,7 +588,6 @@ export const LandingPage = () => {
           {/* ZONA DE CONFIANÇA (BYOK + GARANTIA) ALINHADA EM GRID        */}
           {/* ========================================================= */}
           <div className="max-w-5xl mx-auto mt-20 grid md:grid-cols-2 gap-6">
-
             {/* Bloco 1: Transparência (BYOK) */}
             <div className="p-8 rounded-3xl border border-slate-700 bg-slate-800/30 backdrop-blur-sm flex gap-5 items-start">
               <div className="w-12 h-12 bg-blue-500/10 rounded-full flex items-center justify-center shrink-0 border border-blue-500/20">
@@ -549,7 +613,6 @@ export const LandingPage = () => {
                 </p>
               </div>
             </div>
-
           </div>
 
           {/* ========================================================= */}
@@ -611,8 +674,8 @@ export const LandingPage = () => {
               },
 
               {
-                q: 'Não sei nada sobre a Api da Meta. Vou conseguir configurar?',
-                a: 'Com certeza. Se você optar pelo Plano Anual, você ganha o nosso Setup VIP. Nós vamos entrar em uma call com você, aprovar sua empresa no Facebook e plugar a IA. Se optar pelo plano Mensal, temos tutoriais passo a passo super simples.'
+                q: 'Não sei nada sobre a API da Meta. Vou conseguir configurar?',
+                a: 'Com absoluta certeza! Se você não quer se preocupar com a parte técnica, nosso plano de Automação VIP é o caminho. Muito além de uma simples reunião, nossa equipe de especialistas vai aprovar sua empresa no Facebook e construir os melhores fluxos de vendas sob medida para o seu negócio (incluindo integrações complexas de Pix, Mercado Pago e roteamento de pedidos). Agora, se você optar pelo Plano Pro, fique tranquilo: temos uma área de membros com tutoriais em vídeo passo a passo, mostrando exatamente onde clicar para plugar sua IA e colocar seu bot para rodar rapidamente.'
               },
 
               {

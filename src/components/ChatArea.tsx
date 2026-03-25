@@ -25,7 +25,7 @@ import {
 interface Message {
   id?: string | number;
   role: "USER" | "MODEL";
-  type: "text" | "image" | "audio" | "video" | "document" | "template";
+  type: "text" | "image" | "audio" | "video" | "document" | "template" | "system_intent";
   body: string;
   mediaUrl?: string | null;
   timestamp: string | Date;
@@ -66,6 +66,22 @@ const getFullMediaUrl = (path: string | null | undefined) => {
   return `${MEDIA_BASE_URL}/${cleanPath}`;
 };
 
+// Transforma a tag do Gemini em texto legível
+const formatarTagDinamica = (textoTag: string) => {
+  if (!textoTag) return "⚡ Ação de sistema acionada";
+  const match = textoTag.match(/\[ACAO:([^\]|]+)/i); 
+  
+  if (match && match[1]) {
+    const acaoCrua = match[1].trim(); 
+    const acaoFormatada = acaoCrua
+      .split('_')
+      .map(palavra => palavra.charAt(0).toUpperCase() + palavra.slice(1).toLowerCase())
+      .join(' ');
+    return `⚡ Automação: ${acaoFormatada}`;
+  }
+  return "⚡ Ação de sistema acionada";
+};
+
 // ===================================================================
 // SUB-COMPONENTES VISUAIS
 // ===================================================================
@@ -92,6 +108,18 @@ const MessageBubble: React.FC<{ message: Message }> = ({ message }) => {
   const isMine = message.role === "MODEL";
   const mediaUrl = getFullMediaUrl(message.mediaUrl);
 
+  // Intercepta a Intenção de Sistema ANTES de desenhar o balão
+  if (message.type === "system_intent") {
+    const textoAmigavel = formatarTagDinamica(message.body);
+    return (
+      <div className="flex justify-center w-full my-4 select-none">
+        <span className="bg-slate-800/90 dark:bg-slate-800 text-slate-300 text-[11px] uppercase tracking-wider font-bold px-4 py-1.5 rounded-full shadow-sm border border-slate-700/50 backdrop-blur-sm">
+          {textoAmigavel}
+        </span>
+      </div>
+    );
+  }
+
   // Renderização especial para mensagens do tipo "template"
   const renderContent = () => {
     if (message.type === "template") {
@@ -101,7 +129,7 @@ const MessageBubble: React.FC<{ message: Message }> = ({ message }) => {
             <Zap size={12} /> Modelo Enviado
           </p>
           
-          {/* MÁGICA AQUI: Se tiver mídia no template, agora o front desenha! */}
+          {/* Se tiver mídia no template, agora o front desenha! */}
           {mediaUrl && (
             <a href={mediaUrl} target="_blank" rel="noopener noreferrer" className="block cursor-pointer mb-2">
               <img
