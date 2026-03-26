@@ -506,7 +506,7 @@ export const LandingPage = () => {
                     <div className="text-sm text-slate-400 line-through mb-1">De R$ 197/mês</div>
                     <div className="flex items-end gap-1 mb-1">
                       <div className="text-xl text-violet-400 font-medium pb-1">12x</div>
-                      <div className="text-4xl font-bold text-white">R$ 79<span className="text-lg">,90</span></div>
+                      <div className="text-4xl font-bold text-white">R$ 99<span className="text-lg">,16</span></div>
                     </div>
                     <p className="text-xs text-slate-500 pb-6 border-b border-slate-700/50">Ou R$ 958 à vista (Economia Massiva)</p>
                   </div>
