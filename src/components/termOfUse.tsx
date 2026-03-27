@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, FileText } from 'lucide-react';
-import { Link } from 'react-router-dom'; // Assumindo que você usa react-router-dom
+import { Link } from 'react-router-dom';
 
 export const TermsOfUse: React.FC = () => {
   return (
@@ -33,7 +33,7 @@ export const TermsOfUse: React.FC = () => {
               Super Facilita Chat
             </p>
             <p className="text-slate-500 text-sm mt-2">
-              Última atualização: 13 de Fevereiro de 2026
+              Última atualização: 27 de Março de 2026
             </p>
           </div>
 
@@ -42,7 +42,7 @@ export const TermsOfUse: React.FC = () => {
             
             <section>
               <p className="text-lg text-slate-600 font-medium">
-                Bem-vindo(a) ao Super Facilita Chat, um serviço desenvolvido e operado pela <strong>AJSDigital</strong>.
+                Bem-vindo(a) ao Super Facilita Chat, um serviço desenvolvido e operado pela <strong>Super Facilita</strong>.
               </p>
               <p className="mt-4">
                 Estes Termos de Uso regulam o acesso e a utilização da nossa plataforma web (Dashboard), infraestrutura em nuvem e aplicativo móvel (Android). Ao criar uma conta e utilizar nossos serviços, você (doravante denominado "Usuário" ou "Cliente") concorda expressamente com as condições abaixo. Caso não concorde, por favor, não utilize a plataforma.
@@ -66,7 +66,7 @@ export const TermsOfUse: React.FC = () => {
               <h2 className="text-xl font-bold text-slate-900 mb-4">2. Cadastro e Segurança da Conta</h2>
               <div className="space-y-3">
                 <p><strong>2.1.</strong> Para utilizar a Plataforma, o Usuário deve fornecer informações precisas e mantê-las atualizadas.</p>
-                <p><strong>2.2.</strong> A segurança das credenciais de acesso (login e senha) é de inteira responsabilidade do Usuário. A AJSDigital não se responsabiliza por perdas ou danos resultantes do uso não autorizado de sua conta.</p>
+                <p><strong>2.2.</strong> A segurança das credenciais de acesso (login e senha) é de inteira responsabilidade do Usuário. A Super Facilita não se responsabiliza por perdas ou danos resultantes do uso não autorizado de sua conta.</p>
                 <p><strong>2.3.</strong> É proibido compartilhar contas entre múltiplas empresas. Cada assinatura é válida para a operação de um único CNPJ/CPF titular.</p>
               </div>
             </section>
@@ -75,7 +75,7 @@ export const TermsOfUse: React.FC = () => {
               <h2 className="text-xl font-bold text-slate-900 mb-4">3. Integração com a Meta (WhatsApp API) e IAs de Terceiros</h2>
               <div className="space-y-3">
                 <p><strong>3.1. Conformidade com a Meta:</strong> O Super Facilita Chat utiliza a API Oficial do WhatsApp. O Usuário declara estar ciente e concordar integralmente com as Políticas de Negócios e Políticas de Comércio do WhatsApp (Meta).</p>
-                <p><strong>3.2. Aprovações e Bloqueios:</strong> O envio de mensagens ativas (Templates/Disparos) está sujeito à aprovação prévia da Meta. A AJSDigital não tem o poder de aprovar templates e não se responsabiliza por bloqueios, suspensões ou banimentos do número do Usuário impostos pela Meta devido a denúncias de clientes, baixa qualidade do número ou violação de políticas.</p>
+                <p><strong>3.2. Aprovações e Bloqueios:</strong> O envio de mensagens ativas (Templates/Disparos) está sujeito à aprovação prévia da Meta. A Super Facilita não tem o poder de aprovar templates e não se responsabiliza por bloqueios, suspensões ou banimentos do número do Usuário impostos pela Meta devido a denúncias de clientes, baixa qualidade do número ou violação de políticas.</p>
                 <p><strong>3.3. Inteligência Artificial:</strong> Os serviços de transcrição de áudio e geração de respostas utilizam LLMs (Large Language Models) de terceiros. Embora a tecnologia seja altamente avançada, a IA pode, ocasionalmente, gerar respostas imprecisas ou inesperadas. O Usuário é responsável por monitorar as interações e pode intervir (pausar o bot) a qualquer momento.</p>
               </div>
             </section>
@@ -98,9 +98,18 @@ export const TermsOfUse: React.FC = () => {
               <h2 className="text-xl font-bold text-slate-900 mb-4">5. Planos, Pagamentos e Assinaturas</h2>
               <div className="space-y-3">
                 <p><strong>5.1. Cobrança:</strong> O Super Facilita Chat funciona no modelo de assinatura (Mensal, Semestral ou Anual), cobrada de forma recorrente e antecipada.</p>
-                <p><strong>5.2. Custos da Meta:</strong> Os valores pagos à AJSDigital referem-se exclusivamente ao uso da nossa plataforma e sistema de IA. Os custos cobrados pela Meta pelas conversas iniciadas (preços por conversa do WhatsApp Cloud API) são de responsabilidade do Usuário e faturados diretamente pela Meta ou pelo BSP parceiro.</p>
+                <p><strong>5.2. Custos de IA e da Meta (WhatsApp):</strong> Os valores pagos à Super Facilita referem-se ao licenciamento de uso da nossa plataforma. A responsabilidade pelos custos de infraestrutura de terceiros funciona da seguinte forma:</p>
+                  <ul className="list-disc pl-6 space-y-1 text-slate-600">
+                    <li>
+                      <strong>Custos de Inteligência Artificial:</strong> Varia conforme o plano contratado. Em <strong>planos com automação</strong>, o custo de processamento da IA está incluso na assinatura. Em <strong>planos sem automação</strong>, o Usuário deverá fornecer sua própria chave de API (ex: Google Gemini) e arcar com os custos de uso diretamente com a respectiva provedora.
+                    </li>
+                    <li>
+                      <strong>Custos da Meta (WhatsApp):</strong> Em <strong>todos os planos</strong>, as taxas cobradas pela Meta por conversas iniciadas (WhatsApp Cloud API) são de inteira responsabilidade do Usuário, sendo faturadas diretamente pela Meta ou por um BSP parceiro.
+                    </li>
+                  </ul>
                 <p><strong>5.3. Garantia de 7 Dias:</strong> Oferecemos uma garantia incondicional de 7 (sete) dias. Caso o Usuário não esteja satisfeito com o sistema, poderá solicitar o cancelamento e reembolso integral dentro deste prazo, a contar da data da primeira compra.</p>
                 <p><strong>5.4. Cancelamento:</strong> Após o prazo de garantia, o Usuário pode cancelar sua assinatura a qualquer momento no painel de controle. O cancelamento interrompe as renovações futuras, mas não gera reembolso de valores já pagos por meses/períodos em uso.</p>
+                <p><strong>5.5. Inadimplência:</strong> Em caso de falha no processamento da renovação da assinatura, o acesso à plataforma e as automações (bots) poderão ser suspensos automaticamente após a notificação da falha, sendo reativados apenas após a regularização do pagamento.</p>
               </div>
             </section>
 
@@ -116,31 +125,41 @@ export const TermsOfUse: React.FC = () => {
               <h2 className="text-xl font-bold text-slate-900 mb-4">7. Disponibilidade e Limitação de Responsabilidade</h2>
               <div className="space-y-3">
                 <p><strong>7.1. Uptime:</strong> Trabalhamos para manter a plataforma disponível 24/7. No entanto, serviços baseados em nuvem estão sujeitos a manutenções e instabilidades temporárias.</p>
-                <p><strong>7.2. APIs de Terceiros:</strong> Nossa plataforma depende do funcionamento da API do WhatsApp (Meta) e da API do Google (Gemini). A AJSDigital não se responsabiliza por quedas, lentidões ou indisponibilidades causadas por falhas técnicas nestas empresas terceiras.</p>
-                <p><strong>7.3.</strong> Em nenhuma hipótese a AJSDigital será responsabilizada por lucros cessantes, perda de receita, perda de dados ou danos indiretos decorrentes da indisponibilidade temporária do sistema.</p>
+                <p><strong>7.2. APIs de Terceiros:</strong> Nossa plataforma depende do funcionamento da API do WhatsApp (Meta) e da API do Google (Gemini). A Super Facilita não se responsabiliza por quedas, lentidões ou indisponibilidades causadas por falhas técnicas nestas empresas terceiras.</p>
+                <p><strong>7.3.</strong> Em nenhuma hipótese a Super Facilita será responsabilizada por lucros cessantes, perda de receita, perda de dados ou danos indiretos decorrentes da indisponibilidade temporária do sistema.</p>
+                <p><strong>7.4. Backups de Contatos:</strong> A plataforma é uma ferramenta de automação e não um serviço definitivo de armazenamento de dados. O Usuário é o único responsável por realizar a exportação e o backup periódico de sua lista de contatos (leads) e histórico de conversas.</p>
+              </div>
+            </section>
+            
+            <section>
+              <h2 className="text-xl font-bold text-slate-900 mb-4">8. Indenização e Responsabilidade</h2>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-5">
+                <p>
+                  O Usuário concorda em isentar, defender e indenizar a Super Facilita, seus sócios e funcionários, contra quaisquer reclamações, processos, perdas, responsabilidades e despesas (incluindo honorários advocatícios) decorrentes do uso indevido da plataforma, violação destes Termos, violação de políticas da Meta ou infração de direitos de terceiros cometida pelo Usuário através do envio de suas mensagens.
+                </p>
               </div>
             </section>
 
             <section>
-              <h2 className="text-xl font-bold text-slate-900 mb-4">8. Privacidade e Proteção de Dados (LGPD)</h2>
+              <h2 className="text-xl font-bold text-slate-900 mb-4">9. Privacidade e Proteção de Dados (LGPD)</h2>
               <div className="space-y-3">
-                <p><strong>8.1.</strong> Atuamos como Operadores de Dados. Os dados dos seus clientes (leads, contatos, histórico de conversas e áudios) pertencem a você (Controlador de Dados).</p>
-                <p><strong>8.2.</strong> Adotamos medidas de segurança padrão da indústria para proteger as informações na nuvem. Ao usar a transcrição, os áudios são processados por IAs de terceiros de forma efêmera e não utilizamos os dados dos seus clientes para treinar modelos abertos.</p>
-                <p><strong>8.3.</strong> Para mais detalhes sobre como tratamos seus dados pessoais de cadastro, consulte nossa <Link to="https://superfacilita.com/privacy-policy" className="text-violet-600 hover:text-violet-700 font-medium underline underline-offset-2">Política de Privacidade</Link>.</p>
+                <p><strong>9.1.</strong> Atuamos como Operadores de Dados. Os dados dos seus clientes (leads, contatos, histórico de conversas e áudios) pertencem a você (Controlador de Dados).</p>
+                <p><strong>9.2.</strong> Adotamos medidas de segurança padrão da indústria para proteger as informações na nuvem. Ao usar a transcrição, os áudios são processados por IAs de terceiros de forma efêmera e não utilizamos os dados dos seus clientes para treinar modelos abertos.</p>
+                <p><strong>9.3.</strong> Para mais detalhes sobre como tratamos seus dados pessoais de cadastro, consulte nossa <Link to="/privacy-policy" className="text-violet-600 hover:text-violet-700 font-medium underline underline-offset-2">Política de Privacidade</Link>.</p>
               </div>
             </section>
 
             <section>
-              <h2 className="text-xl font-bold text-slate-900 mb-4">9. Modificações nos Termos</h2>
+              <h2 className="text-xl font-bold text-slate-900 mb-4">10. Modificações nos Termos</h2>
               <p>
-                A AJSDigital reserva-se o direito de alterar estes Termos de Uso a qualquer momento. Modificações significativas serão notificadas aos usuários ativos via e-mail ou aviso no Dashboard. O uso continuado da plataforma após as alterações constitui aceitação dos novos termos.
+                A Super Facilita reserva-se o direito de alterar estes Termos de Uso a qualquer momento. Modificações significativas serão notificadas aos usuários ativos via e-mail ou aviso no Dashboard. O uso continuado da plataforma após as alterações constitui aceitação dos novos termos.
               </p>
             </section>
 
             <section>
-              <h2 className="text-xl font-bold text-slate-900 mb-4">10. Foro e Legislação Aplicável</h2>
+              <h2 className="text-xl font-bold text-slate-900 mb-4">11. Foro e Legislação Aplicável</h2>
               <p>
-                Estes Termos são regidos pelas leis da República Federativa do Brasil. Para dirimir quaisquer controvérsias decorrentes deste documento, fica eleito o foro da comarca da sede da AJSDigital na cidade de <strong>São José do Rio Preto - SP</strong>, com renúncia expressa a qualquer outro, por mais privilegiado que seja.
+                Estes Termos são regidos pelas leis da República Federativa do Brasil. Para dirimir quaisquer controvérsias decorrentes deste documento, fica eleito o foro da comarca da sede da Super Facilita na cidade de <strong>São José do Rio Preto - SP</strong>, com renúncia expressa a qualquer outro, por mais privilegiado que seja.
               </p>
             </section>
 
@@ -148,13 +167,13 @@ export const TermsOfUse: React.FC = () => {
           
           {/* Rodapé do Documento */}
           <div className="bg-slate-50 px-8 py-8 sm:px-12 border-t border-slate-200">
-            <h3 className="font-bold text-slate-900 mb-2">AJSDigital - Super Facilita Chat</h3>
+            <h3 className="font-bold text-slate-900 mb-2">Super Facilita - Super Facilita Chat</h3>
             <p className="text-slate-600 mb-4">
               Dúvidas? Entre em contato pelo nosso suporte:
             </p>
             <div className="flex gap-4">
               <a 
-                href="mailto:contato@ajsdigital.com" 
+                href="mailto:suporte@superfacilita.com" 
                 className="text-sm font-medium text-violet-600 hover:text-violet-800 transition-colors"
               >
                 suporte@superfacilita.com

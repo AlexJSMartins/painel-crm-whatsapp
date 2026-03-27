@@ -1,3 +1,4 @@
+// Frontend: src/auth/AuthContext.tsx
 import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { updateSocketToken } from '../socket';
 

@@ -72,6 +72,7 @@ import { PublicOnlyRoute } from "./auth/PublicOnlyRoute.tsx";
 import { Toaster } from "./ui/toast.tsx";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.tsx";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage.tsx";
+import { AgreementGuard } from "./components/AgreementGuard.tsx";
 
 
 function App() {
@@ -130,7 +131,11 @@ function App() {
 
           {/* --- ROTAS PRIVADAS --- */}
           <Route element={<PrivateRoute />}>
-            <Route element={<Layout />}>
+            <Route element={
+              <AgreementGuard>
+                <Layout />
+              </AgreementGuard>
+            }>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/chat" element={<ChatPage />} />
               <Route path="/funnels" element={<FunnelsPage />} />

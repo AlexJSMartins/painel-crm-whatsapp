@@ -4,11 +4,11 @@ export default function PrivacyPolicy() {
       <div className="mx-auto max-w-4xl bg-white dark:bg-slate-800 rounded-2xl shadow-xl overflow-hidden">
         
         {/* Header */}
-        <header className="bg-blue-600 px-8 py-10 text-white text-center">
+        <header className=" bg-slate-900 px-8 py-10 text-white text-center">
           <h1 className="text-3xl font-extrabold tracking-tight mb-2">
             Política de Privacidade
           </h1>
-          <p className="text-blue-100 font-medium">Super Facilita Chat by AJSDigital</p>
+          <p className="text-blue-100 font-medium">Super Facilita Chat by Super Facilita</p>
         </header>
 
         {/* Conteúdo */}
@@ -16,7 +16,7 @@ export default function PrivacyPolicy() {
 
           <p>
             Esta Política de Privacidade descreve como a{" "}
-            <strong>AJSDigital</strong> (CNPJ{" "}
+            <strong>Super Facilita</strong> (CNPJ{" "}
             <strong>63.734.327/0001-07</strong>), com sede em{" "}
             <strong>São José do Rio Preto - SP</strong>, coleta, usa, armazena e
             protege os dados pessoais dos usuários ao utilizar nossa plataforma
@@ -97,25 +97,35 @@ export default function PrivacyPolicy() {
           {/* Seção 3 */}
           <section>
             <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white mb-4">
-              3. Uso das Informações
+              3. Uso das Informações e Transferência
             </h2>
             <p className="mb-3">Os dados coletados são utilizados exclusivamente para:</p>
-            <ul className="list-disc pl-6 space-y-1">
+            <ul className="list-disc pl-6 space-y-1 mb-4">
               <li>Operação, manutenção e fornecimento do serviço contratado</li>
               <li>Automação de mensagens e disparos em massa solicitados pelo usuário</li>
               <li>Gestão de funis, atendimento e faturamento</li>
               <li>Suporte técnico e melhorias contínuas da plataforma</li>
               <li>Cumprimento de obrigações legais e regulatórias</li>
             </ul>
+            
+            <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200 mb-2 mt-4">
+              3.1 Transferência Internacional
+            </h3>
+            <p>
+              A Super Facilita utiliza infraestrutura em nuvem e serviços de terceiros (como Google e Meta) que podem possuir servidores no exterior (ex: Estados Unidos). Ao utilizar a plataforma, o Contratante concorda que os dados poderão ser transferidos internacionalmente, sempre respeitando os padrões de segurança exigidos pela legislação brasileira.
+            </p>
           </section>
 
           {/* Seção 4 - Serviços de Terceiros */}
           <section>
             <h2 className="border-l-4 border-blue-600 pl-3 text-xl font-semibold text-slate-900 dark:text-white mb-4">
-              4. Serviços de Terceiros
+              4. Serviços de Terceiros e Parceiros
             </h2>
-            <p>
+            <p className="mb-3">
               O aplicativo pode utilizar serviços de terceiros que podem coletar informações usadas para identificá-lo (como o <strong>Google Play Services</strong> e <strong>Firebase Analytics</strong>). Esses serviços são usados exclusivamente para monitorar o desempenho do aplicativo, relatar falhas (crashes) e melhorar a experiência do usuário.
+            </p>
+            <p>
+              Compartilhamos informações estritamente necessárias com plataformas de pagamento (como a Kiwify) para o processamento de assinaturas e emissão de notas fiscais, atuando estes também em conformidade com a LGPD.
             </p>
           </section>
 
@@ -131,6 +141,9 @@ export default function PrivacyPolicy() {
               <p className="mt-2">
                 Após a solicitação, seus dados pessoais e de acesso serão permanentemente removidos de nosso banco de dados em até 15 dias úteis, ressalvados apenas os dados que precisamos manter por obrigação legal ou regulatória.
               </p>
+              <p className="mt-4 text-sm font-semibold">
+                *Nota sobre o Marco Civil da Internet: Mesmo após a solicitação de exclusão, a Super Facilita reterá os registros de acesso (endereço IP, data e hora de login) do Usuário Contratante pelo prazo mínimo de 6 (seis) meses, em cumprimento ao Art. 15 da Lei nº 12.965/2014.
+              </p>
             </div>
           </section>
 
@@ -141,7 +154,7 @@ export default function PrivacyPolicy() {
             </h2>
             <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-5">
               <p className="mb-3">
-                Para fins da Lei Geral de Proteção de Dados, a <strong>AJSDigital atua estritamente como Operadora de Dados</strong>. Nós apenas processamos informações sob as instruções da sua empresa.
+                Para fins da Lei Geral de Proteção de Dados, a <strong>Super Facilita atua estritamente como Operadora de Dados</strong>. Nós apenas processamos informações sob as instruções da sua empresa.
               </p>
               <p>
                 <strong>Você (O Contratante) é o Controlador dos Dados</strong> dos seus clientes finais. Você é o único responsável legal por garantir que possui o consentimento (Opt-in) adequado para inserir o contato na plataforma, coletar seus áudios/mensagens e realizar disparos de marketing em massa.
@@ -175,8 +188,8 @@ export default function PrivacyPolicy() {
 
         {/* Footer */}
         <footer className="bg-slate-100 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700/50 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-          <p>© 2026 AJSDigital. Todos os direitos reservados.</p>
-          <p className="mt-1">Última atualização: <strong>19 de Março de 2026</strong></p>
+          <p>© 2026 Super Facilita. Todos os direitos reservados.</p>
+          <p className="mt-1">Última atualização: <strong>27 de Março de 2026</strong></p>
         </footer>
 
       </div>
