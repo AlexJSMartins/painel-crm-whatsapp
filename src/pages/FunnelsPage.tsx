@@ -347,7 +347,7 @@ export const FunnelsPage: React.FC = () => {
 
   // --- COMPONENT: STEP LIST ---
   const renderStepList = (steps: FunnelStep[]) => (
-    <div className="max-w-3xl mx-auto space-y-0 pb-24 relative">
+    <div className="max-w-3xl mx-auto space-y-0 pb-40 relative">
       {/* Linha vertical conectora (Timeline) */}
       {steps.length > 0 && (
         <div className="absolute left-[27px] top-6 bottom-6 w-0.5 bg-border z-0"></div>
@@ -483,8 +483,8 @@ export const FunnelsPage: React.FC = () => {
       })}
 
       {/* Floating Action Bar */}
-      <div className="flex justify-center mt-6 sticky bottom-6 z-20">
-        <div className="bg-surface/90 backdrop-blur-md border border-border shadow-2xl rounded-full px-3 py-2 flex gap-2 items-center animate-in slide-in-from-bottom-6">
+      <div className="flex justify-center mt-6 sticky bottom-6 z-20 pointer-events-none">
+  <div className="bg-surface/90 backdrop-blur-md border border-border shadow-2xl rounded-full px-3 py-2 flex gap-2 items-center animate-in slide-in-from-bottom-6 pointer-events-auto">
           <span className="text-[10px] font-bold text-text-secondary uppercase px-2 hidden sm:block">Adicionar Passo:</span>
           {(['text', 'image', 'audio', 'video', 'document'] as StepType[]).map(t => (
             <button key={t} onClick={() => addStep(t)} 
@@ -731,9 +731,10 @@ export const FunnelsPage: React.FC = () => {
                     </div>
                   )}
 
-                  {/* TAB 2: Gatilhos */}
+              
+                 {/* TAB 2: Gatilhos */}
                   {activeTab === 'triggers' && (
-                    <div className="p-6 h-full flex flex-col">
+                    <div className="p-6">
 
                       {/* LISTA DE GATILHOS */}
                       {!editingTriggerId && (
@@ -779,7 +780,7 @@ export const FunnelsPage: React.FC = () => {
 
                       {/* EDITOR DE GATILHO INDIVIDUAL */}
                       {editingTriggerId && (
-                        <div className="animate-in slide-in-from-right-8 duration-300 h-full flex flex-col">
+                        <div className="animate-in slide-in-from-right-8 duration-300">
                           <button onClick={() => setEditingTriggerId(null)} className="mb-4 flex items-center gap-2 text-sm font-bold text-text-secondary hover:text-text-primary w-fit px-3 py-1.5 rounded-lg hover:bg-surface transition-colors">
                             <ChevronLeft size={16} /> Voltar para Gatilhos
                           </button>
@@ -807,7 +808,7 @@ export const FunnelsPage: React.FC = () => {
                           </div>
 
                           {/* Editor de Passos (Reutilizado) */}
-                          <div className="flex-1 overflow-y-auto -mx-6 px-6">
+                          <div className="mt-4">
                              {renderStepList(getCurrentSteps())}
                           </div>
                         </div>
