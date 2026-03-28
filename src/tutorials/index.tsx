@@ -1,8 +1,9 @@
 import React from 'react';
-//import { ConnectMetaArticle } from './articles/ConnectMetaArticle';
+import { ConnectMetaArticle } from './articles/ConnectMetaArticle';
 import { CreateTemplateArticle } from './articles/CreateTemplateArticle';
 import { CreateContactArticle } from './articles/CreateContactArticle';
-//import { CreateContactArticle } from './articles/CreateContactArticle';
+import { CreateProductArticle } from './articles/CreateProductArticle';
+
 // import { ComoFazerDisparoEmMassa } from './articles/DisparoMassa';
 
 export type Tutorial = {
@@ -16,14 +17,14 @@ export type Tutorial = {
 export const tutorialsData: Tutorial[] = [
   
   // 1. Conectar Meta (Configurações Iniciais)
-  /* {
+  {
     id: 'conectar-meta',
     category: 'Configurações Iniciais',
     title: 'Como conectar seu número na Meta',
     content: <ConnectMetaArticle />, // O conteúdo vem importado!
-  }, */
+  }, 
 
-  // 2. Adicione o novo bloco aqui!
+  // 2. Criar Contato e Iniciar Conversa
   {
     id: 'criar-contato',
     category: 'Gestão de Leads',
@@ -37,6 +38,14 @@ export const tutorialsData: Tutorial[] = [
     category: 'Modelos de Mensagem',
     title: 'Como criar e aprovar Templates (Modelos)',
     content: <CreateTemplateArticle />,
+  },
+
+  // 4. Criar Produto para a IA vender
+  {
+    id: 'cadastrar-produto',
+    category: 'Gestão e Vendas',
+    title: 'Como cadastrar um Produto para a IA vender',
+    content: <CreateProductArticle />,
   },
 
  
