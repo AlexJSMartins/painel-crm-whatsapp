@@ -62,6 +62,12 @@ const AdminPage = lazy(() =>
     default: module.AdminPage,
   })),
 );
+
+const HelpCenterPage = lazy(() =>
+  import("./pages/HelpCenterPage.tsx").then((module) => ({
+    default: module.HelpCenterPage,
+  })),
+);
 // Páginas leves podem ser importadas normal
 import { LoginPage } from "./pages/LoginPage.tsx";
 
@@ -73,6 +79,7 @@ import { Toaster } from "./ui/toast.tsx";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.tsx";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage.tsx";
 import { AgreementGuard } from "./components/AgreementGuard.tsx";
+
 
 
 function App() {
@@ -125,6 +132,9 @@ function App() {
           {/* Rota Pública que DEVE ser acessível mesmo logado */}
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/terms-of-use" element={<TermsOfUse />} />
+          {/* Rotas da Central de Ajuda (Públicas para indexação SEO do Google) */}
+          <Route path="/help" element={<HelpCenterPage />} />
+          <Route path="/help/:articleId" element={<HelpCenterPage />} />
 
           {/* Rota de administração de planos, acessível mesmo para usuários logados, mas só para super admin */}
           <Route path="/super-admin-plans" element={<AdminPage />} />

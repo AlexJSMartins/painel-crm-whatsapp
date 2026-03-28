@@ -382,7 +382,7 @@ export const ProductsPage: React.FC = () => {
 
               {/* Descrição */}
               <div>
-                <label className="input-label">Descrição (Treinamento da IA)</label>
+                <label className="input-label">Descrição</label>
                 <textarea 
                   className="input-field resize-none"
                   rows={3}
@@ -394,7 +394,7 @@ export const ProductsPage: React.FC = () => {
 
               {/* Checkout URL */}
               <div>
-                <label className="input-label">Link de Pagamento (Checkout)</label>
+                <label className="input-label">Link de Pagamento Chekout (Opcional)</label>
                 <div className="relative">
                     <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" size={16} />
                     <input 
@@ -409,7 +409,7 @@ export const ProductsPage: React.FC = () => {
 
               {/* Palavras-chave */}
               <div>
-                <label className="input-label">Keywords (Tags separadas por vírgula)</label>
+                <label className="input-label">Palavras-chaves que acionam o gatilho do produto (separadas por vírgula)</label>
                 <input 
                   type="text" 
                   className="input-field"

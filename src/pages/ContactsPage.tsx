@@ -385,7 +385,7 @@ export const ContactsPage: React.FC = () => {
               {/* --- DROPDOWN DE TENANT --- */}
               <div>
                 <label className="block text-sm font-medium mb-1.5 text-text-secondary">
-                  Empresa (Tenant) <span className="text-red-500">*</span>
+                  Empresa <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <select
