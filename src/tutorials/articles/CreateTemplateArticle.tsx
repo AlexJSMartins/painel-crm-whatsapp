@@ -125,7 +125,14 @@ export const CreateTemplateArticle = () => (
             type="gif-video"
             src="/tutoriais/template-passo5-aprovar-sincronizar.mp4"
             alt="Print mostrando a sequência de Salvar, Enviar e Sincronizar status"
-            caption="Assim que o status mudar para Aprovado (verde), seu modelo estará pronto para ser usado em disparos e automações!"
+            caption="Para saber o status real do seu modelo, clique em Sincronizar. "
+        />
+
+        <TutorialMedia
+            type="image"
+            src="/tutoriais/template_passo_6_aprovado.webp"
+            alt="Print mostrando a sequência de Salvar, Enviar e Sincronizar status"
+            caption="Qaundo o status mudar para Aprovado (verde), seu modelo estará pronto para ser usado em disparos e automações!"
         />
     </div>
 );

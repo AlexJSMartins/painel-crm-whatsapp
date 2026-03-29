@@ -3,6 +3,8 @@ import { ConnectMetaArticle } from './articles/ConnectMetaArticle';
 import { CreateTemplateArticle } from './articles/CreateTemplateArticle';
 import { CreateContactArticle } from './articles/CreateContactArticle';
 import { CreateProductArticle } from './articles/CreateProductArticle';
+import { CreateFunnelArticle } from './articles/CreateFunnelArticle';
+import { BulkMessageArticle } from './articles/BulkMessageArticle';
 
 // import { ComoFazerDisparoEmMassa } from './articles/DisparoMassa';
 
@@ -40,12 +42,26 @@ export const tutorialsData: Tutorial[] = [
     content: <CreateTemplateArticle />,
   },
 
+  {
+    id: 'disparo-em-massa',
+    category: 'Gestão de Leads',
+    title: 'Como fazer Disparos em Massa (Campanhas)',
+    content: <BulkMessageArticle />,
+  },
+
   // 4. Criar Produto para a IA vender
   {
     id: 'cadastrar-produto',
     category: 'Gestão e Vendas',
     title: 'Como cadastrar um Produto para a IA vender',
     content: <CreateProductArticle />,
+  },
+
+  {
+    id: 'criar-funil',
+    category: 'Gestão e Vendas',
+    title: 'Como criar Funis e Gatilhos Inteligentes',
+    content: <CreateFunnelArticle />,
   },
 
  
