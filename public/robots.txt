@@ -9,6 +9,7 @@ Allow: /
 Allow: /privacy-policy
 Allow: /terms-of-use
 Allow: /login
+Allow: /help
 
 # --- PÁGINAS PRIVADAS (Bloquear todas as telas do sistema) ---
 Disallow: /dashboard
