@@ -36,7 +36,7 @@ export const LandingPage = () => {
       anual: import.meta.env.VITE_KIWIFY_PREMIUM_ANUAL || "#"
     },
     // Aqui usamos crases (`) para misturar a variável com a URL
-    automacao: `https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || "5517991093927"}?text=Olá! Gostaria de saber mais sobre o plano de Automação Completa.`
+    automacao: `https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || "5517992060347"}?text=Olá! Gostaria de saber mais sobre o plano de Automação Completa.`
   };
 
 
