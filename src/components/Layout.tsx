@@ -17,7 +17,7 @@ import {
   LogOut,
   User,
   ChevronDown,
-  FolderLock,
+  //FolderLock,
   Send,
 } from "lucide-react";
 
@@ -235,28 +235,19 @@ export const Layout: React.FC = () => {
             onClick={() => setIsSidebarOpen(false)}
           />
 
-          <NavLink
+          {/* <NavLink
             to="/privacy-policy"
             icon={FolderLock}
             label="Privacidade"
             onClick={() => setIsSidebarOpen(false)}
-          />
+          /> */}
 
-          <a
-            href="https://wa.me/5517992060347"
-            target="_blank"
-            rel="noopener noreferrer"
+          <NavLink
+            to="/help"
+            icon={HelpCircle}
+            label="Tutoriais e Suporte"
             onClick={() => setIsSidebarOpen(false)}
-            className="flex items-center gap-3 px-3 py-2  group text-gray-300 hover:text-orange-400 cursor-pointer"
-          >
-            <HelpCircle
-              size={20}
-              className="text-gray-400 group-hover:text-white"
-            />
-            <p className="text-sm font-medium leading-normal">
-              Suporte e Ajuda
-            </p>
-          </a>
+          />
         </nav>
       </aside>
 

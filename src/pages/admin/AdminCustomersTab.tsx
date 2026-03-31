@@ -97,7 +97,7 @@ export const AdminCustomersTab = ({ adminSecret }: { adminSecret: string }) => {
     };
 
     // =========================================================
-    // 🚀 LÓGICA DE SELEÇÃO DE MÚLTIPLOS BOTS NO GOD MODE
+    // LÓGICA DE SELEÇÃO DE MÚLTIPLOS BOTS NO GOD MODE
     // =========================================================
     const openBotConfig = (customer: any) => {
         // Normaliza para sempre ser um array, quer o Prisma retorne objeto ou array
