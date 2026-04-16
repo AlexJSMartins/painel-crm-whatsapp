@@ -33,12 +33,14 @@ api.interceptors.response.use(
   (error) => {
     // Se o erro for 401 (Não autorizado), significa que o token expirou ou é inválido
     if (error.response && error.response.status === 401) {
-      console.error('🚫 Erro 401: Token inválido ou expirado.');
+      console.error('🚫 Erro 401: Token inválido ou expirado. Limpando sessão...');
       
-      // Opcional: Deslogar o usuário e mandar para o login
-       localStorage.removeItem('token');
-       localStorage.removeItem('access_token');
-       window.location.href = '/login'; 
+      // APAGA AS CHAVES (As mesmas usadas no AuthContext)
+      localStorage.removeItem('crm_token');
+      localStorage.removeItem('crm_user');
+      
+      // Manda pro login (Como o token foi apagado de verdade, o PublicOnlyRoute vai deixar a tela de login abrir)
+      window.location.href = '/login'; 
     }
     return Promise.reject(error);
   }

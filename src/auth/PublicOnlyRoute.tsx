@@ -1,5 +1,6 @@
+// src/auth/PublicOnlyRoute.tsx
 import { Navigate } from 'react-router-dom';
-import { useAuth } from './AuthContext'; // Importe seu contexto de autenticação
+import { useAuth } from './AuthContext'; 
 import type { JSX } from 'react';
 
 interface PublicOnlyRouteProps {
