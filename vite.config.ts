@@ -10,4 +10,9 @@ export default defineConfig({
     react(),
   ],
 
+  server: {
+    // O true libera qualquer link gerado pelos seus túneis (Ngrok, Cloudflare, etc)
+    allowedHosts: true, 
+  }
+
 })

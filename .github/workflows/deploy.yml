@@ -15,27 +15,18 @@ jobs:
           username: ${{ secrets.USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
-            # 1. FAZ O BACKUP DE SEGURANÇA
-            /home/superfacilita/backup.sh
+            # /root/backup.sh (Comentado até criarmos o script na VPS nova)
             
-            # 2. PROSSEGUE COM O DEPLOY
-            cd /home/superfacilita/painel-crm-whatsapp
+            cd /var/www/superfacilita/frontend
             
-            # Limpa arquivos que não existem no Git (evita lixo na VPS)
             git clean -fd
             
-            # Busca novidades e força a sincronização total
             git fetch --all
-            
             git reset --hard origin/main
             
-            # Garante que todas as bibliotecas (novas ou velhas) estejam lá
             npm install
-            
-            # Gera a versão final do site
             npm run build
             
-            # Reinicia o servidor de páginas para aplicar mudanças de cache
-            sudo systemctl restart nginx
+            systemctl restart nginx
             
-            echo "✅ Deploy do Frontend concluído com sucesso e Nginx reiniciado!"
+            echo "✅ Deploy do Frontend concluído com sucesso!"

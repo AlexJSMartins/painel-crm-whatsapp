@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState, useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Bot,
   CheckCircle2,
@@ -19,14 +19,67 @@ import {
   Lock
 } from 'lucide-react';
 
+import api from '../services/api';
+
+
 export const LandingPage = () => {
+
+  // Hook do React Router para navegação programática
+  const navigate = useNavigate();
 
   // Estados para os Dropdowns (Iniciam como 'anual')
   const [ciclo, setCiclo] = useState('anual');
+
+
+  // ====================================================
+  // 1. ESTADOS DINÂMICOS VINDOS DO BANCO DE DADOS
+  // ====================================================
+  const [precoMensal, setPrecoMensal] = useState(109.90);
+  const [precoAnual, setPrecoAnual] = useState(958.00);
   
+  // Guardamos os IDs reais do Prisma para mandar pro Checkout
+  const [idMensal, setIdMensal] = useState('pro_mensal');
+  const [idAnual, setIdAnual] = useState('pro_anual');
+
+  useEffect(() => {
+    // Busca os planos na API Pública do backend
+    api.get('/saas-plans/public')
+      .then(res => {
+         const planos = res.data;
+         
+         // Filtra os planos pela duração (30 dias = Mensal / 365 dias = Anual)
+         const mensal = planos.find((p: any) => p.durationDays === 30);
+         const anual = planos.find((p: any) => p.durationDays === 365);
+
+         if (mensal) {
+           setPrecoMensal(Number(mensal.price));
+           setIdMensal(mensal.id); // Pega o ID gerado pelo banco
+         }
+         if (anual) {
+           setPrecoAnual(Number(anual.price));
+           setIdAnual(anual.id); // Pega o ID gerado pelo banco
+         }
+      })
+      .catch(err => console.error("Erro ao buscar planos do banco:", err));
+  }, []);
+
+  // ====================================================
+  // 2. CÁLCULO DINÂMICO DE PARCELAS (TABELA PRICE 2.92%)
+  // ====================================================
+  const parcelaAnual = useMemo(() => {
+    const taxa = 0.0292;
+    const n = 12; // 12 parcelas
+    // Aplica a fórmula de juros compostos em cima do valor vindo do banco
+    return precoAnual * (taxa * Math.pow(1 + taxa, n)) / (Math.pow(1 + taxa, n) - 1);
+  }, [precoAnual]);
+
+  // Função utilitária para formatar em Reais (R$)
+  const formatCurrency = (val: number) => 
+    new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
+
 
   // 1. Variáveis de ambiente para os links de checkout (Mensal e Anual para cada plano)
- const links = {
+  const links = {
     inicial: {
       mensal: import.meta.env.VITE_KIWIFY_INICIAL_MENSAL || "#",
       anual: import.meta.env.VITE_KIWIFY_INICIAL_ANUAL || "#"
@@ -449,7 +502,7 @@ export const LandingPage = () => {
         </div>
       </section>
 
-    {/* --- PREÇOS --- */}
+      {/* --- PREÇOS --- */}
       <section id="precos" className="py-24 bg-[#0f172a] text-white relative overflow-hidden">
         {/* Gradients de Fundo */}
         <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-violet-900/40 via-slate-900 to-slate-900"></div>
@@ -472,48 +525,54 @@ export const LandingPage = () => {
               <div className="flex-1">
                 <h3 className="text-2xl font-bold mb-2 text-slate-200">Plano Pro</h3>
                 <p className="text-sm text-slate-400 mb-6">Acesso completo ao Super Facilita Chat. Você mesmo configura sua IA e fluxos.</p>
-                
+
                 {/* Toggle Mensal/Anual com botões */}
                 <div className="mb-8">
                   <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 text-center">Escolha seu plano</p>
                   <div className="flex bg-slate-900/80 p-1.5 rounded-xl border border-slate-700/50">
                     <button
                       onClick={() => setCiclo('anual')}
-                      className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${
-                        ciclo === 'anual' 
-                          ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' 
+                      className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${ciclo === 'anual'
+                          ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
                           : 'text-slate-400 hover:text-slate-200'
-                      }`}
+                        }`}
                     >
                       Anual
                     </button>
                     <button
                       onClick={() => setCiclo('mensal')}
-                      className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${
-                        ciclo === 'mensal' 
-                          ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' 
+                      className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${ciclo === 'mensal'
+                          ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
                           : 'text-slate-400 hover:text-slate-200'
-                      }`}
+                        }`}
                     >
                       Mensal
                     </button>
                   </div>
                 </div>
 
-                {/* Preço Dinâmico */}
+               {/* Preço Dinâmico Lendo do Banco */}
                 {ciclo === 'anual' ? (
                   <div className="mb-6">
                     <div className="text-sm text-slate-400 line-through mb-1">De R$ 197/mês</div>
                     <div className="flex items-end gap-1 mb-1">
                       <div className="text-xl text-violet-400 font-medium pb-1">12x</div>
-                      <div className="text-4xl font-bold text-white">R$ 99<span className="text-lg">,16</span></div>
+                      <div className="text-4xl font-bold text-white">
+                         {/* Remove a string "R$" para encaixar no seu layout gigante */}
+                         {formatCurrency(parcelaAnual).replace('R$', '').trim()}
+                      </div>
                     </div>
-                    <p className="text-xs text-slate-500 pb-6 border-b border-slate-700/50">Ou R$ 958 à vista (Economia Massiva)</p>
+                    <p className="text-xs text-slate-500 pb-6 border-b border-slate-700/50">
+                      Ou {formatCurrency(precoAnual)} à vista (Economia Massiva)
+                    </p>
                   </div>
                 ) : (
                   <div className="mb-6">
                     <div className="text-sm text-transparent mb-1">Espaçamento</div>
-                    <div className="text-4xl font-bold mb-2">R$ 109<span className="text-lg">,90</span><span className="text-lg text-slate-500 font-normal">/mês</span></div>
+                    <div className="text-4xl font-bold mb-2">
+                       {formatCurrency(precoMensal).replace('R$', '').trim()}
+                      <span className="text-lg text-slate-500 font-normal">/mês</span>
+                    </div>
                     <p className="text-xs text-slate-500 pb-6 border-b border-slate-700/50">Renovação mensal, cancele quando quiser.</p>
                   </div>
                 )}
@@ -528,13 +587,18 @@ export const LandingPage = () => {
                 </ul>
               </div>
 
-              <a
-                href={ciclo === 'anual' ? links.premium.anual : links.premium.mensal}
-                target="_blank" rel="noopener noreferrer"
-                className="block w-full py-4 rounded-xl border-2 border-slate-600 text-center font-bold text-slate-300 hover:text-white hover:bg-slate-700 hover:border-slate-500 transition-all"
+              <button
+                onClick={() => {
+                  const planKey = ciclo === 'anual' ? 'pro_anual' : 'pro_mensal';
+                  const dbId = ciclo === 'anual' ? idAnual : idMensal;
+                  
+                  // Manda as duas informações pro Checkout: O apelido e o ID verdadeiro!
+                  navigate(`/checkout?plan=${planKey}&dbId=${dbId}`);
+                }}
+                className="block w-full py-4 rounded-xl border-2 border-slate-600 text-center font-bold text-slate-300 hover:text-white hover:bg-slate-700 hover:border-slate-500 transition-all cursor-pointer"
               >
                 Assinar Plano Pro
-              </a>
+              </button>
             </div>
 
 

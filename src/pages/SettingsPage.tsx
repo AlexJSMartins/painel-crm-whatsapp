@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Edit, Trash, Plus, X, Save, Settings, MessageSquare, Link as LinkIcon,
-  AlertTriangle, Check, Smartphone, BrainCircuit, Loader, Info, Key, Lock, RefreshCw, Copy
+  AlertTriangle, Check, Smartphone, BrainCircuit, Loader, Info, Key, Lock, RefreshCw, Copy, Printer,
 } from 'lucide-react';
 import { WhatsAppConnectButton } from '../components/WhatsAppConnectButton';
 
@@ -44,6 +44,12 @@ export const SettingsPage: React.FC = () => {
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [availableSessions, setAvailableSessions] = useState<WhatsappSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  //=================================================================
+  //  Gerenciamento de impressoras (tokens)
+  //=================================================================
+  const [printerToken, setPrinterToken] = useState('');
+  const [isGeneratingPrinter, setIsGeneratingPrinter] = useState(false);
 
   // Feedback
   const [notification, setNotification] = useState<Notification>({ show: false, message: '', type: 'success' });
@@ -225,6 +231,9 @@ export const SettingsPage: React.FC = () => {
     showToast('Chave copiada para a área de transferência!', 'success');
   };
 
+  // ========================================================================
+  //  Função para gerar nova chave de API (token) para o tenant
+  // ========================================================================
   const regenerateApiKey = async () => {
     if (!editingId) return;
     if (!window.confirm('CUIDADO: Ao gerar uma nova chave, sua automação atual no n8n vai parar de funcionar até você colar a nova chave no n8n. Deseja continuar?')) return;
@@ -248,6 +257,28 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
+  // ========================================================================
+  //  Função para gerar token da impressora
+  // ========================================================================
+  const generatePrinterToken = async () => {
+    setIsGeneratingPrinter(true);
+    try {
+      // Essa é a rota padrão que criamos antes, que usa o req.user.tenantId
+      const res = await fetch(`${API_URL}/printers/device-token`, { headers: getAuthHeaders() });
+      if (!res.ok) throw new Error("Falha ao gerar token da impressora");
+      const data = await res.json();
+      setPrinterToken(data.deviceToken);
+      showToast('Token gerado com sucesso!', 'success');
+    } catch (error: any) {
+      showToast(error.message, 'error');
+    } finally {
+      setIsGeneratingPrinter(false);
+    }
+  };
+
+  // ========================================================================
+  //  Funções para abrir os modais de criação e edição
+  // ========================================================================
   const openNewModal = () => {
     setFormData({
       name: '', internalName: '', companyName: '',
@@ -260,7 +291,11 @@ export const SettingsPage: React.FC = () => {
   };
 
   const openEditModal = (tenant: Tenant) => {
-    setEditingId(tenant.id);
+
+    setEditingId(tenant.id);// Garante que o ID do tenant seja armazenado para edição
+    setPrinterToken('');// Garante que o token da impressora seja limpo ao abrir o modal de edição
+
+    // Preenche o formulário com os dados do tenant selecionado
     setFormData({
       name: tenant.name,
       internalName: tenant.internalName || '',
@@ -459,14 +494,14 @@ export const SettingsPage: React.FC = () => {
                 >
                   <option value="">-- Nenhum (Desvincular Número) --</option>
 
-                 {/* Caso esteja editando, mostra o número atual já vinculado */}
+                  {/* Caso esteja editando, mostra o número atual já vinculado */}
                   {editingId && tenants.find(t => t.id === editingId)?.whatsappSession && (
                     <option value={tenants.find(t => t.id === editingId)?.whatsappSession!.id}>
                       {` (Atual) ${tenants.find(t => t.id === editingId)?.whatsappSession!.name || 'WhatsApp'} - ID: ${tenants.find(t => t.id === editingId)?.whatsappSession!.phoneNumberId}`}
                     </option>
                   )}
 
-                 {/* Lista os números disponíveis */}
+                  {/* Lista os números disponíveis */}
                   {availableSessions.map(session => (
                     <option key={session.id} value={session.id}>
                       {`${session.name || 'WhatsApp'} - ID: ${session.phoneNumberId}`}
@@ -582,6 +617,43 @@ export const SettingsPage: React.FC = () => {
                         value={formData.webhookUrl}
                         onChange={e => setFormData({ ...formData, webhookUrl: e.target.value })}
                       />
+                    </div>
+                    {/* AGENTE DE IMPRESSÃO */}
+                    <div className="pt-4 border-t border-slate-200 mt-4">
+                      <h4 className="text-sm font-bold text-slate-800 flex items-center gap-2 mb-2">
+                        <Printer size={16} className="text-violet-600" /> Agente de Impressão Local
+                      </h4>
+                      <label className="input-label">Token da Máquina (Para o Windows)</label>
+                      <div className="flex gap-2 mt-1">
+                        <input
+                          type="text"
+                          readOnly
+                          className="input-field font-mono text-xs bg-page/50 cursor-not-allowed text-text-secondary flex-1"
+                          value={printerToken || 'Token não gerado nesta sessão'}
+                        />
+                        {printerToken ? (
+                          <button
+                            type="button"
+                            onClick={() => copyApiKey(printerToken)}
+                            className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg flex items-center justify-center transition-colors"
+                            title="Copiar Token"
+                          >
+                            <Copy size={16} />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={generatePrinterToken}
+                            disabled={isGeneratingPrinter}
+                            className="bg-violet-100 hover:bg-violet-200 text-violet-700 px-3 py-2 rounded-lg flex items-center justify-center transition-colors text-sm font-bold min-w-[120px]"
+                          >
+                            {isGeneratingPrinter ? <Loader className="animate-spin" size={16} /> : 'Gerar Token'}
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-[10px] text-text-secondary mt-1">
+                        Copie este token e cole no aplicativo "Superfacilita Impressora" no computador do caixa.
+                      </p>
                     </div>
                   </div>
                 </div>

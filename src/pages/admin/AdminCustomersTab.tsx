@@ -1,3 +1,4 @@
+// src/pages/admin/AdminCustomersTab.tsx
 import React, { useState, useEffect } from 'react';
 import { Plus, Save, Loader2, Users, Calendar, Lock, Unlock, PlusCircle, MoreVertical, Bot, Copy, RefreshCw } from 'lucide-react';
 import api from '../../services/api';

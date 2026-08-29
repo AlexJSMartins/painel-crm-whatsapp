@@ -21,6 +21,7 @@ const FunnelsPage = lazy(() =>
     default: module.FunnelsPage,
   })),
 );
+
 const ProductsPage = lazy(() =>
   import("./pages/ProductsPage.tsx").then((module) => ({
     default: module.ProductsPage,
@@ -68,6 +69,11 @@ const HelpCenterPage = lazy(() =>
     default: module.HelpCenterPage,
   })),
 );
+
+// Importação esta como default, então não precisa do .then
+const CheckoutForm = lazy(() => import("./pages/Checkout.tsx"));
+ 
+
 // Páginas leves podem ser importadas normal
 import { LoginPage } from "./pages/LoginPage.tsx";
 
@@ -139,6 +145,11 @@ function App() {
           {/* Rota de administração de planos, acessível mesmo para usuários logados, mas só para super admin */}
           <Route path="/super-admin-plans" element={<AdminPage />} />
 
+          
+          {/* ROTA DO CHECKOUT */}
+          <Route path="/checkout" element={<CheckoutForm />} />
+          {/* ========================================= */}
+
           {/* --- ROTAS PRIVADAS --- */}
           <Route element={<PrivateRoute />}>
             <Route element={
@@ -156,6 +167,7 @@ function App() {
               <Route path="/change-password" element={<ChangePasswordPage />} />
               <Route path="/templates" element={<TemplatesPage />} />
               <Route path="/bulk-message" element={<BulkMessagePage />} />
+            
             </Route>
           </Route>
 

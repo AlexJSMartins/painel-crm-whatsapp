@@ -136,7 +136,7 @@ body {
   /* Inputs Modernos */
   .input-field {
     /* Estilo base do input */
-    @apply w-full rounded-xl px-4 py-3 text-sm outline-none transition-all border;
+   @apply w-full rounded-xl px-4 py-3 text-sm font-medium outline-none transition-all border;
     background-color: var(--input-bg);
     border-color: var(--input-border);
     color: var(--text-primary);
@@ -149,7 +149,7 @@ body {
   }
   /* Placeholder com opacidade para ficar mais suave */
   .input-field::placeholder {
-    @apply opacity-40;
+    @apply opacity-60;
   }
 
   /* Cards e Superfícies */
