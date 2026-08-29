@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 // Adicionado o ícone Copy
-import { CreditCard, QrCode, FileText, CheckCircle, ShieldCheck, Lock, Copy } from 'lucide-react';
+import { CreditCard, QrCode, FileText, CheckCircle, ShieldCheck, Copy } from 'lucide-react';
 import api from '../services/api'; 
 import { toast } from '../ui/use-toast'; 
 
