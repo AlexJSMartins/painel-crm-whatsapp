@@ -5,6 +5,8 @@ import { CreditCard, QrCode, FileText, CheckCircle, ShieldCheck, Copy } from 'lu
 import api from '../services/api'; 
 import { toast } from '../ui/use-toast'; 
 
+
+
 // ==========================================
 // 1. DICIONÁRIO DE PLANOS
 // ==========================================
@@ -61,12 +63,47 @@ const formatCurrency = (value: number) => {
 };
 
 export default function CheckoutForm() {
+
+  // ==========================================
+  // 2. ESTADOS E VARIÁVEIS
+  // ==========================================
+
+  // Obtém os parâmetros da URL para determinar o plano selecionado
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   
   const planoKey = searchParams.get("plan") || "pro_mensal";
-  const planoSelecionado = PLANOS_DISPONIVEIS[planoKey] || PLANOS_DISPONIVEIS["pro_mensal"];
+  const dbId = searchParams.get("dbId") || import.meta.env.VITE_PLAN_ID_MENSAL;
 
+  // 1. Inicia com o layout visual do dicionário estático
+  const [planoSelecionado, setPlanoSelecionado] = useState(
+    PLANOS_DISPONIVEIS[planoKey] || PLANOS_DISPONIVEIS["pro_mensal"]
+  );
+
+  // 2. Busca o valor real no banco de dados assim que a tela abre
+  useEffect(() => {
+    if (!dbId) return;
+
+    api.get('/saas-plans/public')
+      .then(res => {
+        const planos = res.data;
+        const planoReal = planos.find((p: any) => p.id === dbId);
+
+        if (planoReal) {
+          // 3. Substitui apenas os preços e nomes pelos dados do Banco!
+          setPlanoSelecionado((prev: any) => ({
+            ...prev,
+            idBanco: planoReal.id,
+            nome: planoReal.name,
+            precoValor: Number(planoReal.price),
+            precoTexto: new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(planoReal.price))
+          }));
+        }
+      })
+      .catch(err => console.error("Erro ao puxar preço do plano:", err));
+  }, [dbId]);
+
+  
   const [paymentMethod, setPaymentMethod] = useState("CREDIT_CARD");
   const [installmentCount, setInstallmentCount] = useState(1);
   const [loading, setLoading] = useState(false);
