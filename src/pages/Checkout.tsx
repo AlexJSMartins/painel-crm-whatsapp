@@ -10,7 +10,7 @@ import { toast } from '../ui/use-toast';
 // ==========================================
 const PLANOS_DISPONIVEIS: Record<string, any> = {
   pro_mensal: {
-    idBanco: "ed8f6d7d-861a-4375-8466-82cd57af3c9a", 
+    idBanco: import.meta.env.VITE_PLAN_ID_MENSAL || "",
     nome: "Plano Profissional (Mensal)",
     descricao: "Acesso completo à automação, renovação mês a mês.",
     precoTexto: "R$ 109,90",
@@ -25,7 +25,7 @@ const PLANOS_DISPONIVEIS: Record<string, any> = {
     ]
   },
   pro_anual: {
-    idBanco: "59a710ea-fdc7-4d50-9548-970322b56b9f", 
+    idBanco: import.meta.env.VITE_PLAN_ID_ANUAL || "",
     nome: "Plano Profissional (Anual)",
     descricao: "Acesso completo por 1 ano inteiro com desconto massivo.",
     precoTexto: "R$ 958,00",
