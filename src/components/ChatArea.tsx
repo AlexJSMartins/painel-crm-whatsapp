@@ -166,7 +166,7 @@ const MessageBubble: React.FC<{ message: Message }> = ({ message }) => {
             </a>
           )}
 
-          <p className="text-[14px] whitespace-pre-wrap leading-relaxed">{message.body}</p>
+          <p className="text-[14px] whitespace-pre-wrap leading-relaxed break-words">{message.body}</p>
 
           {/* Aviso educativo para o usuário entender porque os botões não aparecem */}
           <p className="text-[9px] text-text-secondary mt-2 pt-2 border-t border-dashed border-border text-right italic opacity-70">
@@ -193,7 +193,7 @@ const MessageBubble: React.FC<{ message: Message }> = ({ message }) => {
               />
             </a>
             {message.body && (
-              <p className="text-sm mt-1 px-1 whitespace-pre-wrap">
+              <p className="text-sm mt-1 px-1 whitespace-pre-wrap break-words">
                 {message.body}
               </p>
             )}
@@ -225,7 +225,7 @@ const MessageBubble: React.FC<{ message: Message }> = ({ message }) => {
         );
       default:
         return (
-          <p className="text-[15px] leading-relaxed whitespace-pre-wrap">
+          <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-all">
             {message.body}
           </p>
         );
