@@ -71,10 +71,16 @@ export const Layout: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
+  // Controle da barra lateral no Mobile
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
-  const profileMenuRef = useRef<HTMLDivElement>(null);
+  // Controle da barra lateral no Desktop
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
 
+  // Controle do menu de perfil
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  // Referência para o menu de perfil
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  // Controle do tema (claro/escuro)
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const savedTheme = localStorage.getItem("theme");
     if (savedTheme) {
@@ -83,6 +89,7 @@ export const Layout: React.FC = () => {
     return true;
   });
 
+  // Efeito para aplicar o tema ao carregar o componente
   useEffect(() => {
     const root = document.documentElement;
     if (isDarkMode) {
@@ -132,17 +139,16 @@ export const Layout: React.FC = () => {
         />
       )}
 
-      {/* SIDEBAR*/}
+     {/* SIDEBAR*/}
       <aside
         className={`
           fixed lg:static top-0 left-0 z-50
-          h-full w-64 
-          flex flex-col
-          bg-header 
-          border-r border-border 
-          transition-transform duration-300 ease-in-out
-          ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"}
-          lg:translate-x-0
+          h-full flex flex-col
+          bg-header border-border 
+          transition-all duration-300 ease-in-out
+          whitespace-nowrap overflow-hidden
+          ${isSidebarOpen ? "translate-x-0 w-64 border-r" : "-translate-x-full w-64 border-r"}
+          ${isDesktopSidebarOpen ? "lg:translate-x-0 lg:w-64 lg:border-r" : "lg:-translate-x-full lg:w-0 lg:border-none lg:opacity-0 lg:p-0"}
           lg:z-auto
         `}
       >
@@ -256,9 +262,18 @@ export const Layout: React.FC = () => {
         {/* TopNavBar */}
         <header className="flex items-center justify-between whitespace-nowrap border-b border-border px-4 lg:px-8 py-1 bg-surface/80 backdrop-blur-md sticky top-0 z-10">
           <div className="flex items-center gap-4 text-text-primary">
+            
             <button
-              onClick={() => setIsSidebarOpen(true)}
-              className="lg:hidden p-2 -ml-2 text-text-secondary hover:bg-page rounded-lg transition-colors"
+              onClick={() => {
+                if (window.innerWidth < 1024) {
+                  // No mobile, abre a gaveta por cima
+                  setIsSidebarOpen(true);
+                } else {
+                  // No desktop, encolhe/expande a barra lateral
+                  setIsDesktopSidebarOpen(!isDesktopSidebarOpen);
+                }
+              }}
+              className="p-2 -ml-2 text-text-secondary hover:bg-page rounded-lg transition-colors"
             >
               <Menu size={20} />
             </button>
