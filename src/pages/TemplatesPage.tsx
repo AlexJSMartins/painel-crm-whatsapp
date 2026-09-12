@@ -3,11 +3,14 @@ import React, { useState, useEffect } from 'react';
 import {
     Plus, RefreshCw, Trash2, Send, CheckCircle, XCircle, Clock, AlertTriangle,
     FileText, Layout, X, Loader, MessageSquare,
-    Image as ImageIcon, Video, FileCheck, PlusCircle, Lightbulb, ArrowRight
+    Image as ImageIcon, Video, FileCheck, PlusCircle, Lightbulb, //ArrowRight
 } from 'lucide-react';
 import api from '../services/api';
 import { toast } from '../ui/use-toast';
 import { socket } from '../socket';
+
+// IMPORTA O NOVO COMPONENTE
+import { TemplateExamples } from '../components/TemplateExamples';
 
 // --- TIPOS ---
 interface Template {
@@ -18,45 +21,6 @@ interface Template {
     status: 'DRAFT' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAUSED';
     components: any[];
 }
-
-// ============================================================================
-// MODELOS PRÉ-APROVADOS (EXEMPLOS PARA O LEAD)
-// ============================================================================
-const PRE_APPROVED_TEMPLATES = [
-    {
-        name: 'oferta_especial',
-        category: 'MARKETING',
-        language: 'pt_BR',
-        headerType: 'TEXT',
-        headerText: '🔥 OFERTA EXCLUSIVA',
-        bodyText: 'Olá {{1}}! Separamos um desconto imperdível para você em nossa loja. \n\nClique no botão abaixo para garantir sua vaga antes que acabe.',
-        footerText: 'Válido por apenas 24h',
-        buttons: [{ type: 'URL', text: 'Garantir Desconto', value: 'https://seulink.com' }]
-    },
-    {
-        name: 'cobranca_pix',
-        category: 'UTILITY',
-        language: 'pt_BR',
-        headerType: 'TEXT',
-        headerText: '💳 Pagamento Pendente',
-        bodyText: 'Olá {{1}}! Seu pedido está quase confirmado. \n\nCopie o código PIX abaixo para finalizar a compra:\n\n{{2}}\n\nApós o pagamento, seu acesso será liberado imediatamente.',
-        footerText: 'Equipe de Vendas',
-        buttons: [{ type: 'QUICK_REPLY', text: 'Já paguei!', value: '' }]
-    },
-    {
-        name: 'boas_vindas_atendimento',
-        category: 'MARKETING',
-        language: 'pt_BR',
-        headerType: 'IMAGE',
-        headerText: '',
-        bodyText: 'Olá {{1}}! Que bom ter você por aqui. \n\nSomos especialistas em acelerar os resultados do seu negócio. Como posso te ajudar hoje?',
-        footerText: 'Atendimento Rápido',
-        buttons: [
-            { type: 'QUICK_REPLY', text: 'Falar com Atendente', value: '' },
-            { type: 'QUICK_REPLY', text: 'Ver Produtos', value: '' }
-        ]
-    }
-];
 
 export const TemplatesPage: React.FC = () => {
     const [templates, setTemplates] = useState<Template[]>([]);
@@ -78,6 +42,9 @@ export const TemplatesPage: React.FC = () => {
         footerText: '',
         buttons: [{ type: 'NONE', text: '', value: '' }] 
     });
+
+    // NOVO: Estado para armazenar o arquivo de mídia de exemplo
+    const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
     const fetchTemplates = async () => {
         try {
@@ -111,18 +78,18 @@ export const TemplatesPage: React.FC = () => {
         };
     }, [templates]); 
 
-    
+    // NOVO: Limpando o arquivo selecionado ao resetar o form
     const resetForm = () => {
         setFormData({
             name: '', category: 'MARKETING', language: 'pt_BR',
             headerType: 'TEXT', headerText: '', bodyText: '', footerText: '',
             buttons: [{ type: 'NONE', text: '', value: '' }]
         });
+        setSelectedFile(null); 
     };
 
     // --- FUNÇÃO PARA USAR UM MODELO PRONTO ---
     const handleUseExample = (example: any) => {
-        // Ajusta o array de botões para garantir que a interface leia corretamente
         const formattedButtons = example.buttons.length > 0 
             ? example.buttons 
             : [{ type: 'NONE', text: '', value: '' }];
@@ -137,6 +104,7 @@ export const TemplatesPage: React.FC = () => {
             footerText: example.footerText,
             buttons: formattedButtons
         });
+        setSelectedFile(null); // Limpa qualquer arquivo anterior
         setIsModalOpen(true);
     };
 
@@ -179,6 +147,7 @@ export const TemplatesPage: React.FC = () => {
                 example: formData.headerText.includes('{{1}}') ? { header_text: [["Exemplo"]] } : undefined
             });
         } else if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(formData.headerType)) {
+            // Se for mídia, passamos apenas o format. A URL/Handle será processada pelo backend
             components.push({ type: 'HEADER', format: formData.headerType });
         }
 
@@ -213,14 +182,33 @@ export const TemplatesPage: React.FC = () => {
             return toast({ title: "Erro", description: "Nome e Corpo são obrigatórios.", variant: "destructive" });
         }
 
+        // Validação obrigatória da Meta: Tem que mandar arquivo se for mídia
+        if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(formData.headerType) && !selectedFile) {
+            return toast({ 
+                title: "Atenção", 
+                description: "É obrigatório enviar um arquivo de exemplo para templates com mídia.", 
+                variant: "destructive" 
+            });
+        }
+
         setIsLoading(true);
         try {
             const components = buildComponents();
-            await api.post('/templates', {
-                name: cleanName,
-                category: formData.category,
-                language: formData.language,
-                components
+
+            // NOVO: Construção do FormData para enviar o arquivo junto com o JSON
+            const uploadData = new FormData();
+            uploadData.append('name', cleanName);
+            uploadData.append('category', formData.category);
+            uploadData.append('language', formData.language);
+            uploadData.append('components', JSON.stringify(components)); // Backend dará JSON.parse
+            
+            if (selectedFile) {
+                uploadData.append('file', selectedFile);
+            }
+
+            // NOVO: Envio como multipart/form-data
+            await api.post('/templates', uploadData, {
+                headers: { 'Content-Type': 'multipart/form-data' }
             });
 
             toast({ 
@@ -230,7 +218,7 @@ export const TemplatesPage: React.FC = () => {
             });
             
             setIsModalOpen(false);
-            setActiveTab('mine'); // Volta para a aba principal
+            setActiveTab('mine'); 
             fetchTemplates();
             resetForm();
         } catch (error: any) {
@@ -396,51 +384,8 @@ export const TemplatesPage: React.FC = () => {
                     )}
                 </>
             ) : (
-                /* GRID DE MODELOS PRONTOS */
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {PRE_APPROVED_TEMPLATES.map((t, idx) => (
-                        <div key={idx} className="bg-surface border border-border rounded-xl p-5 shadow-sm hover:border-saas-primary transition-all flex flex-col group">
-                            <div className="flex justify-between items-start mb-4">
-                                <div className="overflow-hidden">
-                                    <h3 className="font-bold text-sm text-text-primary truncate">{t.name}</h3>
-                                    <p className="text-[10px] text-text-secondary uppercase font-bold tracking-wider mt-1">{t.category}</p>
-                                </div>
-                            </div>
-
-                            <div className="flex-1 bg-page p-3 rounded-lg border border-border mb-4 relative overflow-hidden opacity-90 group-hover:opacity-100">
-                                <div className="bg-white dark:bg-[#202c33] rounded-lg shadow-sm text-sm overflow-hidden border-l-4 border-slate-400 group-hover:border-saas-primary transition-colors">
-                                    {t.headerType && (
-                                        <div className="bg-gray-50/50 dark:bg-black/10 border-b border-black/5">
-                                            {t.headerType === 'TEXT' ? (
-                                                <p className="font-bold text-text-primary text-[11px] p-2">{t.headerText}</p>
-                                            ) : (
-                                                <div className="h-16 flex flex-col items-center justify-center text-text-secondary gap-1">
-                                                    {t.headerType === 'IMAGE' && <ImageIcon size={18} />}
-                                                    <span className="text-[8px] font-bold uppercase">{t.headerType}</span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-                                    <div className="p-3">
-                                        <p className="text-text-primary whitespace-pre-wrap text-[11px] leading-relaxed">
-                                            {t.bodyText}
-                                        </p>
-                                        {t.footerText && <p className="mt-2 text-[9px] text-text-secondary italic">{t.footerText}</p>}
-                                    </div>
-                                </div>
-                                {t.buttons.map((btn, i) => (
-                                    <div key={i} className="mt-1.5 bg-white dark:bg-[#202c33] py-1.5 text-center rounded text-[10px] text-saas-primary font-bold shadow-sm border border-black/5">
-                                        {btn.text}
-                                    </div>
-                                ))}
-                            </div>
-
-                            <button onClick={() => handleUseExample(t)} className="w-full btn-primary py-2 text-xs flex justify-center gap-2">
-                                Usar Modelo <ArrowRight size={14} />
-                            </button>
-                        </div>
-                    ))}
-                </div>
+                /* RENDERIZA O NOVO COMPONENTE */
+                <TemplateExamples onUseExample={handleUseExample} />
             )}
 
             {/* --- MODAL DE CRIAÇÃO --- */}
@@ -490,6 +435,24 @@ export const TemplatesPage: React.FC = () => {
                                         {formData.headerType === 'TEXT' && (
                                             <input type="text" className="input-field mt-3" placeholder="Texto do cabeçalho..." 
                                                 value={formData.headerText} onChange={e => setFormData({...formData, headerText: e.target.value})} />
+                                        )}
+
+                                        {/* NOVO: INPUT DE ARQUIVO PARA MÍDIAS */}
+                                        {['IMAGE', 'VIDEO', 'DOCUMENT'].includes(formData.headerType) && (
+                                            <div className="mt-3 p-3 bg-surface border border-dashed border-border rounded-lg">
+                                                <label className="text-xs font-bold text-text-secondary mb-2 block">
+                                                    Arquivo de Exemplo (Obrigatório)
+                                                </label>
+                                                <input 
+                                                    type="file" 
+                                                    className="input-field text-xs cursor-pointer bg-page"
+                                                    accept={formData.headerType === 'IMAGE' ? 'image/*' : formData.headerType === 'VIDEO' ? 'video/*' : '.pdf,.doc,.docx'}
+                                                    onChange={e => setSelectedFile(e.target.files ? e.target.files[0] : null)}
+                                                />
+                                                <p className="text-[10px] text-text-secondary mt-1">
+                                                    A Meta exige um arquivo real para aprovar templates com mídia.
+                                                </p>
+                                            </div>
                                         )}
                                     </div>
 
