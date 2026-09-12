@@ -3,13 +3,13 @@ import React, { useState, useEffect } from 'react';
 import {
     Plus, RefreshCw, Trash2, Send, CheckCircle, XCircle, Clock, AlertTriangle,
     FileText, Layout, X, Loader, MessageSquare,
-    Image as ImageIcon, Video, FileCheck, PlusCircle, Lightbulb, //ArrowRight
+    Image as ImageIcon, Video, FileCheck, PlusCircle, Lightbulb
 } from 'lucide-react';
 import api from '../services/api';
 import { toast } from '../ui/use-toast';
 import { socket } from '../socket';
 
-// IMPORTA O NOVO COMPONENTE
+// IMPORTA O COMPONENTE DE GALERIA
 import { TemplateExamples } from '../components/TemplateExamples';
 
 // --- TIPOS ---
@@ -43,7 +43,7 @@ export const TemplatesPage: React.FC = () => {
         buttons: [{ type: 'NONE', text: '', value: '' }] 
     });
 
-    // NOVO: Estado para armazenar o arquivo de mídia de exemplo
+    // Estado para armazenar o arquivo de mídia de exemplo
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
     const fetchTemplates = async () => {
@@ -56,7 +56,9 @@ export const TemplatesPage: React.FC = () => {
         }
     };
 
-    useEffect(() => { fetchTemplates(); }, []);
+    useEffect(() => { 
+        fetchTemplates(); 
+    }, []);
 
     // --- ESCUTA ATUALIZAÇÕES DO WEBSOCKET ---
     useEffect(() => {
@@ -78,7 +80,7 @@ export const TemplatesPage: React.FC = () => {
         };
     }, [templates]); 
 
-    // NOVO: Limpando o arquivo selecionado ao resetar o form
+    // Limpa o formulário e o arquivo
     const resetForm = () => {
         setFormData({
             name: '', category: 'MARKETING', language: 'pt_BR',
@@ -90,7 +92,7 @@ export const TemplatesPage: React.FC = () => {
 
     // --- FUNÇÃO PARA USAR UM MODELO PRONTO ---
     const handleUseExample = (example: any) => {
-        const formattedButtons = example.buttons.length > 0 
+        const formattedButtons = example.buttons && example.buttons.length > 0 
             ? example.buttons 
             : [{ type: 'NONE', text: '', value: '' }];
             
@@ -101,7 +103,7 @@ export const TemplatesPage: React.FC = () => {
             headerType: example.headerType,
             headerText: example.headerText,
             bodyText: example.bodyText,
-            footerText: example.footerText,
+            footerText: example.footerText || '',
             buttons: formattedButtons
         });
         setSelectedFile(null); // Limpa qualquer arquivo anterior
@@ -182,11 +184,11 @@ export const TemplatesPage: React.FC = () => {
             return toast({ title: "Erro", description: "Nome e Corpo são obrigatórios.", variant: "destructive" });
         }
 
-        // Validação obrigatória da Meta: Tem que mandar arquivo se for mídia
+        // Validação obrigatória: Tem que mandar arquivo se for mídia
         if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(formData.headerType) && !selectedFile) {
             return toast({ 
                 title: "Atenção", 
-                description: "É obrigatório enviar um arquivo de exemplo para templates com mídia.", 
+                description: "É obrigatório enviar um arquivo de exemplo para aprovação do modelo.", 
                 variant: "destructive" 
             });
         }
@@ -195,25 +197,24 @@ export const TemplatesPage: React.FC = () => {
         try {
             const components = buildComponents();
 
-            // NOVO: Construção do FormData para enviar o arquivo junto com o JSON
+            // CONSTRUÇÃO DO FORMDATA (MULTIPART)
             const uploadData = new FormData();
             uploadData.append('name', cleanName);
             uploadData.append('category', formData.category);
             uploadData.append('language', formData.language);
-            uploadData.append('components', JSON.stringify(components)); // Backend dará JSON.parse
+            uploadData.append('components', JSON.stringify(components)); 
             
             if (selectedFile) {
                 uploadData.append('file', selectedFile);
             }
 
-            // NOVO: Envio como multipart/form-data
             await api.post('/templates', uploadData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
 
             toast({ 
                 title: "Sucesso!", 
-                description: "Template criado com sucesso.", 
+                description: "Template salvo como rascunho.", 
                 className: "bg-green-600 text-white border-none" 
             });
             
@@ -233,7 +234,7 @@ export const TemplatesPage: React.FC = () => {
     };
 
     const handleAction = async (id: string, action: 'submit' | 'sync' | 'delete') => {
-        if (action === 'delete' && !confirm("Excluir modelo?")) return;
+        if (action === 'delete' && !confirm("Tem certeza que deseja excluir este modelo?")) return;
         
         setActionLoading(id + action);
         try {
@@ -245,7 +246,7 @@ export const TemplatesPage: React.FC = () => {
             
             toast({ 
                 title: "Ação realizada!", 
-                description: action === 'submit' ? "Enviado para análise." : "Sincronizado com sucesso.",
+                description: action === 'submit' ? "Enviado para análise da Meta." : "Sincronizado com sucesso.",
                 className: "bg-green-600 text-white border-none" 
             });
             fetchTemplates();
@@ -266,9 +267,11 @@ export const TemplatesPage: React.FC = () => {
         };
         const s = statusMap[status] || statusMap.DRAFT;
         const Icon = s.icon;
-        return <span className={`badge ${s.color} flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold border`}>
-            <Icon size={12} /> {s.label}
-        </span>;
+        return (
+            <span className={`badge ${s.color} flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold border`}>
+                <Icon size={12} /> {s.label}
+            </span>
+        );
     };
 
     return (
@@ -384,7 +387,7 @@ export const TemplatesPage: React.FC = () => {
                     )}
                 </>
             ) : (
-                /* RENDERIZA O NOVO COMPONENTE */
+                /* RENDERIZA O NOVO COMPONENTE DE EXEMPLOS */
                 <TemplateExamples onUseExample={handleUseExample} />
             )}
 
@@ -432,12 +435,14 @@ export const TemplatesPage: React.FC = () => {
                                                 </button>
                                             ))}
                                         </div>
+                                        
+                                        {/* TEXTO */}
                                         {formData.headerType === 'TEXT' && (
                                             <input type="text" className="input-field mt-3" placeholder="Texto do cabeçalho..." 
                                                 value={formData.headerText} onChange={e => setFormData({...formData, headerText: e.target.value})} />
                                         )}
 
-                                        {/* NOVO: INPUT DE ARQUIVO PARA MÍDIAS */}
+                                        {/* INPUT DE ARQUIVO PARA MÍDIAS */}
                                         {['IMAGE', 'VIDEO', 'DOCUMENT'].includes(formData.headerType) && (
                                             <div className="mt-3 p-3 bg-surface border border-dashed border-border rounded-lg">
                                                 <label className="text-xs font-bold text-text-secondary mb-2 block">
@@ -542,7 +547,7 @@ export const TemplatesPage: React.FC = () => {
                         <div className="p-6 border-t border-border flex justify-end gap-3 bg-page/30 rounded-b-2xl">
                             <button onClick={() => setIsModalOpen(false)} className="btn-secondary">Cancelar</button>
                             <button onClick={handleCreate} disabled={isLoading} className="btn-primary min-w-[160px]">
-                                {isLoading ? <Loader className="animate-spin" size={18} /> : 'Salvar e Enviar para Meta'}
+                                {isLoading ? <Loader className="animate-spin" size={18} /> : 'Criar e Salvar'}
                             </button>
                         </div>
                     </div>
@@ -550,4 +555,5 @@ export const TemplatesPage: React.FC = () => {
             )}
         </div>
     );
+    
 };
