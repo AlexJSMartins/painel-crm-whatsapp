@@ -1,25 +1,26 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, ExternalLink, AlertCircle } from 'lucide-react';
+import { ShieldCheck, ExternalLink, AlertCircle, MessageCircle } from 'lucide-react';
 import api from '../services/api';
-import { useAuth } from '../auth/AuthContext'; // Importe o hook de autenticação para podermos deslogar
+import { useAuth } from '../auth/AuthContext';
 
 interface AgreementGuardProps {
   children: React.ReactNode;
 }
 
 export const AgreementGuard: React.FC<AgreementGuardProps> = ({ children }) => {
-  const { logout } = useAuth(); // Traz a função de logout do seu contexto
+  const { logout } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [needsAcceptance, setNeedsAcceptance] = useState(false);
   
-  // Checkboxes state
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
-  const [acceptedRefundPolicy, setAcceptedRefundPolicy] = useState(false); // Novo state
+  const [acceptedRefundPolicy, setAcceptedRefundPolicy] = useState(false);
   
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const CURRENT_VERSION = 'v1.0 - 13/02/2026';
+  // Número de suporte puxado do .env ou fallback
+  const supportNumber = import.meta.env.VITE_WHATSAPP_NUMBER || "5517991976442";
+  const CURRENT_VERSION = 'v2.0 - Asaas - 13/02/2026';
 
   useEffect(() => {
     const checkStatus = async () => {
@@ -56,12 +57,11 @@ export const AgreementGuard: React.FC<AgreementGuardProps> = ({ children }) => {
     }
   };
 
-  // Função para lidar com a recusa
   const handleDecline = () => {
-    logout(); // Remove os tokens do localStorage e limpa o estado
-    
-    // Redireciona o lead direto para o artigo oficial da Kiwify sobre reembolso
-    window.location.href = 'https://ajuda.kiwify.com.br/pt-br/article/como-faco-para-pedir-o-reembolso-de-um-produto-que-comprei-1kfom3h/';
+    logout();
+    // Redireciona direto para o WhatsApp do suporte com mensagem predefinida
+    const declineMessage = encodeURIComponent("Olá, não concordo com os termos de uso atualizados e desejo realizar o cancelamento da minha assinatura.");
+    window.location.href = `https://wa.me/${supportNumber}?text=${declineMessage}`;
   };
 
   if (isLoading) {
@@ -75,10 +75,8 @@ export const AgreementGuard: React.FC<AgreementGuardProps> = ({ children }) => {
   if (needsAcceptance) {
     return (
       <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-gradient-to-tr from-orange-400 to-blue-900 backdrop-blur-sm p-4">
-        {/* 1. Mudança no container do modal: adicionado flex, flex-col e max-h-[95vh] */}
         <div className="w-full max-w-2xl bg-white dark:bg-slate-800 rounded-2xl shadow-2xl flex flex-col max-h-[95vh] animate-in fade-in zoom-in duration-300">
           
-          {/* 2. Cabeçalho Fixo (adicionado shrink-0 e arredondamento do topo) */}
           <div className="bg-gradient-to-tr from-blue-900 to-orange-400 px-6 py-6 sm:py-8 text-center shrink-0 rounded-t-2xl">
             <div className="mx-auto w-12 h-12 sm:w-16 sm:h-16 bg-blue-900 rounded-full flex items-center justify-center mb-4">
               <ShieldCheck className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
@@ -87,22 +85,20 @@ export const AgreementGuard: React.FC<AgreementGuardProps> = ({ children }) => {
               Atualização Legal Importante
             </h2>
             <p className="text-blue-100 text-sm sm:text-base">
-              Para continuarmos oferecendo um serviço seguro e de alta performance, atualizamos nossos documentos legais.
+              Para continuarmos oferecendo um serviço seguro e de alta performance, atualizamos nossos documentos legais e nosso gateway de pagamentos.
             </p>
           </div>
 
-          {/* 3. Corpo com Scroll (adicionado overflow-y-auto) */}
           <div className="p-6 sm:p-8 overflow-y-auto">
             
             <div className="flex items-start gap-3 p-4 bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-200 rounded-lg mb-6">
               <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
               <p className="text-xs sm:text-sm">
-                O uso da plataforma está bloqueado até que os novos termos sejam lidos e aceitos. O aceite é obrigatório para conformidade com a LGPD e as políticas da Meta (WhatsApp).
+                O uso da plataforma está bloqueado até que os novos termos sejam lidos e aceitos. O aceite é obrigatório para conformidade com a legislação brasileira (CDC), LGPD e políticas da Meta.
               </p>
             </div>
 
             <div className="space-y-5 mb-8">
-              {/* Checkbox 1: Termos de Uso */}
               <label className="flex items-start gap-3 cursor-pointer group">
                 <input 
                   type="checkbox" 
@@ -123,7 +119,6 @@ export const AgreementGuard: React.FC<AgreementGuardProps> = ({ children }) => {
                 </div>
               </label>
 
-              {/* Checkbox 2: Política de Privacidade */}
               <label className="flex items-start gap-3 cursor-pointer group">
                 <input 
                   type="checkbox" 
@@ -144,7 +139,6 @@ export const AgreementGuard: React.FC<AgreementGuardProps> = ({ children }) => {
                 </div>
               </label>
 
-              {/* Checkbox 3: Política de Reembolso e Cancelamento Kiwify */}
               <label className="flex items-start gap-3 cursor-pointer group">
                 <input 
                   type="checkbox" 
@@ -154,33 +148,23 @@ export const AgreementGuard: React.FC<AgreementGuardProps> = ({ children }) => {
                 />
                 <div className="text-slate-700 dark:text-slate-300 text-sm sm:text-base">
                   <span className="font-medium">
-                    Estou ciente de que o cancelamento da assinatura e solicitações de reembolso (garantia de 7 dias) são processados exclusivamente através do painel da Kiwify.
+                    Estou ciente das Políticas de Cancelamento e Reembolso (Garantia de 7 dias).
                   </span>
-                   <a 
-                    href="https://ajuda.kiwify.com.br/pt-br/article/como-cancelar-a-assinatura-do-produto-que-comprei-19d0my1/" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700 mt-1"
-                  >
-                    Como cancelar minha assinatura <ExternalLink className="w-3 h-3" /><span className="ml-1 text-xs text-red-600">(Importante para evitar cobranças indesejadas)</span>
-                  </a>
-                  <a 
-                    href="https://ajuda.kiwify.com.br/pt-br/article/como-faco-para-pedir-o-reembolso-de-um-produto-que-comprei-1kfom3h/" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700 mt-1"
-                  >
-                    Como pedir reembolso <ExternalLink className="w-3 h-3" />
-                  </a>
-
-                  <a 
-                    href="https://ajuda.kiwify.com.br/pt-br/article/em-quanto-tempo-o-reembolso-volta-para-a-conta-1owcu8v/" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-700 mt-1"
-                  >
-                    Em quanto tempo o reembolso volta para a conta? <ExternalLink className="w-3 h-3" />
-                  </a>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+                    Conforme o Art. 49 do Código de Defesa do Consumidor (CDC), você tem o direito de arrependimento e pode solicitar o reembolso integral em até <strong>7 dias</strong> após a contratação.
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
+                    Cancelamentos de assinatura para evitar renovações futuras ou pedidos de reembolso devem ser solicitados exclusivamente entrando em contato com nosso <strong>Suporte via WhatsApp</strong>.
+                  </p>
+                  <div className="bg-slate-50 dark:bg-slate-900/50 p-3 rounded-lg border border-slate-200 dark:border-slate-700 mt-2">
+                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                      Prazos de estorno (Processadora Asaas):
+                    </p>
+                    <ul className="text-[11px] text-slate-500 dark:text-slate-400 list-disc pl-4 space-y-0.5">
+                      <li><strong>Cartão de Crédito:</strong> Pode levar de 1 a 2 faturas para constar no extrato, dependendo da operadora do cartão.</li>
+                      <li><strong>Pix:</strong> Devolvido diretamente na conta de origem do pagamento.</li>
+                    </ul>
+                  </div>
                 </div>
               </label>
             </div>
@@ -196,9 +180,10 @@ export const AgreementGuard: React.FC<AgreementGuardProps> = ({ children }) => {
               
               <button
                 onClick={handleDecline}
-                className="w-full text-slate-500 hover:text-red-600 hover:bg-red-100 font-medium py-3 sm:py-3 px-6 rounded-xl transition-colors text-xs sm:text-sm"
+                className="w-full flex justify-center items-center gap-2 text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 font-medium py-3 px-6 rounded-xl transition-colors text-xs sm:text-sm"
               >
-                Não concordo. Quero cancelar minha conta.
+                <MessageCircle className="w-4 h-4" />
+                Não concordo. Quero falar com o suporte e cancelar.
               </button>
             </div>
 

@@ -6,11 +6,11 @@ export const TermsOfUse: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto">
-        
+
         {/* Botão Voltar */}
         <div className="mb-8">
-          <Link 
-            to="/" 
+          <Link
+            to="/"
             className="inline-flex items-center text-sm font-medium text-slate-500 hover:text-violet-600 transition-colors"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -20,7 +20,7 @@ export const TermsOfUse: React.FC = () => {
 
         {/* Container do Documento */}
         <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-          
+
           {/* Cabeçalho do Documento */}
           <div className="bg-slate-900 px-8 py-10 sm:px-12 text-center">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-violet-500/20 mb-6">
@@ -39,7 +39,7 @@ export const TermsOfUse: React.FC = () => {
 
           {/* Corpo do Documento */}
           <div className="px-8 py-10 sm:px-12 text-slate-700 space-y-8 leading-relaxed">
-            
+
             <section>
               <p className="text-lg text-slate-600 font-medium">
                 Bem-vindo(a) ao Super Facilita Chat, um serviço desenvolvido e operado pela <strong>Super Facilita</strong>.
@@ -97,19 +97,22 @@ export const TermsOfUse: React.FC = () => {
             <section>
               <h2 className="text-xl font-bold text-slate-900 mb-4">5. Planos, Pagamentos e Assinaturas</h2>
               <div className="space-y-3">
-                <p><strong>5.1. Cobrança:</strong> O Super Facilita Chat funciona no modelo de assinatura (Mensal, Semestral ou Anual), cobrada de forma recorrente e antecipada.</p>
-                <p><strong>5.2. Custos de IA e da Meta (WhatsApp):</strong> Os valores pagos à Super Facilita referem-se ao licenciamento de uso da nossa plataforma. A responsabilidade pelos custos de infraestrutura de terceiros funciona da seguinte forma:</p>
-                  <ul className="list-disc pl-6 space-y-1 text-slate-600">
-                    <li>
-                      <strong>Custos de Inteligência Artificial:</strong> Varia conforme o plano contratado. Em <strong>planos com automação</strong>, o custo de processamento da IA está incluso na assinatura. Em <strong>planos sem automação</strong>, o Usuário deverá fornecer sua própria chave de API (ex: Google Gemini) e arcar com os custos de uso diretamente com a respectiva provedora.
-                    </li>
-                    <li>
-                      <strong>Custos da Meta (WhatsApp):</strong> Em <strong>todos os planos</strong>, as taxas cobradas pela Meta por conversas iniciadas (WhatsApp Cloud API) são de inteira responsabilidade do Usuário, sendo faturadas diretamente pela Meta ou por um BSP parceiro.
-                    </li>
-                  </ul>
-                <p><strong>5.3. Garantia de 7 Dias:</strong> Oferecemos uma garantia incondicional de 7 (sete) dias. Caso o Usuário não esteja satisfeito com o sistema, poderá solicitar o cancelamento e reembolso integral dentro deste prazo, a contar da data da primeira compra.</p>
-                <p><strong>5.4. Cancelamento:</strong> Após o prazo de garantia, o Usuário pode cancelar sua assinatura a qualquer momento no painel de controle. O cancelamento interrompe as renovações futuras, mas não gera reembolso de valores já pagos por meses/períodos em uso.</p>
-                <p><strong>5.5. Inadimplência:</strong> Em caso de falha no processamento da renovação da assinatura, o acesso à plataforma e as automações (bots) poderão ser suspensos automaticamente após a notificação da falha, sendo reativados apenas após a regularização do pagamento.</p>
+                <p><strong>5.1. Cobrança e Processamento:</strong> O Super Facilita Chat funciona no modelo de assinatura, cobrada de forma recorrente e antecipada. O processamento dos pagamentos é realizado de forma segura através do gateway parceiro Asaas. Ao realizar a assinatura, o Usuário concorda com os termos de processamento desta instituição.</p>
+
+                <p><strong>5.2. Dados de Pagamento:</strong> O Usuário é responsável por fornecer dados de faturamento (CPF/CNPJ, endereço e cartão de crédito) válidos. A Super Facilita não armazena os dados completos do seu cartão de crédito, utilizando o processo de tokenização direta com o gateway para garantir a segurança da transação.</p>
+
+                <p><strong>5.3. Custos de IA e da Meta (WhatsApp):</strong> Os valores pagos à Super Facilita referem-se ao licenciamento de uso da nossa plataforma. A responsabilidade pelos custos de infraestrutura de terceiros funciona da seguinte forma:</p>
+                <ul className="list-disc pl-6 space-y-1 text-slate-600">
+                  <li>
+                    <strong>Custos de Inteligência Artificial:</strong> Varia conforme o plano contratado. Em <strong>planos com automação</strong>, o custo de processamento da IA está incluso na assinatura. Em <strong>planos sem automação</strong>, o Usuário deverá fornecer sua própria chave de API (ex: Google Gemini) e arcar com os custos de uso diretamente com a respectiva provedora.
+                  </li>
+                  <li>
+                    <strong>Custos da Meta (WhatsApp):</strong> Em <strong>todos os planos</strong>, as taxas cobradas pela Meta por conversas iniciadas (WhatsApp Cloud API) são de inteira responsabilidade do Usuário, sendo faturadas diretamente pela Meta ou por um BSP parceiro.
+                  </li>
+                </ul>
+                <p><strong>5.4. Garantia de 7 Dias:</strong> Oferecemos uma garantia incondicional de 7 (sete) dias. Caso o Usuário não esteja satisfeito com o sistema, poderá solicitar o cancelamento e reembolso integral dentro deste prazo, a contar da data da primeira compra.</p>
+                <p><strong>5.5. Cancelamento:</strong> Após o prazo de garantia, o Usuário pode cancelar sua assinatura a qualquer momento no painel de controle. O cancelamento interrompe as renovações futuras, mas não gera reembolso de valores já pagos por meses/períodos em uso.</p>
+                <p><strong>5.6. Inadimplência:</strong> Em caso de falha no processamento da renovação da assinatura, o acesso à plataforma e as automações (bots) poderão ser suspensos automaticamente após a notificação da falha, sendo reativados apenas após a regularização do pagamento.</p>
               </div>
             </section>
 
@@ -130,7 +133,7 @@ export const TermsOfUse: React.FC = () => {
                 <p><strong>7.4. Backups de Contatos:</strong> A plataforma é uma ferramenta de automação e não um serviço definitivo de armazenamento de dados. O Usuário é o único responsável por realizar a exportação e o backup periódico de sua lista de contatos (leads) e histórico de conversas.</p>
               </div>
             </section>
-            
+
             <section>
               <h2 className="text-xl font-bold text-slate-900 mb-4">8. Indenização e Responsabilidade</h2>
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-5">
@@ -164,7 +167,7 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
           </div>
-          
+
           {/* Rodapé do Documento */}
           <div className="bg-slate-50 px-8 py-8 sm:px-12 border-t border-slate-200">
             <h3 className="font-bold text-slate-900 mb-2">Super Facilita - Super Facilita Chat</h3>
@@ -172,16 +175,16 @@ export const TermsOfUse: React.FC = () => {
               Dúvidas? Entre em contato pelo nosso suporte:
             </p>
             <div className="flex gap-4">
-              <a 
-                href="mailto:suporte@superfacilita.com" 
+              <a
+                href="mailto:suporte@superfacilita.com"
                 className="text-sm font-medium text-violet-600 hover:text-violet-800 transition-colors"
               >
-                suporte@superfacilita.com
+                suporte@superfacilitachat.com
               </a>
               <span className="text-slate-300">|</span>
-              <a 
-                href="https://wa.me/5517992060347" 
-                target="_blank" 
+              <a
+                href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || ""}`}
+                target="_blank"
                 rel="noopener noreferrer"
                 className="text-sm font-medium text-violet-600 hover:text-violet-800 transition-colors"
               >

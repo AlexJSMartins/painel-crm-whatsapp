@@ -36,7 +36,7 @@ export const LandingPage = () => {
   // ====================================================
   const [precoMensal, setPrecoMensal] = useState(109.90);
   const [precoAnual, setPrecoAnual] = useState(958.00);
-  
+
   // Guardamos os IDs reais do Prisma para mandar pro Checkout
   const [idMensal, setIdMensal] = useState('pro_mensal');
   const [idAnual, setIdAnual] = useState('pro_anual');
@@ -45,20 +45,20 @@ export const LandingPage = () => {
     // Busca os planos na API Pública do backend
     api.get('/saas-plans/public')
       .then(res => {
-         const planos = res.data;
-         
-         // Filtra os planos pela duração (30 dias = Mensal / 365 dias = Anual)
-         const mensal = planos.find((p: any) => p.durationDays === 30);
-         const anual = planos.find((p: any) => p.durationDays === 365);
+        const planos = res.data;
 
-         if (mensal) {
-           setPrecoMensal(Number(mensal.price));
-           setIdMensal(mensal.id); // Pega o ID gerado pelo banco
-         }
-         if (anual) {
-           setPrecoAnual(Number(anual.price));
-           setIdAnual(anual.id); // Pega o ID gerado pelo banco
-         }
+        // Filtra os planos pela duração (30 dias = Mensal / 365 dias = Anual)
+        const mensal = planos.find((p: any) => p.durationDays === 30);
+        const anual = planos.find((p: any) => p.durationDays === 365);
+
+        if (mensal) {
+          setPrecoMensal(Number(mensal.price));
+          setIdMensal(mensal.id); // Pega o ID gerado pelo banco
+        }
+        if (anual) {
+          setPrecoAnual(Number(anual.price));
+          setIdAnual(anual.id); // Pega o ID gerado pelo banco
+        }
       })
       .catch(err => console.error("Erro ao buscar planos do banco:", err));
   }, []);
@@ -74,7 +74,7 @@ export const LandingPage = () => {
   }, [precoAnual]);
 
   // Função utilitária para formatar em Reais (R$)
-  const formatCurrency = (val: number) => 
+  const formatCurrency = (val: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
 
 
@@ -89,7 +89,7 @@ export const LandingPage = () => {
       anual: import.meta.env.VITE_KIWIFY_PREMIUM_ANUAL || "#"
     },
     // Aqui usamos crases (`) para misturar a variável com a URL
-    automacao: `https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || "5517992060347"}?text=Olá! Gostaria de saber mais sobre o plano de Automação Completa.`
+    automacao: `https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || ""}?text=Olá! Gostaria de saber mais sobre o plano de Automação Completa.`
   };
 
 
@@ -533,8 +533,8 @@ export const LandingPage = () => {
                     <button
                       onClick={() => setCiclo('anual')}
                       className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${ciclo === 'anual'
-                          ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
-                          : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
+                        : 'text-slate-400 hover:text-slate-200'
                         }`}
                     >
                       Anual
@@ -542,8 +542,8 @@ export const LandingPage = () => {
                     <button
                       onClick={() => setCiclo('mensal')}
                       className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition-all ${ciclo === 'mensal'
-                          ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
-                          : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
+                        : 'text-slate-400 hover:text-slate-200'
                         }`}
                     >
                       Mensal
@@ -551,15 +551,15 @@ export const LandingPage = () => {
                   </div>
                 </div>
 
-               {/* Preço Dinâmico Lendo do Banco */}
+                {/* Preço Dinâmico Lendo do Banco */}
                 {ciclo === 'anual' ? (
                   <div className="mb-6">
                     <div className="text-sm text-slate-400 line-through mb-1">De R$ 197/mês</div>
                     <div className="flex items-end gap-1 mb-1">
                       <div className="text-xl text-violet-400 font-medium pb-1">12x</div>
                       <div className="text-4xl font-bold text-white">
-                         {/* Remove a string "R$" para encaixar no seu layout gigante */}
-                         {formatCurrency(parcelaAnual).replace('R$', '').trim()}
+                        {/* Remove a string "R$" para encaixar no seu layout gigante */}
+                        {formatCurrency(parcelaAnual).replace('R$', '').trim()}
                       </div>
                     </div>
                     <p className="text-xs text-slate-500 pb-6 border-b border-slate-700/50">
@@ -570,7 +570,7 @@ export const LandingPage = () => {
                   <div className="mb-6">
                     <div className="text-sm text-transparent mb-1">Espaçamento</div>
                     <div className="text-4xl font-bold mb-2">
-                       {formatCurrency(precoMensal).replace('R$', '').trim()}
+                      {formatCurrency(precoMensal).replace('R$', '').trim()}
                       <span className="text-lg text-slate-500 font-normal">/mês</span>
                     </div>
                     <p className="text-xs text-slate-500 pb-6 border-b border-slate-700/50">Renovação mensal, cancele quando quiser.</p>
@@ -591,7 +591,7 @@ export const LandingPage = () => {
                 onClick={() => {
                   const planKey = ciclo === 'anual' ? 'pro_anual' : 'pro_mensal';
                   const dbId = ciclo === 'anual' ? idAnual : idMensal;
-                  
+
                   // Manda as duas informações pro Checkout: O apelido e o ID verdadeiro!
                   navigate(`/checkout?plan=${planKey}&dbId=${dbId}`);
                 }}
@@ -796,7 +796,7 @@ export const LandingPage = () => {
       </section>
       {/* --- BOTÃO FLUTUANTE DO WHATSAPP --- */}
       <a
-        href="https://wa.me/5517992060347?text=Ol%C3%A1%2C%20acessei%20o%20site%20do%20Super%20Facilita%20e%20gostaria%20de%20tirar%20d%C3%BAvidas%20com%20um%20consultor."
+        href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || ""}?text=${encodeURIComponent(import.meta.env.VITE_WHATSAPP_MESSAGE || "Olá! Gostaria de tirar dúvidas com um consultor.")}`}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Falar no WhatsApp"

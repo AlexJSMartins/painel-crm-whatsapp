@@ -149,7 +149,7 @@ export const HelpCenterPage: React.FC = () => {
                 <p className="text-text-secondary mt-1">Nossa equipe está pronta para te auxiliar.</p>
               </div>
               <a 
-                href="https://wa.me/5517992060347" 
+                href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || ""}`} 
                 target="_blank" 
                 rel="noopener noreferrer" 
                 className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-xl font-bold transition-all shadow-md shadow-orange-500/20"

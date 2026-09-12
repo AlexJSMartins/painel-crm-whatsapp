@@ -2,7 +2,7 @@ export default function PrivacyPolicy() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 py-12 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="mx-auto max-w-4xl bg-white dark:bg-slate-800 rounded-2xl shadow-xl overflow-hidden">
-        
+
         {/* Header */}
         <header className=" bg-slate-900 px-8 py-10 text-white text-center">
           <h1 className="text-3xl font-extrabold tracking-tight mb-2">
@@ -39,9 +39,9 @@ export default function PrivacyPolicy() {
               1.1 Informações fornecidas pelo usuário (Contratante)
             </h3>
             <ul className="list-disc pl-6 space-y-1">
-              <li>Nome completo e informações de contato</li>
-              <li>E-mail e número de telefone</li>
-              <li>Dados da empresa e faturamento</li>
+              <li>Nome completo e informações de contato (E-mail e número de telefone)</li>
+              <li>Dados de faturamento (CPF ou CNPJ, CEP e endereço completo)</li>
+              <li>Informações de pagamento (os dados do cartão de crédito são tokenizados e enviados diretamente ao gateway de pagamento, não sendo armazenados em nossos servidores)</li>
               <li>Credenciais de autenticação (senhas criptografadas)</li>
             </ul>
 
@@ -107,7 +107,7 @@ export default function PrivacyPolicy() {
               <li>Suporte técnico e melhorias contínuas da plataforma</li>
               <li>Cumprimento de obrigações legais e regulatórias</li>
             </ul>
-            
+
             <h3 className="text-lg font-medium text-slate-800 dark:text-slate-200 mb-2 mt-4">
               3.1 Transferência Internacional
             </h3>
@@ -125,7 +125,7 @@ export default function PrivacyPolicy() {
               O aplicativo pode utilizar serviços de terceiros que podem coletar informações usadas para identificá-lo (como o <strong>Google Play Services</strong> e <strong>Firebase Analytics</strong>). Esses serviços são usados exclusivamente para monitorar o desempenho do aplicativo, relatar falhas (crashes) e melhorar a experiência do usuário.
             </p>
             <p>
-              Compartilhamos informações estritamente necessárias com plataformas de pagamento (como a Kiwify) para o processamento de assinaturas e emissão de notas fiscais, atuando estes também em conformidade com a LGPD.
+              <strong>Processamento de Pagamentos (Checkout Transparente):</strong> Para processar sua assinatura, compartilhamos suas informações de faturamento (Nome, CPF/CNPJ e endereço) com nosso parceiro de pagamentos (Asaas). Os dados do seu cartão de crédito são inseridos em um ambiente seguro, criptografados e convertidos em um token diretamente pelo gateway. A Super Facilita não tem acesso e não armazena o número completo do seu cartão de crédito ou o código de segurança (CVV).
             </p>
           </section>
 
@@ -136,7 +136,15 @@ export default function PrivacyPolicy() {
             </h2>
             <div className="rounded-lg border border-red-100 dark:border-red-900/50 bg-red-50 dark:bg-red-900/20 p-5">
               <p>
-                O Super Facilita respeita o seu direito ao esquecimento. Se você desejar excluir sua conta e todos os dados associados a ela em nossos servidores, você pode solicitar a exclusão diretamente pelo aplicativo (acessando <strong>Configurações &gt; Excluir Conta</strong>) ou entrando em contato através do e-mail <strong>suporte@superfacilita.com</strong>.
+                O Super Facilita respeita o seu direito ao esquecimento. Se você desejar excluir sua conta e todos os dados associados a ela em nossos servidores, você pode solicitar a exclusão diretamente pelo aplicativo (acessando <strong>Configurações &gt; Excluir Conta</strong>) ou entrando em contato através do <strong>
+                  <a
+                    href={`https://wa.me/${import.meta.env.VITE_WHATSAPP_NUMBER || ""}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm font-medium text-violet-600 hover:text-violet-800 transition-colors"
+                  >
+                    WhatsApp de Suporte
+                  </a></strong> ou pelo e-mail <strong>suporte@superfacilitachat.com</strong>.
               </p>
               <p className="mt-2">
                 Após a solicitação, seus dados pessoais e de acesso serão permanentemente removidos de nosso banco de dados em até 15 dias úteis, ressalvados apenas os dados que precisamos manter por obrigação legal ou regulatória.
@@ -171,14 +179,14 @@ export default function PrivacyPolicy() {
             <div className="bg-slate-50 dark:bg-slate-900 p-4 rounded-lg inline-block border border-slate-200 dark:border-slate-700">
               <p>
                 📧 E-mail:{" "}
-                <a href="mailto:suporte@superfacilita.com" className="text-blue-600 dark:text-blue-400 font-medium hover:underline">
-                  suporte@superfacilita.com
+                <a href="mailto:suporte@superfacilitachat.com" className="text-blue-600 dark:text-blue-400 font-medium hover:underline">
+                  suporte@superfacilitachat.com
                 </a>
               </p>
               <p className="mt-2">
                 🌐 Website:{" "}
-                <a href="https://superfacilita.com" target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 font-medium hover:underline">
-                  https://superfacilita.com
+                <a href="https://superfacilitachat.com" target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 font-medium hover:underline">
+                  https://superfacilitachat.com
                 </a>
               </p>
             </div>
