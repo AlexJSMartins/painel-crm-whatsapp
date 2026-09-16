@@ -1,35 +1,28 @@
 import React, { useState, useMemo } from 'react';
-import { useParams, Link, Navigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { BookOpen, ChevronRight, Menu, X, Search, FileText } from 'lucide-react';
 import { tutorialsData } from '../tutorials';
+import { TutorialMedia } from '../components/TutorialMedia';
 
 export const HelpCenterPage: React.FC = () => {
   const { articleId } = useParams<{ articleId: string }>();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // 1. Lógica de Busca: Filtra os tutoriais pelo título
+  // Lógica de Busca
   const filteredTutorials = useMemo(() => {
     if (!searchQuery.trim()) return tutorialsData;
     const lowerQuery = searchQuery.toLowerCase();
     return tutorialsData.filter((t) => t.title.toLowerCase().includes(lowerQuery));
   }, [searchQuery]);
 
-  // 2. Extrai categorias apenas dos tutoriais que passaram no filtro
   const categories = Array.from(new Set(filteredTutorials.map((t) => t.category)));
-
-  // 3. Encontra o artigo atual (mesmo que ele não esteja no filtro atual)
   const currentArticle = tutorialsData.find((t) => t.id === articleId);
-
-  // Se a URL não tiver artigo, redireciona para o primeiro da lista geral
-  if (!currentArticle && tutorialsData.length > 0) {
-    return <Navigate to={`/help/${tutorialsData[0].id}`} replace />;
-  }
 
   return (
     <div className="flex h-full w-full bg-page text-text-primary overflow-hidden">
       
-      {/* Botão Mobile Menu (Aparece apenas em telas pequenas) */}
+      {/* Botão Mobile Menu */}
       <button 
         className="lg:hidden absolute top-4 left-4 z-50 p-2 bg-surface text-text-secondary border border-border shadow-sm rounded-lg"
         onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -43,7 +36,6 @@ export const HelpCenterPage: React.FC = () => {
           lg:translate-x-0 absolute lg:relative z-40 w-80 h-full 
           bg-surface border-r border-border transition-transform duration-300 flex flex-col`}
       >
-        {/* Header da Sidebar */}
         <div className="p-6 border-b border-border bg-header/5">
           <h2 className="text-lg font-black tracking-tight flex items-center gap-3 text-text-primary mb-4">
             <div className="p-2 bg-orange-500/10 rounded-lg">
@@ -52,7 +44,6 @@ export const HelpCenterPage: React.FC = () => {
             Central de Ajuda
           </h2>
 
-          {/* INPUT DE BUSCA */}
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
               <Search className="h-4 w-4 text-text-secondary" />
@@ -75,8 +66,33 @@ export const HelpCenterPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Lista de Categorias e Tutoriais */}
         <div className="flex-1 overflow-y-auto p-4 space-y-6 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
+          
+          {/* ======================================================= */}
+          {/* BOTÃO FIXO "INÍCIO" PARA ACESSAR A APRESENTAÇÃO DO VÍDEO */}
+          {/* ======================================================= */}
+          <div>
+            <ul className="space-y-1 mb-2">
+              <li>
+                <Link
+                  to="/help" // Manda para a raiz da ajuda, tirando o artigo da URL
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={`group flex items-center justify-between w-full px-3 py-2 text-sm rounded-lg transition-all ${
+                    !articleId
+                      ? 'bg-saas-blue/10 text-saas-blue font-semibold border border-saas-blue/20'
+                      : 'text-text-primary hover:bg-page border border-transparent hover:border-border'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 truncate">
+                    <FileText className={`w-4 h-4 shrink-0 ${!articleId ? 'text-saas-blue' : 'text-text-secondary group-hover:text-saas-blue transition-colors'}`} />
+                    <span className="truncate">Início (Apresentação)</span>
+                  </div>
+                  {!articleId && <ChevronRight className="w-4 h-4 shrink-0 ml-2" />}
+                </Link>
+              </li>
+            </ul>
+          </div>
+
           {categories.length > 0 ? (
             categories.map((category) => (
               <div key={category}>
@@ -119,12 +135,11 @@ export const HelpCenterPage: React.FC = () => {
         </div>
       </aside>
 
-      {/* ÁREA PRINCIPAL DE LEITURA */}
+      {/* ÁREA PRINCIPAL */}
       <main className="flex-1 h-full overflow-y-auto bg-page scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent">
         {currentArticle ? (
+          /* RENDERIZA O ARTIGO SELECIONADO */
           <article className="max-w-4xl mx-auto px-6 py-10 sm:px-12 sm:py-16">
-            
-            {/* Header do Artigo */}
             <div className="mb-10 pb-8 border-b border-border">
               <div className="flex items-center gap-2 text-sm font-medium text-saas-blue mb-4">
                 <span className="px-2 py-1 bg-saas-blue/10 rounded-md">
@@ -136,13 +151,10 @@ export const HelpCenterPage: React.FC = () => {
               </h1>
             </div>
             
-            {/* O conteúdo JSX do tutorial é renderizado aqui */}
-            {/* Usamos prose para estilizar o HTML gerado de forma elegante. Ajustado para o tema dark */}
             <div className="prose prose-slate dark:prose-invert max-w-none prose-headings:text-text-primary prose-p:text-text-secondary prose-strong:text-text-primary prose-a:text-saas-blue">
               {currentArticle.content}
             </div>
 
-            {/* Footer do Artigo (Contato Suporte) */}
             <div className="mt-20 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-sm bg-surface p-6 rounded-2xl border">
               <div>
                 <h4 className="font-bold text-text-primary text-base">Ainda precisa de ajuda?</h4>
@@ -159,13 +171,51 @@ export const HelpCenterPage: React.FC = () => {
             </div>
           </article>
         ) : (
-          <div className="flex items-center justify-center h-full text-text-secondary">
-            Selecione um artigo no menu lateral.
+          /* TELA DE BOAS-VINDAS + VÍDEO LOCAL (INÍCIO) */
+          <div className="max-w-4xl mx-auto px-6 py-10 sm:px-12 sm:py-16">
+            <div className="text-center mb-10">
+              <h1 className="text-3xl sm:text-4xl font-extrabold text-text-primary tracking-tight mb-4">
+                Como podemos te ajudar hoje?
+              </h1>
+              <p className="text-text-secondary text-lg max-w-2xl mx-auto">
+                Assista ao nosso vídeo de apresentação para dar os primeiros passos ou escolha um dos tutoriais detalhados no menu lateral.
+              </p>
+            </div>
+
+            {/* ======================================================= */}
+            {/* VÍDEO LOCAL: Usando o novo tipo 'video' e apontando para a pasta public */}
+            {/* ======================================================= */}
+            <TutorialMedia 
+              type="video" 
+              src="/tutoriais/apresentaçao_chat.mp4"  // vídeo da pasta public/tutoriais
+              alt="Apresentação Super Facilita Chat"
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-12">
+              <div className="p-6 bg-surface border border-border rounded-xl shadow-sm">
+                <h3 className="font-bold text-text-primary mb-2 flex items-center gap-2">
+                  <Search size={18} className="text-saas-blue" />
+                  Pesquise sua dúvida
+                </h3>
+                <p className="text-sm text-text-secondary">
+                  Use a barra de pesquisa no menu lateral para encontrar rapidamente respostas sobre templates, campanhas ou conexões.
+                </p>
+              </div>
+              <div className="p-6 bg-surface border border-border rounded-xl shadow-sm">
+                <h3 className="font-bold text-text-primary mb-2 flex items-center gap-2">
+                  <FileText size={18} className="text-saas-blue" />
+                  Siga o passo a passo
+                </h3>
+                <p className="text-sm text-text-secondary">
+                  Preparamos tutoriais completos em formato de artigo com imagens e vídeos curtos para você não se perder em nenhuma etapa da configuração.
+                </p>
+              </div>
+            </div>
           </div>
         )}
       </main>
 
-      {/* Overlay mobile para fechar a sidebar clicando fora */}
+      {/* Overlay mobile */}
       {isMobileMenuOpen && (
         <div 
           className="lg:hidden fixed inset-0 bg-black/50 z-30 backdrop-blur-sm"

@@ -5,6 +5,7 @@ import { CreateContactArticle } from './articles/CreateContactArticle';
 import { CreateProductArticle } from './articles/CreateProductArticle';
 import { CreateFunnelArticle } from './articles/CreateFunnelArticle';
 import { BulkMessageArticle } from './articles/BulkMessageArticle';
+import { GeminiApiArticle } from './articles/GeminiApiArticle';
 
 // import { ComoFazerDisparoEmMassa } from './articles/DisparoMassa';
 
@@ -26,7 +27,18 @@ export const tutorialsData: Tutorial[] = [
     content: <ConnectMetaArticle />, // O conteúdo vem importado!
   }, 
 
-  // 2. Criar Contato e Iniciar Conversa
+  // ========================================================
+  // 2. bloco do Gemini no começo da lista
+  // ========================================================
+  {
+    id: 'chave-api-gemini',
+    category: 'Configurações Iniciais',
+    title: 'Como conectar a Inteligência Artificial (Gemini)',
+    content: <GeminiApiArticle />,
+  },
+  // ========================================================
+
+  // 3. Criar Contato e Iniciar Conversa
   {
     id: 'criar-contato',
     category: 'Gestão de Leads',
@@ -34,7 +46,7 @@ export const tutorialsData: Tutorial[] = [
     content: <CreateContactArticle />,
   },
 
-  // 3. Criar Template de Mensagem (Modelo)
+  // 4. Criar Template de Mensagem (Modelo)
   {
     id: 'criar-template',
     category: 'Modelos de Mensagem',
@@ -49,7 +61,7 @@ export const tutorialsData: Tutorial[] = [
     content: <BulkMessageArticle />,
   },
 
-  // 4. Criar Produto para a IA vender
+  // 5. Criar Produto para a IA vender
   {
     id: 'cadastrar-produto',
     category: 'Gestão e Vendas',
