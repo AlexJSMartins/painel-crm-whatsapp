@@ -1,4 +1,4 @@
-// src/services/api.ts
+// frontend/src/services/api.ts
 import axios from 'axios';
 
 // Configura a URL base da API a partir da variável de ambiente

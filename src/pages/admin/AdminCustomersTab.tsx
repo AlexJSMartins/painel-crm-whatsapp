@@ -1,6 +1,6 @@
 // src/pages/admin/AdminCustomersTab.tsx
 import React, { useState, useEffect } from 'react';
-import { Plus, Save, Loader2, Users, Calendar, Lock, Unlock, PlusCircle, MoreVertical, Bot, Copy, RefreshCw } from 'lucide-react';
+import { Plus, Save, Loader2, Users, Calendar, Lock, Unlock, PlusCircle, MoreVertical, Bot, Copy, RefreshCw, Printer } from 'lucide-react';
 import api from '../../services/api';
 import { toast } from '../../ui/use-toast';
 
@@ -27,8 +27,13 @@ export const AdminCustomersTab = ({ adminSecret }: { adminSecret: string }) => {
     const [botFormData, setBotFormData] = useState({
         geminiPromptTemplate: '',
         webhookUrl: '',
-        geminiApiKey: ''
+        geminiApiKey: '',
+        n8nWebhookToken: '' // <-- Novo campo do Token do n8n
     });
+
+    // ⬇️ ESTADOS DO GERADOR DE IMPRESSORA
+    const [printerToken, setPrinterToken] = useState('');
+    const [isGeneratingPrinter, setIsGeneratingPrinter] = useState(false);
 
     const getHeaders = () => ({ 'painel-adm': adminSecret });
 
@@ -47,6 +52,14 @@ export const AdminCustomersTab = ({ adminSecret }: { adminSecret: string }) => {
     useEffect(() => {
         fetchCustomers();
     }, []);
+
+    // Função para gerar um token aleatório seguro para o n8n
+    const generateN8nToken = () => {
+        const randomString = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+        const newToken = `sf-token-${randomString}`;
+        setBotFormData({ ...botFormData, n8nWebhookToken: newToken });
+        toast({ title: 'Novo token gerado! Lembre-se de salvar.', className: 'bg-green-600 text-white' });
+    };
 
     const handleCreateCustomer = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -98,10 +111,27 @@ export const AdminCustomersTab = ({ adminSecret }: { adminSecret: string }) => {
     };
 
     // =========================================================
+    // LÓGICA DO GERADOR DA IMPRESSORA
+    // =========================================================
+    const handleGeneratePrinterToken = async () => {
+        if (!selectedBotTenantId) return;
+        setIsGeneratingPrinter(true);
+        try {
+            const res = await api.get(`/admin/customers/${selectedBotTenantId}/printer-token`, { headers: getHeaders() });
+            setPrinterToken(res.data.deviceToken);
+            toast({ title: 'Token da impressora gerado!', className: 'bg-green-600 text-white' });
+        } catch (error) {
+            toast({ title: 'Erro ao gerar token', variant: 'destructive' });
+        } finally {
+            setIsGeneratingPrinter(false);
+        }
+    };
+
+    // =========================================================
     // LÓGICA DE SELEÇÃO DE MÚLTIPLOS BOTS NO GOD MODE
     // =========================================================
     const openBotConfig = (customer: any) => {
-        // Normaliza para sempre ser um array, quer o Prisma retorne objeto ou array
+        // Normaliza para sempre ser um array
         const botsArray = customer.tenants || (Array.isArray(customer.tenant) ? customer.tenant : (customer.tenant ? [customer.tenant] : []));
 
         if (botsArray.length === 0) {
@@ -119,11 +149,13 @@ export const AdminCustomersTab = ({ adminSecret }: { adminSecret: string }) => {
     // Função auxiliar para preencher os campos quando troca de bot no Dropdown
     const selectBotForForm = (bot: any) => {
         setSelectedBotTenantId(bot.id);
+        setPrinterToken(''); // <-- Limpa o token da impressora antigo ao trocar de cliente!
         setCurrentApiKey(bot.apiKey || 'Chave não gerada');
         setBotFormData({
             geminiPromptTemplate: bot.geminiPromptTemplate || '',
             webhookUrl: bot.webhookUrl || '',
-            geminiApiKey: bot.geminiApiKey || ''
+            geminiApiKey: bot.geminiApiKey || '',
+            n8nWebhookToken: bot.n8nWebhookToken || '' // <-- Novo campo do Token do n8n
         });
     };
 
@@ -215,7 +247,7 @@ export const AdminCustomersTab = ({ adminSecret }: { adminSecret: string }) => {
                             <tr><td colSpan={4} className="p-8 text-center text-slate-500">Nenhum cliente encontrado.</td></tr>
                         ) : (
                             customers.map((customer) => {
-                                // Pega os bots do usuário. Se tiver vários, usa o primeiro como referência para Status/Vencimento na tabela
+                                // Pega os bots do usuário
                                 const botsArray = customer.tenants || (Array.isArray(customer.tenant) ? customer.tenant : (customer.tenant ? [customer.tenant] : []));
                                 const firstBot = botsArray[0];
 
@@ -224,7 +256,6 @@ export const AdminCustomersTab = ({ adminSecret }: { adminSecret: string }) => {
                                         <td className="p-4">
                                             <p className="font-bold text-slate-900">{customer.name}</p>
                                             <p className="text-xs text-slate-500">{customer.email}</p>
-                                            {/* BADGE DE MÚLTIPLOS BOTS */}
                                             {botsArray.length > 1 && (
                                                 <span className="inline-block mt-1 bg-violet-100 text-violet-700 text-[10px] font-bold px-2 py-0.5 rounded-full">
                                                     {botsArray.length} Bots Criados
@@ -314,10 +345,9 @@ export const AdminCustomersTab = ({ adminSecret }: { adminSecret: string }) => {
                             <h3 className="font-bold text-slate-900 text-lg flex items-center gap-2"><Bot className="text-violet-600" /> Configuração do Agente (God Mode)</h3>
                             <button onClick={() => setIsBotModalOpen(false)} className="text-slate-400 hover:text-red-500"><span className="text-2xl leading-none">&times;</span></button>
                         </div>
+                        
                         <div className="p-6 overflow-y-auto flex-1">
-
-                            {/* 🚀 O NOVO DROPDOWN DE SELEÇÃO DE BOTS FICA AQUI */}
-
+                            {/* DROPDOWN DE SELEÇÃO DE BOTS */}
                             <div className="bg-violet-50 p-4 rounded-xl border border-violet-200 mb-6">
                                 <label className="block text-xs font-bold text-violet-800 uppercase mb-2">Qual Bot deste cliente deseja configurar?</label>
                                 <select
@@ -325,7 +355,7 @@ export const AdminCustomersTab = ({ adminSecret }: { adminSecret: string }) => {
                                     value={selectedBotTenantId || ''}
                                     onChange={(e) => {
                                         const bot = customerBots.find(b => b.id === e.target.value);
-                                        if (bot) selectBotForForm(bot); // Troca na hora!
+                                        if (bot) selectBotForForm(bot); // Troca e zera a impressora
                                     }}
                                 >
                                     {customerBots.map((bot, index) => (
@@ -335,6 +365,44 @@ export const AdminCustomersTab = ({ adminSecret }: { adminSecret: string }) => {
                                     ))}
                                 </select>
                             </div>
+
+                            {/* 🚀 BLOCO DA IMPRESSORA ADICIONADO AQUI */}
+                            <div className="bg-violet-50 p-5 rounded-xl border border-violet-100 mb-6 shadow-sm">
+                                <h4 className="text-sm font-bold text-violet-900 flex items-center gap-2 mb-2">
+                                    <Printer size={18} className="text-violet-600" /> Agente de Impressão Local
+                                </h4>
+                                <div className="flex gap-2">
+                                    <input
+                                        readOnly
+                                        type="text"
+                                        className="flex-1 bg-white border border-violet-200 rounded-lg px-3 py-2 text-sm text-slate-600 font-mono outline-none shadow-sm"
+                                        value={printerToken || 'Nenhum token gerado nesta sessão...'}
+                                    />
+                                    {printerToken ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                navigator.clipboard.writeText(printerToken);
+                                                toast({ title: 'Copiado!', className: 'bg-slate-800 text-white' });
+                                            }}
+                                            className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg flex items-center gap-2 font-bold transition-colors text-xs shadow-sm"
+                                        >
+                                            <Copy size={14} /> Copiar
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={handleGeneratePrinterToken}
+                                            disabled={isGeneratingPrinter}
+                                            className="bg-violet-600 hover:bg-violet-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 font-bold transition-colors min-w-[120px] justify-center text-xs shadow-sm"
+                                        >
+                                            {isGeneratingPrinter ? <Loader2 className="animate-spin" size={14} /> : 'Gerar Token'}
+                                        </button>
+                                    )}
+                                </div>
+                                <p className="text-[10px] text-violet-700 mt-2">Copie e cole este token no aplicativo Windows do cliente (não fica salvo no BD).</p>
+                            </div>
+                            {/* FIM DO BLOCO DA IMPRESSORA */}
 
 
                             <form id="bot-config-form" onSubmit={handleSaveBotConfig} className="space-y-6">
@@ -356,8 +424,50 @@ export const AdminCustomersTab = ({ adminSecret }: { adminSecret: string }) => {
                                     </div>
                                     <p className="text-[11px] text-slate-500 mt-2">Use esta chave no Header <code className="bg-slate-200 px-1 rounded">x-api-key</code> do nó HTTP Request do n8n.</p>
                                 </div>
-                                <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Webhook URL</label><input type="url" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none font-mono" value={botFormData.webhookUrl} onChange={e => setBotFormData({ ...botFormData, webhookUrl: e.target.value })} /></div>
-                                <div><label className="block text-xs font-bold text-slate-700 uppercase mb-1">Gemini API Key</label><input type="text" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none font-mono" value={botFormData.geminiApiKey} onChange={e => setBotFormData({ ...botFormData, geminiApiKey: e.target.value })} /></div>
+                                
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Webhook URL</label>
+                                    <input type="url" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none font-mono" value={botFormData.webhookUrl} onChange={e => setBotFormData({ ...botFormData, webhookUrl: e.target.value })} />
+                                </div>
+
+                               {/* 🚀 CAMPO DE TOKEN DO WEBHOOK N8N COM BOTÕES */}
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Token do n8n (Header Auth)</label>
+                                    <div className="flex gap-2">
+                                        <input 
+                                            type="text" 
+                                            placeholder="Ex: sf-token-123..." 
+                                            className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none font-mono" 
+                                            value={botFormData.n8nWebhookToken} 
+                                            onChange={e => setBotFormData({ ...botFormData, n8nWebhookToken: e.target.value })} 
+                                        />
+                                        <button 
+                                            type="button" 
+                                            onClick={() => {
+                                                navigator.clipboard.writeText(botFormData.n8nWebhookToken || '');
+                                                toast({ title: 'Token copiado!', className: 'bg-slate-800 text-white' });
+                                            }} 
+                                            className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg flex items-center gap-2 font-bold transition-colors"
+                                        >
+                                            <Copy size={16} /> Copiar
+                                        </button>
+                                        <button 
+                                            type="button" 
+                                            onClick={generateN8nToken} 
+                                            className="bg-violet-100 hover:bg-violet-200 text-violet-700 px-3 py-2 rounded-lg flex items-center gap-2 font-bold transition-colors" 
+                                            title="Gerar Novo Token"
+                                        >
+                                            <RefreshCw size={16} />
+                                        </button>
+                                    </div>
+                                    <p className="text-[11px] text-slate-500 mt-1">Token de segurança para autorizar os disparos do sistema para a URL do Webhook do n8n.</p>
+                                </div>
+                                {/* --------------------------------------- */}
+
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Gemini API Key</label>
+                                    <input type="text" className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none font-mono" value={botFormData.geminiApiKey} onChange={e => setBotFormData({ ...botFormData, geminiApiKey: e.target.value })} />
+                                </div>
                                 <div>
                                     <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Prompt de Sistema</label>
                                     <textarea rows={10} className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:border-violet-500 outline-none resize-y" value={botFormData.geminiPromptTemplate} onChange={e => setBotFormData({ ...botFormData, geminiPromptTemplate: e.target.value })}></textarea>

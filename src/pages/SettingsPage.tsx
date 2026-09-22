@@ -1,4 +1,4 @@
-// src/pages/SettingsPage.tsx
+// frontend/src/pages/SettingsPage.tsx
 import React, { useState, useEffect } from 'react';
 import {
   Edit, Trash, Plus, X, Save, Settings, MessageSquare, Link as LinkIcon,
@@ -27,8 +27,10 @@ interface Tenant {
   geminiPromptTemplate: string;
   whatsappSession?: WhatsappSession;
   whatsappSessionId?: string;
+  // Integração com Webhook n8n
   webhookUrl?: string;
   apiKey?: string;
+  n8nWebhookToken?: string;
   // Flags para limites de plano
   maxBots?: number;
   hasAutomation?: boolean;
@@ -64,6 +66,16 @@ export const SettingsPage: React.FC = () => {
   const [allSessions, setAllSessions] = useState<WhatsappSession[]>([]);
   const [isNumbersModalOpen, setIsNumbersModalOpen] = useState(false);
 
+  // ========================================================================
+  //  Função para gerar token aleatório do n8n no Frontend
+  // ========================================================================
+  const generateN8nToken = () => {
+    const randomString = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    const newToken = `sf-token-${randomString}`;
+    setFormData({ ...formData, n8nWebhookToken: newToken });
+    showToast('Novo token gerado! Lembre-se de salvar o bot.', 'success');
+  };
+
   const fetchAllSessions = async () => {
     try {
       const res = await fetch(`${API_URL}/whatsapp-session`, { headers: getAuthHeaders() });
@@ -75,7 +87,7 @@ export const SettingsPage: React.FC = () => {
   useEffect(() => {
     fetchTenants();
     fetchAvailableSessions();
-    fetchAllSessions(); // ⬅️ Adicione a chamada aqui
+    fetchAllSessions(); // Carrega todos os números para o modal de gerenciamento
   }, []);
 
   const handleRenameSession = async (id: string, currentName: string) => {
@@ -127,7 +139,8 @@ export const SettingsPage: React.FC = () => {
     botName: '',
     geminiPromptTemplate: '',
     whatsappSessionId: '',
-    webhookUrl: ''
+    webhookUrl: '',
+    n8nWebhookToken: ''
   });
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
@@ -283,7 +296,7 @@ export const SettingsPage: React.FC = () => {
     setFormData({
       name: '', internalName: '', companyName: '',
       geminiApiKey: '', botName: '', geminiPromptTemplate: '',
-      whatsappSessionId: '', webhookUrl: ''
+      whatsappSessionId: '', webhookUrl: '', n8nWebhookToken: ''
     });
     setEditingId(null);
     fetchAvailableSessions();
@@ -304,7 +317,8 @@ export const SettingsPage: React.FC = () => {
       botName: tenant.botName || '',
       geminiPromptTemplate: tenant.geminiPromptTemplate || '',
       whatsappSessionId: tenant.whatsappSession?.id || '',
-      webhookUrl: tenant.webhookUrl || ''
+      webhookUrl: tenant.webhookUrl || '',
+      n8nWebhookToken: tenant.n8nWebhookToken || ''
     });
     setIsModalOpen(true);
   };
@@ -618,6 +632,43 @@ export const SettingsPage: React.FC = () => {
                         onChange={e => setFormData({ ...formData, webhookUrl: e.target.value })}
                       />
                     </div>
+
+                   {/* NOVO CAMPO DE SEGURANÇA COM BOTÕES */}
+                    <div className="mt-4">
+                      <label className="input-label flex items-center gap-1">
+                        <Lock size={14} /> Token do n8n (Header Auth)
+                      </label>
+                      <div className="flex gap-2">
+                          <input
+                            type="text"
+                            className="input-field font-mono text-sm flex-1"
+                            placeholder="Ex: sf-token-123..."
+                            value={formData.n8nWebhookToken}
+                            onChange={e => setFormData({ ...formData, n8nWebhookToken: e.target.value })}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => copyApiKey(formData.n8nWebhookToken || '')}
+                            className="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg flex items-center justify-center transition-colors"
+                            title="Copiar Token"
+                          >
+                            <Copy size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={generateN8nToken}
+                            className="bg-violet-100 hover:bg-violet-200 text-violet-700 px-3 py-2 rounded-lg flex items-center justify-center transition-colors"
+                            title="Gerar Novo Token"
+                          >
+                            <RefreshCw size={16} />
+                          </button>
+                      </div>
+                      <p className="text-[10px] text-text-secondary mt-1">
+                        Crie uma credencial do tipo "Header Auth" no nó Webhook do n8n e coloque o valor aqui para que o Super Facilita Chat tenha permissão para se comunicar com ele.
+                      </p>
+                    </div>
+
+
                     {/* AGENTE DE IMPRESSÃO */}
                     <div className="pt-4 border-t border-slate-200 mt-4">
                       <h4 className="text-sm font-bold text-slate-800 flex items-center gap-2 mb-2">
