@@ -19,6 +19,7 @@ import {
   ChevronDown,
   //FolderLock,
   Send,
+  //Workflow,
 } from "lucide-react";
 
 /**
@@ -224,6 +225,12 @@ export const Layout: React.FC = () => {
             label="Funil de Vendas"
             onClick={() => setIsSidebarOpen(false)}
           />
+          {/* <NavLink
+            to="/visual-builder"
+            icon={Workflow}
+            label="Construtor Visual"
+            onClick={() => setIsSidebarOpen(false)}
+          /> */}
           <NavLink
             to="/templates"
             icon={MessageSquare}

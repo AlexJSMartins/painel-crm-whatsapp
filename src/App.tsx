@@ -72,6 +72,7 @@ const HelpCenterPage = lazy(() =>
 
 // Importação esta como default, então não precisa do .then
 const CheckoutForm = lazy(() => import("./pages/Checkout.tsx"));
+//const TypebotBuilderPage = lazy(() => import('./pages/TypebotBuilderPage'));
  
 
 // Páginas leves podem ser importadas normal
@@ -167,7 +168,8 @@ function App() {
               <Route path="/change-password" element={<ChangePasswordPage />} />
               <Route path="/templates" element={<TemplatesPage />} />
               <Route path="/bulk-message" element={<BulkMessagePage />} />
-            
+              {/* <Route path="/visual-builder" element={<TypebotBuilderPage />} /> */}
+
             </Route>
           </Route>
 
