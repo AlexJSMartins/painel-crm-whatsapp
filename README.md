@@ -284,8 +284,8 @@ src/
 
 1. **Clone o repositório**
    ```bash
-   git clone https://github.com/seu-usuario/super-facilita-chat-frontend.git
-   cd super-facilita-chat-frontend
+   git clone https://github.com/AlexJSMartins/painel-crm-whatsapp.git
+   cd painel-crm-whatsapp
    ```
 
 2. **Instale as dependências**
