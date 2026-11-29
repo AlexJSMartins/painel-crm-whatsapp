@@ -6,31 +6,57 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+firebase-debug.log*
 
+# Dependências e Build
 node_modules
 dist
 dist-ssr
-*.local
 .dist
+*.local
+.vite
+*.tsbuildinfo
+.eslintcache
 
-# Editor directories and files
+# Testes e Cobertura
+coverage
+playwright-report
+test-results
+
+# Variáveis de Ambiente (bloqueia .env, .env.production, .env.local, etc., liberando apenas o exemplo)
+.env*
+!.env.example
+
+# Certificados SSL locais
+*.pem
+*.key
+*.crt
+
+# Firebase
+.firebase/
+firebase-credentials.json
+src/firebase.ts
+# Descomente a linha abaixo se o Service Worker contiver chaves reais fixas no código:
+# public/firebase-messaging-sw.js
+
+# Editores e IDEs
 .vscode/*
 !.vscode/extensions.json
 .idea
-.DS_Store
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+*~
+.claude/settings.local.json
 
-.env
-.env.local
-.env.*.local
+# Sistema Operacional
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-# Firebase
-firebase-credentials.json
-src/firebase.ts
-# Other
+# Scripts e arquivos temporários do projeto
 bundler.py
 PROJETO_COMPLETO_REACT.txt
+*.bak
